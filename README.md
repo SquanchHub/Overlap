@@ -6,7 +6,7 @@
 
 **Start here:** [INDEX](./INDEX.md)
 
-> **For teams:** This README explains what the project is and how to run and check it. Requirements, design, and tasks live in their own files, listed in [INDEX.md](./INDEX.md). Populate all project files as your development progresses, and keep them up to date at every milestone. Delete this note before your M1 submission.
+> **For teams:** This README explains what the project is and how to run and check it. Requirements, design, and tasks live in their own files, listed in [INDEX.md](./INDEX.md). Populate all project files as your development progresses, and keep them up to date at every milestone (M1, M2, M3, and M4). Delete this note before your M1 submission.
 
 ## Team
 
