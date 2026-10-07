@@ -6,28 +6,28 @@
 
 ---
 
-## Milestone 1
+## Milestone 1 (M1)
 
 | Role | Student |
 |------|---------|
 | Coordinator | [Full name] |
 | Product Owner | [Full name] |
 
-## Milestone 2
+## Milestone 2 (M2)
 
 | Role | Student |
 |------|---------|
 | Coordinator | [Full name] |
 | Product Owner | [Full name] |
 
-## Milestone 3
+## Milestone 3 (M3)
 
 | Role | Student |
 |------|---------|
 | Coordinator | [Full name] |
 | Product Owner | [Full name] |
 
-## Milestone 4
+## Milestone 4 (M4)
 
 | Role | Student |
 |------|---------|
