@@ -1,8 +1,8 @@
-<img src="./docs/assets/icon/icon.png" alt="[App Name] icon" width="96">
+<img src="./docs/assets/icon/Team_Calendar_Icon.png" alt="Overlap" width="96">
 
-# [App Name]
+# Overlap
 
-[One or two sentences: what the app does and for whom.]
+An app to help people organize busy schedules together
 
 **Start here:** [INDEX](./INDEX.md)
 
@@ -12,9 +12,10 @@
 
 | Name | Wisc Email |
 |------|------------|
-| [Full name] | [netid]@wisc.edu |
-| [Full name] | [netid]@wisc.edu |
-| [Full name] | [netid]@wisc.edu |
+| Arsalan Ahmad | ahmad34@wisc.edu |
+| Kush Arora | [ksarora@wisc.edu |
+| Vincent Zhou | vzhou2@wisc.edu |
+| Zachary Fitzpatrick | zrfitzpatric@wisc.edu |
 
 **Milestone roles:** [docs/ROLES.md](./docs/ROLES.md)
 
