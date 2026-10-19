@@ -31,9 +31,10 @@
 - Pre-filling availability from the user's personal calendar (*could have*)
 - Sending participants an alert once the host picks a final time
 - Accessibility: high-contrast, readable UI that works at large text sizes and with VoiceOver
+- Adding events in user's personal calendar with times filled in
 
 **Out of scope:**
-- Creating or editing events in the user's personal calendar (Overlap only reads busy times)
+- Editing events in the user's personal calendar (Overlap only reads busy times)
 - In-app chat or messaging between participants
 - Booking rooms or other locations, or video-call links
 - Recurring or ongoing team calendars (each session is for one upcoming event)
