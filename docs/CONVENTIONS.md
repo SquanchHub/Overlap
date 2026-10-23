@@ -50,6 +50,7 @@ Write short, imperative messages that describe the change: `Add task detail scre
 - Point the assistant to [INDEX.md](../INDEX.md) first, then give it only the files relevant to the task.
 - Ask an assistant to work only on a task that is active in [plan.md](../plan.md).
 - Review and understand all AI-generated code before committing it. Every team member must be able to explain any code in the repository.
+- Before pushing work from a session where an AI assistant helped, add an entry to [docs/ai-assistance/](./ai-assistance/README.md). AI assistants follow the same rule through [AGENTS.md](../AGENTS.md).
 
 ## Definition of Done
 
