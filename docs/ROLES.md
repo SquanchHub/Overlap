@@ -10,26 +10,26 @@
 
 | Role | Student |
 |------|---------|
-| Coordinator | [Full name] |
-| Product Owner | [Full name] |
+| Coordinator | [Arsalan Ahmad] |
+| Product Owner | [Vincent Zhou] |
 
 ## Milestone 2 (M2)
 
 | Role | Student |
 |------|---------|
-| Coordinator | [Full name] |
-| Product Owner | [Full name] |
+| Coordinator | [Kush Arora] |
+| Product Owner | [Zachary Fitzpatrick] |
 
 ## Milestone 3 (M3)
 
 | Role | Student |
 |------|---------|
-| Coordinator | [Full name] |
-| Product Owner | [Full name] |
+| Coordinator | [Vincent Zhou] |
+| Product Owner | [Kush Arora] |
 
 ## Milestone 4 (M4)
 
 | Role | Student |
 |------|---------|
-| Coordinator | [Full name] |
-| Product Owner | [Full name] |
+| Coordinator | [Zachary Fitzpatrick] |
+| Product Owner | [Arsalan Ahmad] |
