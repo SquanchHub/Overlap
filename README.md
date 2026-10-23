@@ -61,7 +61,7 @@ The iOS app can't be built or run on Windows. You can build and test `OverlapCor
 
 1. Install the [Swift toolchain for Windows](https://www.swift.org/install/windows/) (Swift 6 or later), and [VS Code](https://code.visualstudio.com/) with the **Swift** extension (publisher: swiftlang).
 2. Clone the repository, then open the `code/OverlapCore/` folder in VS Code.
-3. For backend work, install [Node.js](https://nodejs.org/) (LTS), Java (required by the Firebase emulators), and the Firebase CLI: `npm install -g firebase-tools`.
+3. For backend work, install [Node.js](https://nodejs.org/) 24.12 or later, Java (required by the Firebase emulators), and the Firebase CLI: `npm install -g firebase-tools`.
 4. To see your changes in the app, ask a Mac teammate to run your branch, or use a CS lab Mac.
 
 ## Checks

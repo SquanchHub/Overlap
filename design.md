@@ -673,14 +673,14 @@ code/
     Tests/OverlapCoreTests/
   firebase/
     firebase.json               Firestore rules path; emulator ports (Firestore 8080, UI 4000)
-    .firebaserc                 Default project: the team's real Firebase project ID (for deploys)
+    .firebaserc                 Default project: demo-overlap for now; replace with the team's real Firebase project ID before deploying
     package.json                Dev dependencies: vitest, @firebase/rules-unit-testing, firebase; "test": "vitest run"
     firestore.rules
     tests/rules.test.ts         Rules tests; initializeTestEnvironment({ projectId: "demo-overlap" })
     functions/                  package.json, src/index.ts (option A only)
 ```
 
-**Firebase tooling versions:** Node.js 20 LTS or later, Java 17 or later (for the emulators), and the latest Firebase CLI. Rules tests always use the project ID `demo-overlap`. Firebase treats any `demo-` project as local-only, so tests never touch the real project.
+**Firebase tooling versions:** Node.js 24.12 or later (required by `@firebase/rules-unit-testing` 6 and Vitest 5), Java 17 or later (for the emulators), and the latest Firebase CLI. Rules tests always use the project ID `demo-overlap`. Firebase treats any `demo-` project as local-only, so tests never touch the real project.
 
 **Info.plist entries (app target):**
 
