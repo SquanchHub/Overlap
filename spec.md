@@ -34,7 +34,7 @@
 - Adding events in user's personal calendar with times filled in
 
 **Out of scope:**
-- Editing events in the user's personal calendar (Overlap only reads busy times)
+- Editing events in the user's personal calendar (Overlap only reads busy times and adds new events)
 - In-app chat or messaging between participants
 - Booking rooms or other locations, or video-call links
 - Recurring or ongoing team calendars (each session is for one upcoming event)
