@@ -46,7 +46,7 @@ Overlap is a native iOS app, so **building and running the app requires a Mac wi
 | Development tools | Xcode 16 or later (macOS); VS Code with the Swift extension (Windows) |
 | Language and SDK | Swift 6 with the iOS SDK; SwiftUI |
 | Target platform | iOS 17.0 or later, iPhone simulator or physical iPhone |
-| Backend | Firebase (Authentication, Cloud Firestore) |
+| Backend | Firebase (Authentication, Cloud Firestore; Cloud Functions and Cloud Messaging for notifications, proposed) |
 
 ### macOS (Xcode)
 
@@ -70,10 +70,10 @@ Run these commands from the `code/` folder. *These are planned and will be confi
 
 | Check | Command | Runs On |
 |-------|---------|---------|
-| Build | `xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'platform=iOS Simulator,name=iPhone 16' build` | macOS |
-| Unit tests (app) | `xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'platform=iOS Simulator,name=iPhone 16' test` | macOS |
+| Build | `xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'generic/platform=iOS Simulator' build` | macOS |
+| Unit tests (app) | `xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'platform=iOS Simulator,name=<iPhone simulator name>' test` (list names with `xcrun simctl list devices available`) | macOS |
 | Unit tests (`OverlapCore`) | `swift test --package-path OverlapCore` | macOS, Windows |
-| Firestore rules tests | `cd firebase && firebase emulators:exec --only firestore "npm test"` | macOS, Windows |
+| Firestore rules tests | `cd firebase && npm install && firebase emulators:exec --only firestore --project demo-overlap "npm test"` | macOS, Windows |
 | Format | `swift format lint --recursive Overlap OverlapCore` | macOS, Windows |
 
 To confirm the app meets its requirements, check the acceptance criteria in [spec.md](./spec.md). Record results in [docs/TESTING.md](./docs/TESTING.md).
