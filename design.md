@@ -105,7 +105,7 @@ struct AppServices {
 
 > plan.md tasks T-10 and T-11 currently put a time grid on Start Session and on Join Session. In this design both screens lead to the **shared Session screen** instead, so the grid is built once. Update plan.md to match if the team agrees.
 
-**Wireframes:** [Link to Figma, or images in `docs/wireframes/`]
+**Wireframes:** [docs/Wireframes.pdf](./docs/Wireframes.pdf)
 
 ### 2.1 Navigation
 
