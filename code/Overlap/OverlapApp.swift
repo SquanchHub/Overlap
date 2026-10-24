@@ -12,7 +12,7 @@ struct OverlapApp: App {
 }
 
 enum Route: Hashable {
-    case account, guide
+    case account, guide, start(Set<String>), times(UUID)
 }
 
 struct RootView: View {
@@ -29,12 +29,15 @@ struct RootView: View {
                     Page {
                         Text("Overlap").font(.largeTitle.bold())
                         Text("Hi, \(backend.firstName).").foregroundStyle(.secondary)
+                        Button("Start session") { path.append(.start([])) }.buttonStyle(ActionStyle())
                         Button("Account") { path.append(.account) }.frame(minHeight: 48)
                     }
                     .navigationDestination(for: Route.self) { route in
                         switch route {
                         case .account: AccountView()
                         case .guide: GuideView()
+                        case .start(let friends): StartSessionView(friends: friends, path: $path)
+                        case .times(let id): AvailabilityView(sessionID: id, path: $path)
                         }
                     }
                 }
