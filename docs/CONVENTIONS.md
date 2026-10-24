@@ -18,9 +18,9 @@
 
 ## Team Communication
 
-- **Channel:** [Where the team coordinates day to day, e.g., a Microsoft Teams channel, Slack, or Discord]
-- **Meetings:** [Regular day, time, and location]
-- **Response time:** [e.g., Reply to teammates within 24 hours on weekdays]
+- **Channel:** The team Discord server, for day-to-day coordination, questions, and merge request review requests.
+- **Meetings:** Weekly voice call on Discord. The milestone Coordinator (see [ROLES.md](./ROLES.md)) schedules it in the Discord at the start of each week.
+- **Response time:** Reply to teammates, including merge request review requests, within 24 hours on weekdays.
 
 ## Git Workflow
 
@@ -38,11 +38,14 @@ Write short, imperative messages that describe the change: `Add task detail scre
 
 ## Code Style
 
-- Follow the official style guide for your language: [e.g., [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html) or [Effective Dart](https://dart.dev/effective-dart/style)].
-- [Naming rules, e.g., `PascalCase` for classes and UI components; `camelCase` for functions and variables.]
+- Follow the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/).
+- Format all Swift code with `swift format` (included with the Swift toolchain), using its default configuration. Run the Format check in the [README](../README.md#checks) before opening a merge request.
+- Use `UpperCamelCase` for types and protocols (including SwiftUI views, e.g., `JoinSessionView`), and `lowerCamelCase` for everything else: functions, properties, variables, and enum cases.
+- Name a view's ViewModel after the view (`JoinSessionView` → `JoinSessionViewModel`), and give each type its own file named after it.
 - Keep business logic out of UI code; place it in state holders (e.g., ViewModels) or repositories.
-- Keep user-facing text in resource files [e.g., `strings.xml`], not hard-coded in UI code.
-- [Add any team-specific conventions.]
+- Keep all user-facing text in the string catalog, `code/Overlap/Resources/Localizable.xcstrings`, not hard-coded in UI code. Use string keys in SwiftUI (`Text("join.confirm")`) and `String(localized:)` outside views, and add each new key to the catalog.
+- Give every interactive element the `accessibilityIdentifier` listed in [design.md](../design.md), so UI tests can find it.
+- Never commit `GoogleService-Info.plist`, API keys, or other secrets; they stay in local, untracked files.
 
 ## Working with AI Assistants
 
