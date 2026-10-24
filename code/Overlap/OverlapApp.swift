@@ -12,13 +12,13 @@ struct OverlapApp: App {
 }
 
 enum Route: Hashable {
-    case account, guide, start(Set<String>), times(UUID), join(String), best(UUID), confirm(UUID, TimeSlot)
+    case start(Set<String>), join(String), times(UUID), best(UUID), confirm(UUID, TimeSlot), account, guide
 }
 
 struct RootView: View {
     @EnvironmentObject private var backend: SessionStore
-    @State private var path: [Route] = []
     @State private var tab = 0
+    @State private var path: [Route] = []
     @State private var showGuide = false
     var body: some View {
         Group {
@@ -28,17 +28,18 @@ struct RootView: View {
                 NavigationStack(path: $path) {
                     TabView(selection: $tab) {
                         HomeView(path: $path, tab: $tab).tabItem { Label("Home", systemImage: "house") }.tag(0)
+                        FriendsView(path: $path).tabItem { Label("Friends", systemImage: "person.2") }.tag(1)
                         SessionsView(path: $path).tabItem { Label("Sessions", systemImage: "calendar") }.tag(2)
                     }
                     .navigationDestination(for: Route.self) { route in
                         switch route {
-                        case .account: AccountView()
-                        case .guide: GuideView()
                         case .start(let friends): StartSessionView(friends: friends, path: $path)
-                        case .times(let id): AvailabilityView(sessionID: id, path: $path)
                         case .join(let code): JoinSessionView(initialCode: code, path: $path, tab: $tab)
+                        case .times(let id): AvailabilityView(sessionID: id, path: $path)
                         case .best(let id): BestTimesView(sessionID: id, path: $path)
                         case .confirm(let id, let slot): ConfirmView(sessionID: id, slot: slot, path: $path)
+                        case .account: AccountView()
+                        case .guide: GuideView()
                         }
                     }
                 }

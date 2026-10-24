@@ -20,8 +20,10 @@ final class SessionStore: ObservableObject {
         if let data = defaults.data(forKey: "overlap.sessions"), let stored = try? JSONDecoder().decode([PlanningSession].self, from: data) {
             sessions = stored.filter { !(($0.code == "ABC123" || $0.code == "COFFEE") && $0.hostID == "demo@wisc.edu") && !($0.code == "DESIGN" && $0.hostID == "maya") }
         }
-        reminders = defaults.object(forKey: "overlap.reminders") as? Bool ?? true
-        appearance = defaults.string(forKey: "overlap.appearance") ?? "Match iPhone"
+        let savedReminders = defaults.object(forKey: "overlap.reminders") as? Bool ?? true
+        let savedAppearance = defaults.string(forKey: "overlap.appearance") ?? "Match iPhone"
+        reminders = savedReminders
+        appearance = savedAppearance
         save()
     }
 
