@@ -26,12 +26,9 @@ struct RootView: View {
                 LoginView { showGuide = true }
             } else {
                 NavigationStack(path: $path) {
-                    Page {
-                        Text("Overlap").font(.largeTitle.bold())
-                        Text("Hi, \(backend.firstName).").foregroundStyle(.secondary)
-                        Button("Start session") { path.append(.start([])) }.buttonStyle(ActionStyle())
-                        Button("Join session") { path.append(.join("")) }.buttonStyle(ActionStyle(primary: false))
-                        Button("Account") { path.append(.account) }.frame(minHeight: 48)
+                    TabView(selection: $tab) {
+                        HomeView(path: $path, tab: $tab).tabItem { Label("Home", systemImage: "house") }.tag(0)
+                        SessionsView(path: $path).tabItem { Label("Sessions", systemImage: "calendar") }.tag(2)
                     }
                     .navigationDestination(for: Route.self) { route in
                         switch route {

@@ -23,6 +23,10 @@ struct JoinSessionView: View {
             } else if code.count >= 6 {
                 Note(text: "No session uses this code. Check it with your host, or open their invite link.", symbol: "exclamationmark.circle")
             }
+            Card {
+                Text("You can join more than one session at a time.").font(.subheadline)
+                Button("See my sessions") { path = []; tab = 2 }.frame(minHeight: 48)
+            }
             Button("Join session") {
                 guard let match else { return }
                 backend.join(match.id)
