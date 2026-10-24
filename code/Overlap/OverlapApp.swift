@@ -12,7 +12,7 @@ struct OverlapApp: App {
 }
 
 enum Route: Hashable {
-    case account, guide, start(Set<String>), times(UUID)
+    case account, guide, start(Set<String>), times(UUID), join(String)
 }
 
 struct RootView: View {
@@ -30,6 +30,7 @@ struct RootView: View {
                         Text("Overlap").font(.largeTitle.bold())
                         Text("Hi, \(backend.firstName).").foregroundStyle(.secondary)
                         Button("Start session") { path.append(.start([])) }.buttonStyle(ActionStyle())
+                        Button("Join session") { path.append(.join("")) }.buttonStyle(ActionStyle(primary: false))
                         Button("Account") { path.append(.account) }.frame(minHeight: 48)
                     }
                     .navigationDestination(for: Route.self) { route in
@@ -38,6 +39,7 @@ struct RootView: View {
                         case .guide: GuideView()
                         case .start(let friends): StartSessionView(friends: friends, path: $path)
                         case .times(let id): AvailabilityView(sessionID: id, path: $path)
+                        case .join(let code): JoinSessionView(initialCode: code, path: $path, tab: $tab)
                         }
                     }
                 }
@@ -45,5 +47,9 @@ struct RootView: View {
             }
         }
         .onChange(of: backend.email) { _, value in if value == nil { path = []; tab = 0 } }
+        .onOpenURL { url in
+            guard url.scheme == "overlap", url.host == "join", let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value else { return }
+            path = [.join(code)]
+        }
     }
 }
