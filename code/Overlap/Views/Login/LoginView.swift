@@ -1,0 +1,44 @@
+import SwiftUI
+
+struct LoginView: View {
+    @EnvironmentObject private var backend: SessionStore
+    var onCreate: () -> Void
+    @State private var email = ""
+    @State private var password = ""
+    @State private var showPassword = false
+    @State private var creating = false
+    @State private var error: String?
+    var body: some View {
+        Page {
+            VStack(spacing: 16) {
+                Image(systemName: "square.on.square").font(.system(size: 44, weight: .medium)).accessibilityHidden(true)
+                Text("Overlap").font(.largeTitle.bold())
+                Text("Find a time that works for everyone.").foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }.frame(maxWidth: .infinity).padding(.top, 50).padding(.bottom, 24)
+            if creating { SectionTitle(text: "Create your account") }
+            Field(title: "Username or email") {
+                TextField("you@wisc.edu", text: $email).keyboardType(.emailAddress).textContentType(.username).textInputAutocapitalization(.never).autocorrectionDisabled()
+            }
+            Field(title: "Password") {
+                HStack {
+                    Group {
+                        if showPassword { TextField("At least 6 characters", text: $password) }
+                        else { SecureField("At least 6 characters", text: $password) }
+                    }.textContentType(creating ? .newPassword : .password)
+                    Button { showPassword.toggle() } label: { Image(systemName: showPassword ? "eye.slash" : "eye").frame(width: 48, height: 48) }
+                        .accessibilityLabel(showPassword ? "Hide password" : "Show password")
+                }
+            }
+            if let error { Note(text: error, symbol: "exclamationmark.circle") }
+            Button(creating ? "Create account" : "Sign in") {
+                error = backend.signIn(email: email, password: password, creating: creating)
+                if error == nil && creating { onCreate() }
+            }.buttonStyle(ActionStyle())
+            if !creating {
+                HStack { Rectangle().frame(height: 1); Text("or").padding(.horizontal, 12); Rectangle().frame(height: 1) }.foregroundStyle(.secondary)
+            }
+            Button(creating ? "Back to sign in" : "Create account") { creating.toggle(); error = nil }.buttonStyle(ActionStyle(primary: false))
+
+        }
+    }
+}
