@@ -56,5 +56,7 @@ struct HomeView: View {
 }
 
 func route(for session: PlanningSession, userID: String) -> Route {
-    .times(session.id)
+    if let slot = session.chosenTime { return .confirm(session.id, slot) }
+    if session.participants.first(where: { $0.id == userID })?.times == nil { return .times(session.id) }
+    return .best(session.id)
 }

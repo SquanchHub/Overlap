@@ -57,7 +57,9 @@ struct AvailabilityView: View {
                 }.buttonStyle(ActionStyle(primary: false))
                 Button("Confirm times") {
                     backend.saveTimes(selection, for: sessionID)
-                    path = []
+                    if path.dropLast().last == .best(sessionID) { dismiss() }
+                    else if session.hostID == backend.userID, path.dropLast().last.map({ if case .start = $0 { return true }; return false }) == true { dismiss() }
+                    else { path = [.best(sessionID)] }
                 }.buttonStyle(ActionStyle())
             }.navigationTitle("Mark my times")
                 .onAppear {

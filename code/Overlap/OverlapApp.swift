@@ -12,7 +12,7 @@ struct OverlapApp: App {
 }
 
 enum Route: Hashable {
-    case account, guide, start(Set<String>), times(UUID), join(String)
+    case account, guide, start(Set<String>), times(UUID), join(String), best(UUID), confirm(UUID, TimeSlot)
 }
 
 struct RootView: View {
@@ -37,6 +37,8 @@ struct RootView: View {
                         case .start(let friends): StartSessionView(friends: friends, path: $path)
                         case .times(let id): AvailabilityView(sessionID: id, path: $path)
                         case .join(let code): JoinSessionView(initialCode: code, path: $path, tab: $tab)
+                        case .best(let id): BestTimesView(sessionID: id, path: $path)
+                        case .confirm(let id, let slot): ConfirmView(sessionID: id, slot: slot, path: $path)
                         }
                     }
                 }

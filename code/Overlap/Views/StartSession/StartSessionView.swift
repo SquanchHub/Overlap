@@ -19,6 +19,7 @@ struct StartSessionView: View {
                 CodeCard(code: session.code)
                 Button("Mark my times") { path.append(.times(sessionID)) }.buttonStyle(ActionStyle(primary: false))
                 Button { sharing = true } label: { Label("Send invite", systemImage: "square.and.arrow.up") }.buttonStyle(ActionStyle())
+                Button("See best times") { path.append(.best(sessionID)) }.buttonStyle(ActionStyle(primary: false))
             } else {
                 Field(title: "Session name") { TextField("Club meeting, study group…", text: $name) }
                 VStack(alignment: .leading, spacing: 16) {
@@ -41,7 +42,7 @@ struct StartSessionView: View {
         .navigationTitle("Start session")
         .onChange(of: start) { _, value in end = min(max(end, value), Calendar.current.date(byAdding: .day, value: 13, to: value)!) }
         .sheet(isPresented: $sharing, onDismiss: {
-
+            if let sessionID { path.append(.best(sessionID)) }
         }) {
             if let sessionID, let session = backend.session(sessionID) { InviteSheet(message: session.invite) }
         }
