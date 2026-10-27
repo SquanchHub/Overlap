@@ -28,8 +28,7 @@ Keep this list short. Each team member should have no more than two active tasks
 | T-01 | Create the initial Swift/SwiftUI Xcode project in `code/`, with a Swift/Xcode `.gitignore`, ready for UI work. Document all setup steps (Xcode version, iOS target, how to run) in the README's Setup and Checks sections. | Setup | Kush Arora | `feature/T-01-xcode-project` |
 | T-02 | Write [docs/ROLES.md](./docs/ROLES.md) from the DR milestone roles, and read spec.md and plan.md to catch up on last week's planning. | — | Arsalan Ahmad | `docs/T-02-roles` |
 | T-03 | Write [docs/CONVENTIONS.md](./docs/CONVENTIONS.md) (Swift code style, naming, communication). Create the team Discord and schedule the next team meeting for Sun Oct 18 or Mon Oct 19. | — | Arsalan Ahmad | `docs/T-03-conventions` |
-| T-04 | Fill out [README.md](./README.md): project description, team table, and repository layout. Remove the template note. | — | Zachary Fitzpatrick | `docs/T-04-readme` |
-| T-05 | Create the app icon in [docs/assets/icon/](./docs/assets/icon/): a 1024 × 1024 iOS icon that fits the name *Overlap*, plus the 512 × 512 `icon.png`. | — | Zachary Fitzpatrick | `feature/T-05-app-icon` |
+
 
 ## Next
 
@@ -68,3 +67,6 @@ Move tasks here when they are merged. Record AI assistance for each task as requ
 |----|------|-----------|---------------|---------------|
 | T-06 | Draft spec.md | Oct 12, 2026 | `docs/T-06-spec` | Claude Code (Claude Opus 5.5) drafted spec.md from the Week 5 DR and the team's task message; reviewed and edited by Vincent Zhou |
 | T-07 | Fill out plan.md | Oct 12, 2026 | `docs/T-07-plan` | Claude Code (Claude Opus 5.5) drafted plan.md from the Week 5 DR and the team's task message; reviewed and edited by Vincent Zhou |
+Zachary Fitzpatrick | `docs/T-04-readme` |
+| T-05 | Create the app icon in [docs/assets/icon/](./docs/assets/icon/): a 1024 × 1024 iOS icon that fits the name *Overlap*, plus the 512 × 512 `icon.png`. | — | Zachary Fitzpatrick | `feature/T-05-app-icon` |
+| T-04 | Fill out [README.md](./README.md): project description, team table, and repository layout. Remove the template note. | Zachary Fitzpatrick | 
