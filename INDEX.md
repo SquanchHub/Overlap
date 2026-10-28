@@ -22,6 +22,7 @@ Start here, then read only the files relevant to your task.
 | [docs/ROLES](./docs/ROLES.md) | Who serves as Coordinator and Product Owner at each milestone | M1 |
 | [docs/TESTING](./docs/TESTING.md) | How each acceptance criterion is verified, and the results | M3 (started), M4 (complete) |
 | [docs/ai-assistance](./docs/ai-assistance/README.md) | One entry per session in which an AI assistant helped | M1, then every session |
+| [docs/Checkpoint1-Slides.pptx](./docs/Checkpoint1-Slides.pptx) | Checkpoint 1 (Takeoff) presentation slides | Checkpoint 1 |
 | [AGENTS](./AGENTS.md) | Rules for AI assistants working in this repository (CLAUDE.md points here) | M1 |
 
 ## App Source Code
