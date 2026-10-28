@@ -36,11 +36,7 @@ Planned for the week of Oct 19 (M1, week 2). The Product Owner will assign them;
 
 | ID | Task | Implements | Owner |
 |----|------|------------|-------|
-| T-08 | Login screen UI, mock sign-in only | UI for AC-01, AC-02 | Kush Arora (proposed) |
-| T-09 | Home screen UI: Start Session and Join Session buttons, plus an Upcoming Events list with mock data and an empty state | UI for AC-04 | Vincent Zhou (proposed) |
-| T-10 | Start Session screen UI: session code, time grid, and Send Invite (share sheet) | UI for AC-05, AC-06 | Zachary Fitzpatrick (proposed) |
-| T-11 | Join Session screen UI: code entry, availability grid, and Confirm | UI for AC-07, AC-08, AC-09 | Arsalan Ahmad (proposed) |
-| T-12 | Navigation between all screens: Login → Home → Start Session / Join Session → back | M1 demo | Unassigned |
+
 | T-13 | Draft the data model (users, sessions, availability) and record the Firebase choice in [design.md](./design.md) | M1 baseline | Unassigned |
 | T-14 | Create Firebase project and integrate Firebase into the app for account data. Define basic account fields (name, email, password, etc.) and prepare the data model for storing availability data later | M1 baseline | Zachary Fitzpatrick |
 | T-15 | Create the core calendar interface: build the calendar screen skeleton, align dates with real-world calendars, and correctly display years, months, and weekdays | UI for calendar | Vincent Zhou |
@@ -75,3 +71,8 @@ Move tasks here when they are merged. Record AI assistance for each task as requ
 Zachary Fitzpatrick | `docs/T-04-readme` |
 | T-05 | Create the app icon in [docs/assets/icon/](./docs/assets/icon/): a 1024 × 1024 iOS icon that fits the name *Overlap*, plus the 512 × 512 `icon.png`. | — | Zachary Fitzpatrick | `feature/T-05-app-icon` |
 | T-04 | Fill out [README.md](./README.md): project description, team table, and repository layout. Remove the template note. | Zachary Fitzpatrick | 
+| T-08 | Login screen UI, mock sign-in only | UI for AC-01, AC-02 | Kush Arora|
+| T-09 | Home screen UI: Start Session and Join Session buttons, plus an Upcoming Events list with mock data and an empty state | UI for AC-04 | Vincent Zhou (proposed) |
+| T-10 | Start Session screen UI: session code, time grid, and Send Invite (share sheet) | UI for AC-05, AC-06 | Zachary Fitzpatrick  |
+| T-11 | Join Session screen UI: code entry, availability grid, and Confirm | UI for AC-07, AC-08, AC-09 | Arsalan Ahmad  |
+| T-12 | Navigation between all screens: Login → Home → Start Session / Join Session → back | M1 demo | Unassigned |
