@@ -10,11 +10,13 @@ Replace `icon.png` with your team's app icon. The project README displays this f
 
 ## Why These Requirements
 
-These are the specifications Google Play uses for an app's store-listing icon, the high-resolution version of the icon that represents the app outside the device. Meeting them means:
-
-- **Your app is ready to publish.** If your team ever releases the app on Google Play, you already have the required icon.
-- **The icon looks sharp everywhere you use it,** including the README, your final presentation, and your demo slides. A 512 × 512 image scales down cleanly; a small image enlarged looks blurry.
+These specifications align with Apple's App Store requirements for an app icon, ensuring your app is ready for distribution on iOS. Meeting them means:
+- **Your app is ready to publish.**  If your team releases the app on the Apple App Store, you have a high-quality icon ready to represent it.
+- **The icon looks sharp everywhere you use it,**  including the README, your final presentation, and your demo slides. A 512 × 512 image provides a clean preview, while higher-resolution assets can be generated for App Store submission and device displays.
 - **The icon is consistent with how Android displays it.** Google Play applies rounded corners and shadows automatically, just as launchers mask adaptive icons into their own shapes, so the artwork itself stays square.
+
+
+
 
 This file is separate from the launcher icons the app uses on a device, which are generated in `code/` from your adaptive icon layers (see [design.md](../../../design.md#app-icon)).
 
