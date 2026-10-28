@@ -42,6 +42,11 @@ Planned for the week of Oct 19 (M1, week 2). The Product Owner will assign them;
 | T-11 | Join Session screen UI: code entry, availability grid, and Confirm | UI for AC-07, AC-08, AC-09 | Arsalan Ahmad (proposed) |
 | T-12 | Navigation between all screens: Login → Home → Start Session / Join Session → back | M1 demo | Unassigned |
 | T-13 | Draft the data model (users, sessions, availability) and record the Firebase choice in [design.md](./design.md) | M1 baseline | Unassigned |
+| T-14 | Create Firebase project and integrate Firebase into the app for account data. Define basic account fields (name, email, password, etc.) and prepare the data model for storing availability data later | M1 baseline | Zachary Fitzpatrick |
+| T-15 | Create the core calendar interface: build the calendar screen skeleton, align dates with real-world calendars, and correctly display years, months, and weekdays | UI for calendar | Vincent Zhou |
+| T-16 | Create the calendar day object and availability data structure. Allow users to select/deselect days and times, persist selections locally, and support reconstructing calendar availability from saved data | Local availability functionality | Kush Arora |
+| T-17 | Save user availability data to the Firebase backend, coordinating with Zachary Fitzpatrick as needed. Implement a shared calendar/comparison view that combines availability data from multiple Firebase accounts and highlights overlapping availability. Demonstrate functionality with multiple accounts; full sessions and invitations are out of scope | Firebase availability and shared calendar demo | Arsalan Ahmad |
+
 
 ## Blocked
 
