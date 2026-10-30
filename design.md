@@ -692,6 +692,7 @@ code/
 
 - The app target adds `OverlapCore` as a **local package** in Xcode (**File → Add Package Dependencies → Add Local**).
 - Use Xcode 16 **folder-synced groups**, so adding files doesn't change `project.pbxproj`.
+- Set `EXCLUDED_SOURCE_FILE_NAMES` to `.gitkeep` and `Info.plist` in both build configurations. Folder-synced groups must not copy placeholder files or the source plist into the app bundle; `INFOPLIST_FILE` processes the plist separately.
 
 ### 5.2 `OverlapCore` API
 
