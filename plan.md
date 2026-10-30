@@ -26,7 +26,6 @@ Keep this list short. Each team member should have no more than two active tasks
 | T-14 | Create the Firebase project and integrate Firebase into the app for account data. Define basic account fields (name, email, password, and so on) and prepare the data model for storing availability data later. | Firebase accounts | Zachary Fitzpatrick | — |
 | T-15 | Create the core calendar interface: build the calendar screen skeleton as it will look in the final app, and align it with real-world calendars so years, months, and weekdays display correctly. | UI for calendar | Vincent Zhou | — |
 | T-16 | Create the calendar day object and an availability data structure. Users can select and deselect days and times; selections persist locally for now, and the saved data can be used to rebuild the calendar's availability. The full calendar is composed of these day objects. | Local availability | Kush Arora | — |
-| T-18 | Fix duplicate Xcode build outputs for the app plist and folder placeholders after saving the project. | Build reliability; T-01 follow-up | Kush Arora | `fix/T-18-duplicate-build-outputs` |
 | T-17 | Save user availability data to the Firebase backend (coordinate with Zachary Fitzpatrick on T-14). Build a shared calendar or comparison view that highlights times based on availability pulled from multiple Firebase accounts. Only needs to demonstrate building a calendar from multiple accounts' data; full sessions and invites are out of scope. | Firebase availability and shared calendar demo | Arsalan Ahmad | — |
 
 ## Next
@@ -59,6 +58,7 @@ Move tasks here when they are merged. Record AI assistance for each task as requ
 
 | ID | Task | Completed | Merge Request | AI Assistance |
 |----|------|-----------|---------------|---------------|
+| T-18 | Fix duplicate Xcode build outputs and save the Xcode project format changes | Oct 30, 2026 | !22; format follow-up on `fix/T-18-xcode-project-format` | Codex (GPT-6); see [build repair](./docs/ai-assistance/2026-10-30-kush-arora-xcode-build-fix.md) and [project synchronization](./docs/ai-assistance/2026-10-30-kush-arora-xcode-project-sync.md) |
 | T-01 | Create the initial Xcode project in `code/`, with `.gitignore` and the README's Setup and Checks sections | Oct 24, 2026 | Xcode project: `feature/T-08-scheduling-ui` (Kush Arora). `.gitignore` and README sections: `chore/code-scaffolding` and `docs/readme-design` (Vincent Zhou), Oct 23 | Xcode project: none recorded. `.gitignore` and README sections: Claude Code (Claude Opus 5.5), see [Vincent's log entry](./docs/ai-assistance/2026-10-23-vincent-zhou-design-and-scaffolding.md) |
 | T-02 | Write docs/ROLES.md | Oct 23, 2026 | `ksarora-main-patch-15d8` | None recorded |
 | T-03 | Write docs/CONVENTIONS.md; team Discord | Oct 24, 2026 | `docs/T-03-conventions` | Claude Code (Claude Opus 5.5) filled in the Team Communication and Code Style sections from Arsalan Ahmad's instructions |
