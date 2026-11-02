@@ -6,7 +6,7 @@ struct AccountView: View {
         Page {
             VStack(alignment: .leading, spacing: 6) {
                 Text(backend.firstName).font(.title2.bold())
-                Text(backend.userID).foregroundStyle(.secondary)
+                Text(backend.email ?? backend.userID).foregroundStyle(.secondary)
             }
             SectionTitle(text: "Privacy")
             Card {
@@ -25,7 +25,7 @@ struct AccountView: View {
                 Toggle("Remind me before events", isOn: $backend.reminders).frame(minHeight: 48)
                 Text("Show a reminder 15 minutes before an event.").font(.subheadline).foregroundStyle(.secondary)
             }
-            Button("Sign out") { backend.email = nil }.buttonStyle(ActionStyle(primary: false))
+            Button("Sign out") { backend.signOut() }.buttonStyle(ActionStyle(primary: false))
         }.navigationTitle("Account & privacy")
     }
 }

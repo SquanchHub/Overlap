@@ -1,8 +1,17 @@
 import SwiftUI
+import FirebaseCore
 
 @main
 struct OverlapApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject private var backend = SessionStore()
+
+    init() {
+        if FirebaseApp.app() == nil {
+            FirebaseApp.configure()
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView().environmentObject(backend).tint(.primary)
@@ -22,7 +31,7 @@ struct RootView: View {
     @State private var showGuide = false
     var body: some View {
         Group {
-            if backend.email == nil {
+            if backend.currentUserID == nil {
                 LoginView { showGuide = true }
             } else {
                 NavigationStack(path: $path) {
@@ -46,7 +55,7 @@ struct RootView: View {
                 .sheet(isPresented: $showGuide) { NavigationStack { GuideView() } }
             }
         }
-        .onChange(of: backend.email) { _, value in if value == nil { path = []; tab = 0 } }
+        .onChange(of: backend.currentUserID) { _, value in if value == nil { path = []; tab = 0 } }
         .onOpenURL { url in
             guard url.scheme == "overlap", url.host == "join", let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value else { return }
             path = [.join(code)]

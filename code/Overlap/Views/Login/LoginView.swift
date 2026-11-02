@@ -7,6 +7,7 @@ struct LoginView: View {
     @State private var password = ""
     @State private var showPassword = false
     @State private var creating = false
+    @State private var isLoading = false
     @State private var error: String?
     var body: some View {
         Page {
@@ -31,9 +32,16 @@ struct LoginView: View {
             }
             if let error { Note(text: error, symbol: "exclamationmark.circle") }
             Button(creating ? "Create account" : "Sign in") {
-                error = backend.signIn(email: email, password: password, creating: creating)
-                if error == nil && creating { onCreate() }
-            }.buttonStyle(ActionStyle())
+                isLoading = true
+                error = nil
+                Task {
+                    error = await backend.signIn(email: email, password: password, creating: creating)
+                    isLoading = false
+                    if error == nil && creating { onCreate() }
+                }
+            }
+            .disabled(isLoading)
+            .buttonStyle(ActionStyle())
             if !creating {
                 HStack { Rectangle().frame(height: 1); Text("or").padding(.horizontal, 12); Rectangle().frame(height: 1) }.foregroundStyle(.secondary)
             }
