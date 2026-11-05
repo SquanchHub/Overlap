@@ -777,6 +777,53 @@ public enum InviteLink {
 
 **Formatting** (day names, "3:00 PM") is done in the app with `Date.FormatStyle` set to the session's time zone, not in `OverlapCore`.
 
+#### Calendar types (T-15)
+
+The calendar screen works in civil dates (a year, month, and day on the wall calendar), not instants. Its types are in `Models/CalendarDate.swift`, `Models/CalendarMonth.swift`, `Logic/MonthGrid.swift`, `Logic/CalendarSlots.swift`, and `Logic/DayMarksStore.swift`. The full contract and edge cases are in [docs/plans/t-15-calendar-interface.md](./docs/plans/t-15-calendar-interface.md) §4.3.
+
+```swift
+public struct CalendarDate: Hashable, Comparable, Codable, Sendable {  // Codable as one "yyyy-MM-dd" string
+    public static let supportedYears = 1900...2100
+    public let year: Int, month: Int, day: Int
+    public init?(year: Int, month: Int, day: Int)          // nil for impossible dates and unsupported years
+    public init(_ instant: Date, in timeZone: TimeZone)      // civil date on that zone's wall clock
+    public init?(isoString: String)                          // strict "dddd-dd-dd"
+    public var isoString: String
+    public var weekday: Int                                  // 1 = Sunday ... 7 = Saturday
+    public func adding(days: Int) -> CalendarDate
+    public func instant(minuteOfDay: Int, in timeZone: TimeZone) -> Date?  // wall clock; nil outside 0..<1440
+}
+
+public struct CalendarMonth: Hashable, Comparable, Sendable {
+    public let year: Int, month: Int
+    public init?(year: Int, month: Int)
+    public init(containing date: CalendarDate)
+    public var next: CalendarMonth, previous: CalendarMonth  // stay put at Dec 2100 and Jan 1900
+    public var days: [CalendarDate]
+    public func defaultSelection(today: CalendarDate) -> CalendarDate  // today if in this month, else the 1st
+}
+
+public enum MonthGrid {
+    public static func weeks(of month: CalendarMonth, firstWeekday: Int) -> [[CalendarDate?]]  // rows of 7; nil = blank
+    public static func weekdayOrder(firstWeekday: Int) -> [Int]
+}
+
+public enum CalendarSlots {
+    public static let hourlyNineToNine: [Int]  // minutes after midnight: 540, 600, ..., 1200
+    public static func isPast(day: CalendarDate, minuteOfDay: Int, now: Date, in timeZone: TimeZone) -> Bool
+    public static func openMinutes(day: CalendarDate, minutes: [Int], now: Date, in timeZone: TimeZone) -> [Int]
+    public enum BulkAction: Equatable, Sendable { case selectAll, clear, unavailable }
+    public static func bulkAction(marked: Set<Int>, open: [Int]) -> BulkAction
+    public static func applying(_ action: BulkAction, to marked: Set<Int>, open: [Int]) -> Set<Int>
+}
+```
+
+**Rules:**
+- Dates are always Gregorian. Day arithmetic is pure integer math. Instants come from a Gregorian `Calendar` with an explicit time zone, so DST days keep their wall-clock times.
+- Only years 1900...2100 are supported, which avoids the Julian cutover. `init(_:in:)` and `adding(days:)` outside that range are programmer errors (`precondition`).
+- A slot is past once its start is before `now`, so the current hour is past. A slot with no instant counts as past.
+- Bulk actions touch only open slots. Marks on past slots are kept.
+
 ### 5.3 Minimum tests per area
 
 | Area | Must cover |
@@ -844,6 +891,20 @@ protocol NotificationService: Sendable {
 
 enum SessionError: Error { case notFound, offline, full, codeGenerationFailed }
 ```
+
+**Exception: `DayMarksStore` (T-15).** The calendar screen reads and writes marks through one protocol that lives in `OverlapCore` (`Logic/DayMarksStore.swift`), not in the app target:
+
+```swift
+@MainActor public protocol DayMarksStore: AnyObject {
+    func marks(on day: CalendarDate) -> Set<Int>
+    func setMarks(_ minutes: Set<Int>, on day: CalendarDate)
+    func markedDays(in month: CalendarMonth) -> [CalendarDate: Int]
+}
+```
+
+- **Why Core:** T-16 builds its day objects and persistence against it without waiting for the package to be linked to the app. Conforming types that need Observation live in the app target.
+- **Why synchronous and not `Sendable`:** marks stay on the device until T-17, so reads and writes are local and run on the main actor.
+- **Temporary wiring:** until `AppServices` exists, `CalendarView` builds its own store (an `InMemoryDayMarksStore` by default). Move the store into `AppServices` when it arrives.
 
 ### 5.5 Working on Windows (VS Code)
 
