@@ -4,9 +4,9 @@ import OverlapCore
 extension CalendarDate {
   /// Formats this day in the Gregorian calendar, whatever the device calendar is.
   /// Uses noon so that no time zone shift can move the label to another day.
-  func formatted(_ style: (Date.FormatStyle) -> Date.FormatStyle, locale: Locale, timeZone: TimeZone)
-    -> String
-  {
+  func formatted(
+    _ style: (Date.FormatStyle) -> Date.FormatStyle, locale: Locale, timeZone: TimeZone
+  ) -> String {
     instant(minuteOfDay: 720, in: timeZone).map {
       style(Self.formatStyle(locale: locale, timeZone: timeZone)).format($0)
     } ?? isoString

@@ -72,7 +72,8 @@ final class CalendarViewModel {
 
   func performBulkAction() {
     let open = openMinutes
-    write(CalendarSlots.applying(CalendarSlots.bulkAction(marked: marks, open: open), to: marks, open: open))
+    let action = CalendarSlots.bulkAction(marked: marks, open: open)
+    write(CalendarSlots.applying(action, to: marks, open: open))
   }
 
   /// Moves `today` forward. A selection on the old today follows it; any other selection stays.

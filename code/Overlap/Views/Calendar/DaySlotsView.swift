@@ -13,7 +13,8 @@ struct DaySlotsView: View {
   var body: some View {
     VStack(spacing: 8) {
       ForEach(rows) { row in
-        let time = day.formattedTime(minuteOfDay: row.minuteOfDay, locale: locale, timeZone: timeZone)
+        let time = day.formattedTime(
+          minuteOfDay: row.minuteOfDay, locale: locale, timeZone: timeZone)
         Button {
           onToggle(row.minuteOfDay)
         } label: {
