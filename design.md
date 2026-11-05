@@ -102,6 +102,7 @@ struct AppServices {
 | Start Session | Name the event and choose its start date; then see the session code and send invites | AC-05, AC-06 |
 | Join Session | Enter a session code | AC-07, AC-08 |
 | Session | One screen for both hosts and participants: mark and confirm your availability, see combined counts and recommendations, import from calendar, pick or see the final time, add it to your calendar | AC-09 to AC-11, AC-13 to AC-15, AC-17 |
+| Calendar **(proposed)** | Fourth tab: pick any day of any month and mark the hours you're free. Marks stay in memory until T-16; see [§2.5](#25-calendar-proposed) | UI for calendar (plan.md T-15); no AC yet |
 
 > plan.md tasks T-10 and T-11 currently put a time grid on Start Session and on Join Session. In this design both screens lead to the **shared Session screen** instead, so the grid is built once. Update plan.md to match if the team agrees.
 
@@ -310,6 +311,21 @@ The cell identifier is `session.cell.<slotIndex>`. My Times cells also carry the
 | 512 × 512 PNG | `docs/assets/icon/icon.png` |
 | Generated resources | `code/Overlap/Resources/Assets.xcassets/AppIcon.appiconset` (single 1024 × 1024 image; Xcode generates the other sizes) |
 
+### 2.5 Calendar (proposed)
+
+**(proposed)** until the team answers decision D2 in [the T-15 plan](./docs/plans/t-15-calendar-interface.md) §5.3. The full layout, accessibility, and clock rules are in that plan's §4.4 to §4.6.
+
+- **Navigation.** A fourth tab, "Calendar" (`calendar.badge.checkmark`), with `.tag(3)`. No new `Route`.
+- **Layout, top to bottom:**
+  - The month title, with Previous, Next, and Today buttons of at least 48 × 48 pt.
+  - A month grid whose weeks start on the region's first weekday, when 384 pt plus 3 pt insets fit across the screen (390 pt and wider). Otherwise, and at accessibility text sizes, a strip of day chips. Tapping a day only selects it; it never marks.
+  - A Free / Not free legend, then a notice that marks aren't saved yet.
+  - The selected day's heading.
+  - Hourly rows, 9 AM through 8 PM starts, reading Free, Not free, or Past. Past rows are disabled.
+  - A **Select all of Sun** / **Clear Sun** button that changes only rows that haven't started.
+- **Dates.** Every date shown is Gregorian and comes from `CalendarDate` in `OverlapCore` ([§5.2](#52-overlapcore-api)). The screen refreshes its clock every minute, on significant time changes, on returning to the foreground, and on time zone changes.
+- **Strings.** The screen's text comes from `Resources/Localizable.xcstrings`, under `calendar.*` keys.
+
 ## 3. State
 
 `AppState` (`@MainActor @Observable`) holds app-wide state: `currentUserID: String?`, `path: [Route]`, and `pendingInviteCode: String?`, plus `replaceTop(with:)`. It listens to `auth.authStateChanges()` for its whole lifetime.
@@ -324,6 +340,7 @@ Each screen has one ViewModel, created by its view with the services from the en
 | `HomeViewModel` | `sessions: [Session]` (upcoming only, sorted), `isOnline`, `currentUserID` | `start()` (begins listening), `signOutTapped()` |
 | `StartSessionViewModel` | `name`, `startDate: Date`, `isLoading`, `errorMessage`, `createdSession: Session?`, `inviteMessage: String` | `createTapped()` |
 | `JoinSessionViewModel` | `code`, `isLoading`, `errorMessage`, `joinedSessionID: String?` | `joinTapped()` |
+| `CalendarViewModel` **(proposed)** | `displayedMonth`, `selectedDay`, `today`, `timeZone`, `rows: [SlotRow]`, `bulkAction`, `badge(for:)` | `showPreviousMonth()`, `showNextMonth()`, `showToday()`, `select(day:)`, `toggle(minuteOfDay:)`, `performBulkAction()`, `updateClock(now:timeZone:)` |
 | `SessionViewModel` | `loadState: .loading \| .loaded \| .noAccess`, `session: Session?`, `isHost`, `mode: Mode`, `draft: Set<Int>`, `confirmed: Set<Int>?`, `syncStatus: SyncStatus`, `group: GroupAvailability`, `recommendations: [Recommendation]`, `isOnline`, `calendarAccessDenied`, `pendingImport: Set<Int>?`, `pendingFinalSlot: Int?`, `errorMessage` | `start()`, `cellTapped(slot:)`, `confirmTapped()`, `importTapped()`, `confirmImportReplace()`, `cancelImportReplace()`, `pickTapped(slot:)`, `confirmFinalSlot()`, `cancelFinalSlot()` |
 
 `enum Mode { case mine, group }` lives in the app target. `SyncStatus` lives in `OverlapCore` ([§5.2](#52-overlapcore-api)).
@@ -654,7 +671,8 @@ code/
     OverlapApp.swift            @main: FirebaseApp.configure(), builds AppServices, handles onOpenURL
     AppState.swift
     Route.swift
-    Views/                      Login/, Home/, StartSession/, JoinSession/, Session/ (SessionView, GridView, DayListView, SlotCell, AddToCalendarButton)
+    Views/                      Login/, Home/, StartSession/, JoinSession/, Session/ (SessionView, GridView, DayListView, SlotCell, AddToCalendarButton),
+                                Calendar/ (proposed: CalendarView, CalendarMonthView, CalendarDayStrip, CalendarDayCell, DaySlotsView, CalendarDayBadge, SlotState, SlotRow)
     ViewModels/                 One file per ViewModel in §3
     Services/
       Protocols/                The protocols in §5.4, plus AppServices
@@ -668,8 +686,8 @@ code/
   OverlapCore/
     Package.swift               swift-tools-version 6.0; platforms [.iOS(.v17), .macOS(.v14)] (ignored on Windows); no dependencies
     Sources/OverlapCore/
-      Models/                   Session, Availability, GridSpec
-      Logic/                    GroupAvailability, Recommender, SessionCode, BusySlots
+      Models/                   Session, Availability, GridSpec, CalendarDate, CalendarMonth
+      Logic/                    GroupAvailability, Recommender, SessionCode, BusySlots, MonthGrid, CalendarSlots, DayMarksStore
     Tests/OverlapCoreTests/
   firebase/
     firebase.json               Firestore rules path; emulator ports (Firestore 8080, UI 4000)
