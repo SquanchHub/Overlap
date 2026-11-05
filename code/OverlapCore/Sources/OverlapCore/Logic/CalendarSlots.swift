@@ -14,9 +14,9 @@ public enum CalendarSlots {
   }
 
   /// The slots in `minutes` that have not started yet.
-  public static func openMinutes(day: CalendarDate, minutes: [Int], now: Date, in timeZone: TimeZone)
-    -> [Int]
-  {
+  public static func openMinutes(
+    day: CalendarDate, minutes: [Int], now: Date, in timeZone: TimeZone
+  ) -> [Int] {
     minutes.filter { !isPast(day: day, minuteOfDay: $0, now: now, in: timeZone) }
   }
 

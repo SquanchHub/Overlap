@@ -16,14 +16,16 @@ public struct CalendarMonth: Hashable, Comparable, Sendable {
 
   /// The following month, or this month at the end of the supported range.
   public var next: CalendarMonth {
-    let following = month == 12
+    let following =
+      month == 12
       ? CalendarMonth(year: year + 1, month: 1) : CalendarMonth(year: year, month: month + 1)
     return following ?? self
   }
 
   /// The preceding month, or this month at the start of the supported range.
   public var previous: CalendarMonth {
-    let preceding = month == 1
+    let preceding =
+      month == 1
       ? CalendarMonth(year: year - 1, month: 12) : CalendarMonth(year: year, month: month - 1)
     return preceding ?? self
   }

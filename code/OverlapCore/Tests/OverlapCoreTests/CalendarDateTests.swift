@@ -113,8 +113,10 @@ struct CalendarDateTests {
 
   @Test func instantUsesWallClockOnDstDays() throws {
     let chicago = try zone("America/Chicago")
-    #expect(try date(2026, 11, 1).instant(minuteOfDay: 540, in: chicago) == instant("2026-11-01T15:00:00Z"))
-    #expect(try date(2026, 3, 8).instant(minuteOfDay: 540, in: chicago) == instant("2026-03-08T14:00:00Z"))
+    let fallBack = try date(2026, 11, 1).instant(minuteOfDay: 540, in: chicago)
+    let springForward = try date(2026, 3, 8).instant(minuteOfDay: 540, in: chicago)
+    #expect(try fallBack == instant("2026-11-01T15:00:00Z"))
+    #expect(try springForward == instant("2026-03-08T14:00:00Z"))
   }
 
   @Test(arguments: [-1, 1440, 5000])

@@ -14,6 +14,15 @@ struct CalendarSlotsTests {
     try #require(ISO8601DateFormatter().date(from: iso))
   }
 
+  private func isPast(_ day: CalendarDate, _ minute: Int, at now: String) throws -> Bool {
+    CalendarSlots.isPast(day: day, minuteOfDay: minute, now: try instant(now), in: chicago)
+  }
+
+  private func open(_ day: CalendarDate, now: Date) -> [Int] {
+    let minutes = CalendarSlots.hourlyNineToNine
+    return CalendarSlots.openMinutes(day: day, minutes: minutes, now: now, in: chicago)
+  }
+
   @Test func hourlyListStartsAtNineAndEndsAtEight() {
     let minutes = CalendarSlots.hourlyNineToNine
     #expect(minutes.count == 12)
@@ -25,24 +34,21 @@ struct CalendarSlotsTests {
   @Test func slotIsPastOnlyOnceItHasStarted() throws {
     let day = try date(2026, 11, 4)
     // 9:00 AM in Chicago on Nov 4 is 15:00Z.
-    #expect(try CalendarSlots.isPast(day: day, minuteOfDay: 540, now: instant("2026-11-04T15:00:01Z"), in: chicago))
-    #expect(try !CalendarSlots.isPast(day: day, minuteOfDay: 540, now: instant("2026-11-04T15:00:00Z"), in: chicago))
-    #expect(try !CalendarSlots.isPast(day: day, minuteOfDay: 540, now: instant("2026-11-04T14:59:59Z"), in: chicago))
+    #expect(try isPast(day, 540, at: "2026-11-04T15:00:01Z"))
+    #expect(try !isPast(day, 540, at: "2026-11-04T15:00:00Z"))
+    #expect(try !isPast(day, 540, at: "2026-11-04T14:59:59Z"))
   }
 
   @Test func slotWithoutAnInstantCountsAsPast() throws {
-    let now = try instant("2026-11-04T12:00:00Z")
-    #expect(try CalendarSlots.isPast(day: date(2027, 1, 1), minuteOfDay: 1440, now: now, in: chicago))
+    #expect(try isPast(date(2027, 1, 1), 1440, at: "2026-11-04T12:00:00Z"))
   }
 
   @Test func openMinutesOnPastTodayAndFutureDays() throws {
     let now = try instant("2026-11-04T17:30:00Z")  // 11:30 AM in Chicago
-    let minutes = CalendarSlots.hourlyNineToNine
-    #expect(try CalendarSlots.openMinutes(day: date(2026, 11, 3), minutes: minutes, now: now, in: chicago).isEmpty)
-    #expect(
-      try CalendarSlots.openMinutes(day: date(2026, 11, 4), minutes: minutes, now: now, in: chicago)
-        == [720, 780, 840, 900, 960, 1020, 1080, 1140, 1200])
-    #expect(try CalendarSlots.openMinutes(day: date(2026, 11, 5), minutes: minutes, now: now, in: chicago) == minutes)
+    #expect(try open(date(2026, 11, 3), now: now).isEmpty)
+    let afterNoon = [720, 780, 840, 900, 960, 1020, 1080, 1140, 1200]
+    #expect(try open(date(2026, 11, 4), now: now) == afterNoon)
+    #expect(try open(date(2026, 11, 5), now: now) == CalendarSlots.hourlyNineToNine)
   }
 
   @Test func bulkActionRules() {
