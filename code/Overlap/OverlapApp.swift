@@ -30,6 +30,7 @@ struct RootView: View {
                         HomeView(path: $path, tab: $tab).tabItem { Label("Home", systemImage: "house") }.tag(0)
                         FriendsView(path: $path).tabItem { Label("Friends", systemImage: "person.2") }.tag(1)
                         SessionsView(path: $path).tabItem { Label("Sessions", systemImage: "calendar") }.tag(2)
+                        CalendarView().tabItem { Label("calendar.tab", systemImage: "calendar.badge.checkmark") }.tag(3)
                     }
                     .navigationDestination(for: Route.self) { route in
                         switch route {
