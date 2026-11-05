@@ -6,7 +6,7 @@
 | Student | Vincent Zhou |
 | Assistant | Claude Code (Claude Opus 5.5) |
 | Tasks | T-15 |
-| Branches and MRs | `feature/T-15-core` (MR A1): committed locally, not pushed, no MR yet. Stacked on `feature/T-15-calendar-interface`. |
+| Branches and MRs | All committed locally, not pushed, no MRs yet. Each branch is stacked on the one before: `feature/T-15-core` (MR A1) on `feature/T-15-calendar-interface`; `feature/T-15-core-link` (MR A2) on `feature/T-15-core`. |
 
 ## What the Assistant Did
 
@@ -15,7 +15,9 @@
   - Added `Models/CalendarDate.swift`, `Models/CalendarMonth.swift`, `Logic/MonthGrid.swift`, `Logic/CalendarSlots.swift`, and `Logic/DayMarksStore.swift` under `code/OverlapCore/Sources/OverlapCore/`. Day arithmetic uses Howard Hinnant's published civil-day algorithms. Instants use a Gregorian Foundation `Calendar`.
   - In `design.md`, added a "Calendar types (T-15)" subsection to §5.2 and a note to §5.4 on why `DayMarksStore` is in Core, why it is synchronous, and why the view-built store is temporary.
 
-No app target code or Xcode project file was changed on this branch.
+- MR A2: linked `OverlapCore` to the app target by editing `code/Overlap.xcodeproj/project.pbxproj` by hand rather than through Xcode. Added a local package reference, a product dependency, and a Frameworks build file, using new `B0…` object IDs so they cannot collide with the `A0…` IDs on Zachary Fitzpatrick's `FirebaseAuth` branch.
+
+No app target source code was changed on these branches.
 
 ## What the Student Did
 
@@ -26,7 +28,8 @@ No app target code or Xcode project file was changed on this branch.
 
 - `swift test` in `code/OverlapCore` on macOS, with Xcode 27.1 and Swift 6.4: 36 tests in 4 suites passed. Before the implementation, the tests did not build, because the target had no sources.
 - `swift format lint` reported nothing on the nine new Swift files.
-- Not verified: `swift test` on Windows, and use of these types from the app, which needs the package link in MR A2.
+- MR A2: `plutil -lint` passed on the project file, and `objectVersion` is still 71. In a scratch copy, a temporary app file that imported `OverlapCore` and used `CalendarMonth` built for the iOS Simulator in Debug and in Release. The temporary file was not committed.
+- Not verified: `swift test` on Windows; opening the project in the Xcode GUI, which may rewrite the hand-written entries; and merging with the `FirebaseAuth` branch, which also edits `packageReferences` and `packageProductDependencies`.
 
 ## Follow-Ups
 
