@@ -318,7 +318,7 @@ The cell identifier is `session.cell.<slotIndex>`. My Times cells also carry the
 - **Navigation.** A fourth tab, "Calendar" (`calendar.badge.checkmark`), with `.tag(3)`. No new `Route`.
 - **Layout, top to bottom:**
   - The month title, with Previous, Next, and Today buttons of at least 48 × 48 pt.
-  - A strip of day chips for the displayed month. Tapping a day only selects it; it never marks.
+  - A month grid whose weeks start on the region's first weekday, when 384 pt plus 3 pt insets fit across the screen (390 pt and wider). Otherwise, and at accessibility text sizes, a strip of day chips. Tapping a day only selects it; it never marks.
   - A Free / Not free legend, then a notice that marks aren't saved yet.
   - The selected day's heading.
   - Hourly rows, 9 AM through 8 PM starts, reading Free, Not free, or Past. Past rows are disabled.
@@ -672,7 +672,7 @@ code/
     AppState.swift
     Route.swift
     Views/                      Login/, Home/, StartSession/, JoinSession/, Session/ (SessionView, GridView, DayListView, SlotCell, AddToCalendarButton),
-                                Calendar/ (proposed: CalendarView, CalendarDayStrip, CalendarDayCell, DaySlotsView, CalendarDayBadge, SlotState, SlotRow)
+                                Calendar/ (proposed: CalendarView, CalendarMonthView, CalendarDayStrip, CalendarDayCell, DaySlotsView, CalendarDayBadge, SlotState, SlotRow)
     ViewModels/                 One file per ViewModel in §3
     Services/
       Protocols/                The protocols in §5.4, plus AppServices
