@@ -7,6 +7,8 @@ struct CalendarView: View {
   @Environment(\.locale) private var locale
   @Environment(\.timeZone) private var timeZone
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.calendar) private var calendar
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   init(store: any DayMarksStore = InMemoryDayMarksStore()) {
     _viewModel = State(initialValue: CalendarViewModel(store: store, now: .now, timeZone: .current))
@@ -16,9 +18,7 @@ struct CalendarView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
         header
-        CalendarDayStrip(
-          month: viewModel.displayedMonth, selectedDay: viewModel.selectedDay, today: viewModel.today,
-          timeZone: viewModel.timeZone, badge: viewModel.badge(for:), onSelectDay: viewModel.select(day:))
+        dayPicker
         legend
         Card {
           Label("calendar.notice", systemImage: "info.circle").font(.subheadline)
@@ -41,7 +41,9 @@ struct CalendarView: View {
         updateClock()
       }
     }
-    .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+    .onReceive(
+      NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
+    ) { _ in
       updateClock()
     }
     .onChange(of: scenePhase) { _, phase in if phase == .active { updateClock() } }
@@ -92,6 +94,36 @@ struct CalendarView: View {
         .contentShape(Capsule())
     }
     .accessibilityIdentifier("calendar.today")
+  }
+
+  /// The month grid when 384 pt plus 3 pt insets fit across the screen; otherwise the strip.
+  /// Accessibility text sizes always get the strip. The picker spans the 24 pt side padding
+  /// so the grid fits on 390 pt and wider phones.
+  @ViewBuilder private var dayPicker: some View {
+    if dynamicTypeSize.isAccessibilitySize {
+      strip
+    } else {
+      ViewThatFits(in: .horizontal) {
+        CalendarMonthView(
+          month: viewModel.displayedMonth, selectedDay: viewModel.selectedDay,
+          today: viewModel.today,
+          firstWeekday: calendar.firstWeekday, timeZone: viewModel.timeZone,
+          badge: viewModel.badge(for:), onSelectDay: viewModel.select(day:)
+        )
+        .fixedSize()
+        .padding(.horizontal, 3)
+        .frame(maxWidth: .infinity)
+        strip.padding(.horizontal, 24)
+      }
+      .padding(.horizontal, -24)
+    }
+  }
+
+  private var strip: some View {
+    CalendarDayStrip(
+      month: viewModel.displayedMonth, selectedDay: viewModel.selectedDay, today: viewModel.today,
+      timeZone: viewModel.timeZone, badge: viewModel.badge(for:),
+      onSelectDay: viewModel.select(day:))
   }
 
   private var legend: some View {

@@ -28,7 +28,7 @@ struct CalendarDayCell: View {
       }
       .foregroundStyle(Palette.ink)
       .frame(minWidth: 48, minHeight: showsWeekday ? 60 : 48)
-      .padding(showsWeekday ? 8 : 2)
+      .padding(showsWeekday ? 8 : 0)
       .background(
         isSelected ? Palette.surface : Palette.background, in: RoundedRectangle(cornerRadius: 12)
       )
@@ -51,7 +51,8 @@ struct CalendarDayCell: View {
 
   private var accessibilityText: Text {
     var text = Text(
-      day.formatted({ $0.weekday(.wide).month(.wide).day().year() }, locale: locale, timeZone: timeZone))
+      day.formatted(
+        { $0.weekday(.wide).month(.wide).day().year() }, locale: locale, timeZone: timeZone))
     if isToday { text = text + Text(verbatim: ", ") + Text("calendar.day.today") }
     if case .marked(let count) = badge {
       text = text + Text(verbatim: ", ") + Text("calendar.day.marked \(count)")
