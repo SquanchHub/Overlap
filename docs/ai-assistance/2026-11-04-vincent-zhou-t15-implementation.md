@@ -6,7 +6,7 @@
 | Student | Vincent Zhou |
 | Assistant | Claude Code (Claude Opus 5.5) |
 | Tasks | T-15 |
-| Branches and MRs | All committed locally, not pushed, no MRs yet. Each branch is stacked on the one before: `feature/T-15-core` (MR A1) on `feature/T-15-calendar-interface`; `feature/T-15-core-link` (MR A2) on `feature/T-15-core`; `feature/T-15-calendar-screen` (MR B) on `feature/T-15-core-link`; `feature/T-15-month-grid` (MR C) on `feature/T-15-calendar-screen`. |
+| Branches and MRs | Pushed on 2026-11-04 at Vincent's request. Each branch has its own MR, targeting the branch below it. Each branch is stacked on the one before: `feature/T-15-core` (MR A1) on `feature/T-15-calendar-interface`; `feature/T-15-core-link` (MR A2) on `feature/T-15-core`; `feature/T-15-calendar-screen` (MR B) on `feature/T-15-core-link`; `feature/T-15-month-grid` (MR C) on `feature/T-15-calendar-screen`. |
 
 ## What the Assistant Did
 
