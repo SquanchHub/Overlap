@@ -6,7 +6,7 @@
 | Student | Vincent Zhou |
 | Assistant | Claude Code (Claude Opus 5.5) |
 | Tasks | T-15 |
-| Branches and MRs | All committed locally, not pushed, no MRs yet. Each branch is stacked on the one before: `feature/T-15-core` (MR A1) on `feature/T-15-calendar-interface`; `feature/T-15-core-link` (MR A2) on `feature/T-15-core`. |
+| Branches and MRs | All committed locally, not pushed, no MRs yet. Each branch is stacked on the one before: `feature/T-15-core` (MR A1) on `feature/T-15-calendar-interface`; `feature/T-15-core-link` (MR A2) on `feature/T-15-core`; `feature/T-15-calendar-screen` (MR B) on `feature/T-15-core-link`. |
 
 ## What the Assistant Did
 
@@ -16,8 +16,15 @@
   - In `design.md`, added a "Calendar types (T-15)" subsection to §5.2 and a note to §5.4 on why `DayMarksStore` is in Core, why it is synchronous, and why the view-built store is temporary.
 
 - MR A2: linked `OverlapCore` to the app target by editing `code/Overlap.xcodeproj/project.pbxproj` by hand rather than through Xcode. Added a local package reference, a product dependency, and a Frameworks build file, using new `B0…` object IDs so they cannot collide with the `A0…` IDs on Zachary Fitzpatrick's `FirebaseAuth` branch.
-
-No app target source code was changed on these branches.
+- MR B: built the Calendar tab.
+  - Added `CalendarViewModel`, `InMemoryDayMarksStore`, and the views in `code/Overlap/Views/Calendar/`: `CalendarView`, `CalendarDayStrip`, `CalendarDayCell`, `DaySlotsView`, `CalendarDayBadge`, `SlotState`, and `SlotRow`.
+  - Also added `CalendarDate+Format.swift`, which the plan does not list. It holds the shared Gregorian date formatting.
+  - Added `Resources/Localizable.xcstrings` with `calendar.*` keys only, and the tab line in `OverlapApp.swift`.
+  - In `design.md`, added the Calendar row to §2, a new §2.5, the `CalendarViewModel` row in §3, and the new files to §5.1, all marked (proposed).
+  - Recorded results in `docs/TESTING.md`.
+- Two departures from the plan:
+  - Day cells use the `.isSelected` trait, and their label leaves out the word "selected" so VoiceOver doesn't say it twice.
+  - Previous and Next are disabled at January 1900 and December 2100.
 
 ## What the Student Did
 
@@ -29,6 +36,11 @@ No app target source code was changed on these branches.
 - `swift test` in `code/OverlapCore` on macOS, with Xcode 27.1 and Swift 6.4: 36 tests in 4 suites passed. Before the implementation, the tests did not build, because the target had no sources.
 - `swift format lint` reported nothing on the nine new Swift files.
 - MR A2: `plutil -lint` passed on the project file, and `objectVersion` is still 71. In a scratch copy, a temporary app file that imported `OverlapCore` and used `CalendarMonth` built for the iOS Simulator in Debug and in Release. The temporary file was not committed.
+- MR B: the app built for the iOS Simulator in Debug and Release. `swift format lint` reported nothing on the new app files. The string catalog was unchanged after building.
+- MR B, on the iPhone 18 Pro simulator, using a scratch copy that opened to the Calendar tab with one future hour marked:
+  - In light mode, and in dark mode at the largest accessibility text size, the screen showed the right month, today's underline and dot, disabled past rows, and the notice, with nothing truncated.
+  - The assistant could not tap the simulator. So toggling, bulk actions, month navigation, February 2028, and clock changes were not exercised.
+  - VoiceOver and Accessibility Inspector contrast checks were not run.
 - Not verified: `swift test` on Windows; opening the project in the Xcode GUI, which may rewrite the hand-written entries; and merging with the `FirebaseAuth` branch, which also edits `packageReferences` and `packageProductDependencies`.
 
 ## Follow-Ups
