@@ -6,7 +6,7 @@
 | Student | Vincent Zhou |
 | Assistant | Claude Code (Claude Opus 5.5) |
 | Tasks | T-15 (design only) |
-| Branches and MRs | `feature/T-15-calendar-interface`: committed locally, not pushed, no MR yet. |
+| Branches and MRs | `feature/T-15-calendar-interface`: pushed on 2026-11-04 with the T-15 implementation branches, with an MR to `main`. |
 
 ## What the Assistant Did
 

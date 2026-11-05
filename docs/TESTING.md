@@ -29,7 +29,10 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 | QR | How It Was Checked | Last Result | Date |
 |----|--------------------|-------------|------|
 | QR-[xx] | [steps or tool] | [Pass / Fail] | [date] |
+| None (T-15 calendar) | Manual | iPhone 18 Pro simulator, month grid by region: United States starts on Sunday (Nov 1 in the first column, 5 rows); United Kingdom on Monday (6 blanks, 6 rows); Egypt on Saturday (1 blank, 5 rows) | Pass | 2026-11-04 |
+| None (T-15 calendar) | Manual | 375 pt width or Display Zoom shows the strip instead of the grid | Not run: no 375 pt simulator installed | — |
 | AC-16 (T-15 calendar) | Simulator at the largest accessibility text size, dark mode: title, buttons, chips, legend, and notice wrap without truncating | Pass | 2026-11-04 |
+| AC-16 (T-15 month grid) | Largest accessibility text size: the strip replaces the grid | Pass | 2026-11-04 |
 | QR-02 (T-15 calendar) | VoiceOver walk-through of the Calendar tab | Not run | — |
 | AC-16 contrast (T-15 calendar) | Accessibility Inspector on the Calendar tab; grayscale filter | Not run | — |
 
