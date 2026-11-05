@@ -18,6 +18,9 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 | *AC-01 (example)* | *Unit* | *`AddTaskViewModelTest.savesTrimmedTitleOnce`* | *Pass* | *[date]* |
 | *AC-03 (example)* | *Manual* | *Save two tasks, force-stop the app, enable airplane mode, relaunch; confirm both tasks appear.* | *Pass* | *[date]* |
 | AC-[xx] | [Unit / UI / Manual] | [test name or steps] | [Pass / Fail] | [date] |
+| None (T-15 calendar, "UI for calendar") | Unit (Swift Testing) | `CalendarDateTests`, `CalendarMonthTests`, `MonthGridTests`, `CalendarSlotsTests` in `OverlapCore`: month lengths, weekdays, grids 2020 to 2030, DST days, slot rules | Pass (36 tests, macOS) | 2026-11-04 |
+| None (T-15 calendar) | Manual | iPhone 18 Pro simulator, Calendar tab: November 2026 title, today selected with underline and dot, past hours read "Past" with a clock and are disabled, notice shows | Pass | 2026-11-04 |
+| None (T-15 calendar) | Manual | Toggle a row; Select all then Clear; tapping a day doesn't mark it; marks survive changing days and months; forward to February 2028 shows Feb 29 as Tuesday; December to January; time zone change and midnight with the app open | Not run: needs taps on a device or simulator | — |
 
 *Method:* Unit · UI (automated) · Manual. Name the test framework in each test entry or in [design.md](../design.md#5-tech-stack).
 
@@ -26,10 +29,14 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 | QR | How It Was Checked | Last Result | Date |
 |----|--------------------|-------------|------|
 | QR-[xx] | [steps or tool] | [Pass / Fail] | [date] |
+| AC-16 (T-15 calendar) | Simulator at the largest accessibility text size, dark mode: title, buttons, chips, legend, and notice wrap without truncating | Pass | 2026-11-04 |
+| QR-02 (T-15 calendar) | VoiceOver walk-through of the Calendar tab | Not run | — |
+| AC-16 contrast (T-15 calendar) | Accessibility Inspector on the Calendar tab; grayscale filter | Not run | — |
 
 ## Devices and Configurations Tested
 
 - [e.g., Pixel 8 emulator, API 35, light and dark theme]
+- iPhone 18 Pro simulator (Xcode 27.1), light and dark, default and largest accessibility text size (T-15, 2026-11-04)
 - [e.g., Physical device model, API level]
 
 ## Known Issues
