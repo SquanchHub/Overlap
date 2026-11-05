@@ -6,6 +6,10 @@
 	objectVersion = 71;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		B00000000000000000000003 /* OverlapCore in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000002 /* OverlapCore */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		A00000000000000000000009 /* Overlap.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Overlap.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -19,6 +23,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B00000000000000000000003 /* OverlapCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -61,6 +66,7 @@
 			);
 			name = Overlap;
 			packageProductDependencies = (
+				B00000000000000000000002 /* OverlapCore */,
 			);
 			productName = Overlap;
 			productReference = A00000000000000000000009 /* Overlap.app */;
@@ -85,6 +91,9 @@
 				Base,
 			);
 			mainGroup = A00000000000000000000003;
+			packageReferences = (
+				B00000000000000000000001 /* XCLocalSwiftPackageReference "OverlapCore" */,
+			);
 			productRefGroup = A00000000000000000000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -211,6 +220,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B00000000000000000000001 /* XCLocalSwiftPackageReference "OverlapCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = OverlapCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B00000000000000000000002 /* OverlapCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = OverlapCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A00000000000000000000001 /* Project object */;
 }
