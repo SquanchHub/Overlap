@@ -46,7 +46,10 @@ struct CalendarDayCell: View {
   }
 
   private var isMarked: Bool {
-    if case .marked = badge { true } else { false }
+    switch badge {
+    case .none: false
+    case .marked, .overlap: true
+    }
   }
 
   private var accessibilityText: Text {
@@ -54,8 +57,12 @@ struct CalendarDayCell: View {
       day.formatted(
         { $0.weekday(.wide).month(.wide).day().year() }, locale: locale, timeZone: timeZone))
     if isToday { text = text + Text(verbatim: ", ") + Text("calendar.day.today") }
-    if case .marked(let count) = badge {
+    switch badge {
+    case .none: break
+    case .marked(let count):
       text = text + Text(verbatim: ", ") + Text("calendar.day.marked \(count)")
+    case .overlap(let count):
+      text = text + Text(verbatim: ", ") + Text("compare.day.overlap \(count)")
     }
     return text
   }

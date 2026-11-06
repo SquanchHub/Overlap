@@ -329,6 +329,34 @@ The cell identifier is `session.cell.<slotIndex>`. My Times cells also carry the
   - A **Select all of Sun** / **Clear Sun** button that changes only rows that haven't started.
 - **Dates.** Every date shown is Gregorian and comes from `CalendarDate` in `OverlapCore` ([§5.2](#52-overlapcore-api)). The screen refreshes its clock every minute, on significant time changes, on returning to the foreground, and on time zone changes.
 - **Strings.** The screen's text comes from `Resources/Localizable.xcstrings`, under `calendar.*` keys.
+- **Saving (T-17).** Marks are saved to Firestore as they're toggled ([§4.8](#48-calendar-availability-t-17-m2)). The notice under the legend shows the save status instead of "not saved yet": loading, saved, saved on this phone (pending), or couldn't save. A **Compare with others** button (`calendar.compare`) under the header pushes `Route.compare`.
+
+### 2.6 Compare (T-17, M2 demo)
+
+Shows when the people you pick are free at the same time, built from availability saved by several accounts. It's the M2 stand-in for the Session screen's Group mode: no sessions or invites.
+
+- **Navigation.** `Route.compare`, pushed from the Calendar tab.
+- **Layout, top to bottom:**
+  - A heading and one sentence saying that only emails and free times are shared.
+  - **People** (`compare.people`): one row per account that has saved availability, at least 48 pt tall, with a checkbox symbol and the email; your own row reads "You". Rows for accounts with no marks add "No times marked yet". Tapping a row adds or removes that person (`compare.person.<uid>`). On first load, everyone is selected.
+  - A legend: **Everyone free**, **Some free**, **No one free**.
+  - The same month header, month grid or day strip as the Calendar tab. A day's dot means at least one hour when everyone selected is free.
+  - The selected day's heading, then one row per hour (9 AM to 8 PM starts, as on the Calendar tab), identifier `compare.slot.<minuteOfDay>`.
+- **Rows.** Each row shows the time, "2 of 3 free", and who is free. The level comes from `AvailabilityComparison.level` in `OverlapCore`:
+
+  | Level | When | Look (never color alone) |
+  |-------|------|--------------------------|
+  | Full | Everyone selected is free | `checkmark.circle.fill`, "Everyone free", strong fill, 2.5 pt solid border |
+  | Partial | Some are free | `circle.lefthalf.filled`, "N of M free", light fill, 1.5 pt dashed border |
+  | None | No one is free | `circle`, "No one free", no fill, 1 pt border |
+
+  Past hours are dimmed and say "Past", but keep their counts.
+- **States.**
+  - Loading: a `ProgressView` with "Loading saved availability…" (`compare.loading`).
+  - Error: "Couldn't load availability. Check your connection and try again." with a **Try Again** button (`compare.retry`).
+  - Nobody has saved availability: "No one has saved availability yet. Mark your free times on the Calendar tab first."
+  - Nobody selected: "Pick at least one person to compare." The rows then all read "No one free".
+  - A selected person with no marks on any day: a note under People saying they count as not free.
 
 ## 3. State
 
@@ -345,6 +373,7 @@ Each screen has one ViewModel, created by its view with the services from the en
 | `StartSessionViewModel` | `name`, `startDate: Date`, `isLoading`, `errorMessage`, `createdSession: Session?`, `inviteMessage: String` | `createTapped()` |
 | `JoinSessionViewModel` | `code`, `isLoading`, `errorMessage`, `joinedSessionID: String?` | `joinTapped()` |
 | `CalendarViewModel` **(proposed)** | `displayedMonth`, `selectedDay`, `today`, `timeZone`, `rows: [SlotRow]`, `bulkAction`, `badge(for:)` | `showPreviousMonth()`, `showNextMonth()`, `showToday()`, `select(day:)`, `toggle(minuteOfDay:)`, `performBulkAction()`, `updateClock(now:timeZone:)` |
+| `CompareViewModel` (T-17) | `loadState: .loading \| .loaded \| .failed`, `people: [ComparePerson]`, `selectedIDs: [String]`, `displayedMonth`, `selectedDay`, `today`, `timeZone`, `rows: [CompareRow]`, `unmarkedSelection: [ComparePerson]`, `badge(for:)` | `start()`, `retryTapped()`, `toggle(personID:)`, `select(day:)`, `showPreviousMonth()`, `showNextMonth()`, `showToday()`, `updateClock(now:timeZone:)` |
 | `SessionViewModel` | `loadState: .loading \| .loaded \| .noAccess`, `session: Session?`, `isHost`, `mode: Mode`, `draft: Set<Int>`, `confirmed: Set<Int>?`, `syncStatus: SyncStatus`, `group: GroupAvailability`, `recommendations: [Recommendation]`, `isOnline`, `calendarAccessDenied`, `pendingImport: Set<Int>?`, `pendingFinalSlot: Int?`, `errorMessage` | `start()`, `cellTapped(slot:)`, `confirmTapped()`, `importTapped()`, `confirmImportReplace()`, `cancelImportReplace()`, `pickTapped(slot:)`, `confirmFinalSlot()`, `cancelFinalSlot()` |
 
 `enum Mode { case mine, group }` lives in the app target. `SyncStatus` lives in `OverlapCore` ([§5.2](#52-overlapcore-api)).
@@ -380,6 +409,7 @@ Every model below is a `Codable` struct in `OverlapCore` and is written with the
 | `sessions/{sessionId}` | Auto-generated | `id: String` (same as the document ID), `name: String`, `code: String`, `hostId: String`, `participantIds: [String]` (includes the host), `grid: GridSpec` (map), `createdAt: Date`, `finalSlot: Int?`, `finalizedAt: Date?` | Host creates; joiners add themselves; host sets `finalSlot` |
 | `sessions/{sessionId}/availability/{uid}` | The participant's uid | `userId: String`, `slots: [Int]` (sorted, unique **free** slot indices), `confirmedAt: Date`, `source: "manual" \| "calendar"` | Each participant, for their own document only |
 | `sessionCodes/{code}` | The 6-character code | `sessionId: String` | Host, in the same transaction that creates the session |
+| `availability/{uid}` **(M2, T-17)** | Firebase Auth uid | `userId: String`, `email: String`, `timeZoneID: String`, `days: { "yyyy-MM-dd": [Int] }`, `updatedAt: Date` | The user, whenever they toggle a time on the Calendar tab. See [§4.8](#48-calendar-availability-t-17-m2). |
 
 **Meaning of the availability fields:**
 - **A document exists only after the user's first Confirm.** "Confirmed participants" (AC-10, AC-13) means participants who have an availability document.
@@ -409,6 +439,8 @@ public struct Availability: Codable, Equatable, Sendable {
 ```
 
 ### 4.2 Security rules (`code/firebase/firestore.rules`)
+
+> **What's deployed now (M2):** the rules file implements only `users/{uid}` (below) and `availability/{uid}` ([§4.8](#48-calendar-availability-t-17-m2)), and denies everything else. The session rules below are added in M3 with the session features.
 
 ```
 rules_version = '2';
@@ -648,6 +680,68 @@ The app uses a `NotificationService` protocol, so either option below can be swa
 | `ShareLink` | Share the invite message (AC-06) | — |
 | Network framework (`NWPathMonitor`) | Detect offline (QR-04) | — |
 
+### 4.8 Calendar availability (T-17, M2)
+
+M2 shows the core idea without sessions: each account saves the free times it marks on the Calendar tab, and the Compare screen ([§2.6](#26-compare-t-17-m2-demo)) combines several accounts by date and hour. In M3, session availability ([§4.1](#41-firestore-schema)) replaces this for scheduling; whether the Calendar tab keeps a personal `availability/{uid}` document then is a team decision.
+
+**Document** `availability/{uid}`, one per account:
+
+| Field | Meaning |
+|-------|---------|
+| `userId` | The Firebase Auth uid; equals the document ID |
+| `email` | The account's email, used as the person's label on the Compare screen. The rules require it to match the signed-in account. |
+| `timeZoneID` | The writer's device time zone (IANA ID) at their last change. Informational for now. |
+| `days` | A map from a `"yyyy-MM-dd"` civil date to that day's free times, as sorted, unique minutes after local midnight (for example `[540, 600]` is 9 AM and 10 AM). Days with no marks have no key. |
+| `updatedAt` | Server timestamp of the last change |
+
+A document exists only after the user's first mark. A missing document and an empty `days` map mean the same thing: no times marked.
+
+**Writing** (`FirestoreDayMarksStore`, the app's `DayMarksStore` when Firebase is available):
+- `setMarks(_:on:)` updates memory first, so the screen changes at once, then calls `setData(_, merge: true)` with all five fields, where `days` holds only the changed day: `{ "<date>": [minutes] }`, or `FieldValue.delete()` when the day becomes empty. Merging leaves the other days alone.
+- The write is **not awaited**, as in [§4.6](#46-offline-and-persistence-ac-12-qr-04): it goes to Firestore's cache immediately and syncs when online. A server rejection sets the status to "couldn't save".
+
+**Reading your own marks:** the store listens to its own document with `includeMetadataChanges: true`, starting the first time the screen reads it (not in `init`, which SwiftUI may call more than once).
+- Before the first snapshot, the status is **loading**.
+- A snapshot with `hasPendingWrites` is applied only if it's the first one. After that, while your own writes are pending, memory is already ahead of the snapshot, and applying it would briefly undo a quick second tap.
+- Status: **saved on this phone** while writes are pending, **saved** once they're acknowledged, **couldn't save** after a listener error or a rejected write (until the next write succeeds).
+
+**Reading everyone (Compare):** `FirestoreAvailabilityDirectory` listens to the whole `availability` collection and turns each document into a `UserAvailability` with `UserAvailability(documentID:fields:)`, which skips malformed dates and minutes instead of failing the record. This is fine for a demo with a handful of accounts; M3 scopes reads to a session's participants.
+
+**Comparing:** `AvailabilityComparison.compare(day:minutes:userIDs:records:)` in `OverlapCore` ([§5.2](#52-overlapcore-api)) matches records on the same civil date and minute.
+- Everyone selected counts toward the total, including people with no document or no marks; they count as not free.
+- Duplicated IDs count once; records for people not selected are ignored.
+
+**Time zones (known limitation).** Marks are civil dates and wall-clock hours, so "Mon 2 PM" from a user in Chicago and one in New York are treated as the same slot. All demo accounts are in one time zone, so this is accepted for M2. Sessions fix it with absolute slot times ([§4.3](#43-grid-geometry)).
+
+**Rules** (in `code/firebase/firestore.rules`, tested in `code/firebase/tests/rules.test.ts`):
+
+```
+match /users/{userId} {
+  allow read, write: if signedIn() && me() == userId;
+}
+
+match /availability/{userId} {
+  allow read: if signedIn();                       // get and list, for the M2 Compare screen
+  allow create, update: if signedIn()
+    && me() == userId
+    && request.resource.data.keys().hasOnly(['userId', 'email', 'timeZoneID', 'days', 'updatedAt'])
+    && request.resource.data.keys().hasAll(['userId', 'email', 'timeZoneID', 'days', 'updatedAt'])
+    && request.resource.data.userId == me()
+    && request.resource.data.email == request.auth.token.email
+    && request.resource.data.timeZoneID is string
+    && request.resource.data.timeZoneID.size() <= 64
+    && request.resource.data.days is map
+    && request.resource.data.days.size() <= 400
+    && request.resource.data.updatedAt == request.time;
+  allow delete: if signedIn() && me() == userId;
+}
+```
+
+- **What other users can see.** Any signed-in user can read every availability document: an email and free times, nothing from `users/{uid}`. That's what the M2 demo needs without sessions. M3 should limit reads to people who share a session.
+- **What the rules don't check.** Rules can't loop over a map, so each day's key format and minutes aren't validated. `UserAvailability(documentID:fields:)` ignores bad entries instead.
+
+**Wiring until `AppServices` exists:** `AvailabilityServices` (app target) picks the implementations. When Firebase is configured (`FirebaseApp.app() != nil`, which needs the private `GoogleService-Info.plist`; see the T-14 startup note) and the app isn't launched with `-useFakeServices`, it returns `FirestoreDayMarksStore` and `FirestoreAvailabilityDirectory`. Otherwise it returns `InMemoryDayMarksStore` and `FakeAvailabilityDirectory` (three sample accounts and one with no marks), so the Compare screen still works in UI tests and without the private configuration.
+
 ## 5. Tech Stack
 
 Libraries and frameworks the app uses. Development tools, language, and SDK versions are listed in the [README](./README.md#setup).
@@ -676,11 +770,12 @@ code/
     AppState.swift
     Route.swift
     Views/                      Login/, Home/, StartSession/, JoinSession/, Session/ (SessionView, GridView, DayListView, SlotCell, AddToCalendarButton),
-                                Calendar/ (proposed: CalendarView, CalendarMonthView, CalendarDayStrip, CalendarDayCell, DaySlotsView, CalendarDayBadge, SlotState, SlotRow)
+                                Calendar/ (proposed: CalendarView, CalendarMonthView, CalendarDayStrip, CalendarDayCell, DaySlotsView, CalendarDayBadge, SlotState, SlotRow),
+                                Compare/ (T-17: CompareView, ComparePeopleList, OverlapSlotsView)
     ViewModels/                 One file per ViewModel in §3
     Services/
       Protocols/                The protocols in §5.4, plus AppServices
-      Firebase/                 FirebaseAuthService, FirestoreSessionService, FirestoreAvailabilityService
+      Firebase/                 FirebaseAuthService, FirestoreSessionService, FirestoreAvailabilityService; T-17: FirestoreDayMarksStore, FirestoreAvailabilityDirectory, ListenerBox
       Device/                   EventKitCalendarService, NWConnectivityMonitor, UserDefaultsDraftStore, notification services
       Fake/                     In-memory versions of every service, with sample data
     Resources/                  Assets.xcassets, Localizable.xcstrings, Info.plist entries
@@ -690,8 +785,8 @@ code/
   OverlapCore/
     Package.swift               swift-tools-version 6.0; platforms [.iOS(.v17), .macOS(.v14)] (ignored on Windows); no dependencies
     Sources/OverlapCore/
-      Models/                   Session, Availability, GridSpec, CalendarDate, CalendarMonth
-      Logic/                    GroupAvailability, Recommender, SessionCode, BusySlots, MonthGrid, CalendarSlots, DayMarksStore
+      Models/                   Session, Availability, GridSpec, CalendarDate, CalendarMonth, UserAvailability (T-17)
+      Logic/                    GroupAvailability, Recommender, SessionCode, BusySlots, MonthGrid, CalendarSlots, DayMarksStore, AvailabilityComparison (T-17)
     Tests/OverlapCoreTests/
   firebase/
     firebase.json               Firestore rules path; emulator ports (Firestore 8080, UI 4000)
@@ -846,6 +941,40 @@ public enum CalendarSlots {
 - A slot is past once its start is before `now`, so the current hour is past. A slot with no instant counts as past.
 - Bulk actions touch only open slots. Marks on past slots are kept.
 
+#### Availability comparison (T-17)
+
+```swift
+public struct UserAvailability: Equatable, Sendable {
+    public var userId: String, email: String, timeZoneID: String
+    public var days: [CalendarDate: Set<Int>]          // empty days are dropped
+    public init(userId: String, email: String, timeZoneID: String, days: [CalendarDate: Set<Int>] = [:])
+    public init?(documentID: String, fields: [String: Any])  // nil unless fields["userId"] == documentID; skips bad entries
+    public func marks(on day: CalendarDate) -> Set<Int>
+    public var isEmpty: Bool
+    public static func storedMinutes(_ minutes: Set<Int>) -> [Int]  // sorted, in 0..<1440
+}
+
+public enum OverlapLevel: Equatable, Sendable { case none, partial, full }
+
+public struct SlotOverlap: Equatable, Sendable {
+    public var minuteOfDay: Int
+    public var freeUserIDs: [String]   // in the order of userIDs
+    public var totalCount: Int         // everyone compared, with or without a record
+    public var freeCount: Int
+    public var level: OverlapLevel
+}
+
+public enum AvailabilityComparison {
+    public static func level(freeCount: Int, totalCount: Int) -> OverlapLevel
+    public static func compare(day: CalendarDate, minutes: [Int], userIDs: [String],
+                               records: [String: UserAvailability]) -> [SlotOverlap]   // one per minute, same order
+    public static func fullOverlapCount(day: CalendarDate, minutes: [Int], userIDs: [String],
+                                        records: [String: UserAvailability]) -> Int
+}
+```
+
+**`level` rules:** `.none` when `freeCount == 0` or `totalCount == 0`; `.full` when `freeCount == totalCount`; otherwise `.partial`.
+
 ### 5.3 Minimum tests per area
 
 | Area | Must cover |
@@ -856,6 +985,8 @@ public enum CalendarSlots {
 | `SessionCode` | Generated codes use only the alphabet and are 6 characters (use a seeded generator in tests); normalize accepts `"k7m q2x"` and `"K7M-Q2X"`, and rejects `"O0O0O0"` and 5- or 7-character input |
 | `BusySlots` | A partial overlap marks the slot busy; events outside the grid are ignored; `freeSlots` is the complement |
 | `SyncStatus`, `HeatLevel`, `SessionList`, `InviteLink` | Every rule order and bucket boundary; past sessions dropped and sort order; URL round-trip; wrong scheme, host, or missing code → `nil` |
+| `UserAvailability`, `AvailabilityComparison` (T-17) | The task's example (2 of 3 free); only the same date matches; missing and empty records count as not free but toward the total; duplicates and unselected records ignored; nobody selected → none; every `level` bucket; parsing skips bad dates, out-of-range or non-integer minutes, and non-list days; mismatched `userId` → nil |
+| Firestore rules, M2 (T-17) | Owner can create, merge one day, remove a day, and delete; others can't read or write `users/{uid}` or write someone else's availability; signed-in users can get and list availability, signed-out users can't; email must match the token; `updatedAt` must be server time; extra or missing fields and a non-map `days` are rejected; sessions stay denied |
 | Firestore rules | The create transaction (session + code) succeeds for the host, and fails for a code doc pointing at someone else's session or with a mismatched code; the Home `arrayContains` query succeeds; joiner can add only themselves; duplicates rejected; participant can't remove others; only host sets `finalSlot`, and only in range; can't write another user's availability; non-participant can't read; `sessionCodes` can't be listed |
 | ViewModels | Draft loads only after both first snapshots; confirm writes the draft and clears it; draft survives a new ViewModel; remote confirm updates the draft only when there are no unconfirmed changes; import replaces a non-empty draft only after confirmation; host-only pick; past slots can't be picked |
 | UI (XCUITest) | Sign up → Home; start → code shown; join with valid and invalid codes; toggle and confirm |
@@ -926,8 +1057,26 @@ enum SessionError: Error { case notFound, offline, full, codeGenerationFailed }
 ```
 
 - **Why Core:** T-16 builds its day objects and persistence against it without waiting for the package to be linked to the app. Conforming types that need Observation live in the app target.
-- **Why synchronous and not `Sendable`:** marks stay on the device until T-17, so reads and writes are local and run on the main actor.
-- **Temporary wiring:** until `AppServices` exists, `CalendarView` builds its own store (an `InMemoryDayMarksStore` by default). Move the store into `AppServices` when it arrives.
+- **Why synchronous and not `Sendable`:** reads come from memory and writes go to Firestore's cache without waiting for the server ([§4.8](#48-calendar-availability-t-17-m2)), so both stay on the main actor.
+- **Temporary wiring:** until `AppServices` exists, `RootView` gets the store from `AvailabilityServices.marksStore(userID:email:)` and passes it to `CalendarView`, with `.id(userID)` so a different account gets a fresh screen. Move the store into `AppServices` when it arrives.
+
+**T-17 protocols (app target):**
+
+```swift
+enum MarksSyncStatus: Equatable { case localOnly, loading, saved, savedOnDevice, failed }
+
+/// Adopted by stores that save marks somewhere, so the Calendar tab can show their status.
+@MainActor protocol MarksSyncReporting: AnyObject {
+    var syncStatus: MarksSyncStatus { get }
+}
+
+/// Reads every account's saved availability for the Compare screen.
+protocol AvailabilityDirectory: Sendable {
+    func allAvailability() -> AsyncThrowingStream<[UserAvailability], Error>  // emits on every change
+}
+```
+
+`CalendarViewModel.syncStatus` is the store's status when it adopts `MarksSyncReporting`, otherwise `.localOnly`.
 
 ### 5.5 Working on Windows (VS Code)
 
@@ -961,6 +1110,9 @@ Rules that keep the split working:
 | `NWPathMonitor` for offline state | Firestore `isFromCache` | `isFromCache` is also true when online, for example right after launch. |
 | Day-list layout at accessibility text sizes | Shrink the grid | Keeps 48 pt targets and unclipped text (AC-16, QR-03). |
 | Custom URL scheme for invite links | Universal links (`https://…`) | Universal links need a paid developer account and a hosted website. The invite always includes the code as plain text. **(proposed)** |
+| M2 availability as one `availability/{uid}` document per account, keyed by date (T-17) | Session subcollections now; one document per day | Sessions are out of scope for M2. One document per account means one listener for your own marks and one list query for Compare. |
+| Any signed-in user can read availability in M2 (T-17) | Friends lists; reading by email lookup | Lets the demo compare existing accounts with no invitation system. Documents hold only an email and free times. M3 narrows reads to session participants. |
+| Fall back to fake availability when Firebase isn't configured (T-17) | Crash or show an error | Matches T-14's startup rule (no `GoogleService-Info.plist` means no Firebase), and keeps the Compare screen usable in UI tests with `-useFakeServices`. |
 | Push notifications for AC-15 **(open)** | (A) FCM push via Cloud Function; (B) local notifications | A meets AC-15 but needs a paid Apple Developer account ($99/yr, or university program access) and the Firebase Blaze plan. B is free but only notifies while the app is open. **Team decision needed before M4.** |
 
 ## 7. Answers to spec's open questions (proposed)

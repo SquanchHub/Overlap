@@ -1,8 +1,40 @@
 rules_version = '2';
 
-// Placeholder: denies all access until the rules in design.md §4.2 are implemented.
+// Rules for M2 (T-14 accounts, T-17 availability). See design.md §4.2 and §4.8.
+// Sessions and session codes (design.md §4.2) are added in M3; until then they stay denied.
 service cloud.firestore {
   match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    // Account data written at sign-up (T-14). Only the owner can read or change it.
+    match /users/{userId} {
+      allow read, write: if signedIn() && me() == userId;
+    }
+
+    // One document per account with the times it marked free (T-17).
+    match /availability/{userId} {
+      // Any signed-in user can read and list availability, so the M2 demo can compare
+      // accounts without sessions. A document holds only the email and free times, never
+      // anything from users/{uid}. M3 narrows this to people who share a session.
+      allow read: if signedIn();
+
+      allow create, update: if signedIn()
+        && me() == userId
+        && request.resource.data.keys().hasOnly(['userId', 'email', 'timeZoneID', 'days', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['userId', 'email', 'timeZoneID', 'days', 'updatedAt'])
+        && request.resource.data.userId == me()
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.timeZoneID is string
+        && request.resource.data.timeZoneID.size() <= 64
+        && request.resource.data.days is map
+        && request.resource.data.days.size() <= 400
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if signedIn() && me() == userId;
+    }
+
+    // Everything else is denied.
     match /{document=**} {
       allow read, write: if false;
     }
