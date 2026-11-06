@@ -440,7 +440,9 @@ public struct Availability: Codable, Equatable, Sendable {
 
 ### 4.2 Security rules (`code/firebase/firestore.rules`)
 
-> **What's deployed now (M2):** the rules file implements only `users/{uid}` (below) and `availability/{uid}` ([§4.8](#48-calendar-availability-t-17-m2)), and denies everything else. The session rules below are added in M3 with the session features.
+> **What's in the rules file now (M2):** only `users/{uid}` (below) and `availability/{uid}` ([§4.8](#48-calendar-availability-t-17-m2)); everything else is denied. The session rules below are added in M3: `sessions` and `sessionCodes` in T-19, and the `availability` subcollection in T-21. The M2 rules were never confirmed as deployed to the real project, `overlap-b7f52`, because `.firebaserc` names only `demo-overlap`. T-19 deploys them by hand, and from then on T-23's manual pipeline job deploys them ([§5.6](#56-continuous-integration-and-deployment-t-23-m3)).
+>
+> **The `availability/{uid}` block in [§4.8](#48-calendar-availability-t-17-m2) stays in M3**, next to the session rules. It isn't repeated in the block below.
 
 ```
 rules_version = '2';
@@ -682,7 +684,7 @@ The app uses a `NotificationService` protocol, so either option below can be swa
 
 ### 4.8 Calendar availability (T-17, M2)
 
-M2 shows the core idea without sessions: each account saves the free times it marks on the Calendar tab, and the Compare screen ([§2.6](#26-compare-t-17-m2-demo)) combines several accounts by date and hour. In M3, session availability ([§4.1](#41-firestore-schema)) replaces this for scheduling; whether the Calendar tab keeps a personal `availability/{uid}` document then is a team decision.
+M2 shows the core idea without sessions: each account saves the free times it marks on the Calendar tab, and the Compare screen ([§2.6](#26-compare-t-17-m2-demo)) combines several accounts by date and hour. In M3, session availability ([§4.1](#41-firestore-schema)) replaces this for scheduling. **(proposed)** The Calendar tab, the Compare screen, and `availability/{uid}` stay unchanged through M3, separate from session availability; nothing copies marks between them. Narrowing who can read `availability/{uid}` moves to the M4 privacy task (plan.md T-28).
 
 **Document** `availability/{uid}`, one per account:
 
@@ -742,6 +744,26 @@ match /availability/{userId} {
 
 **Wiring until `AppServices` exists:** `AvailabilityServices` (app target) picks the implementations. When Firebase is configured (`FirebaseApp.app() != nil`, which needs the private `GoogleService-Info.plist`; see the T-14 startup note) and the app isn't launched with `-useFakeServices`, it returns `FirestoreDayMarksStore` and `FirestoreAvailabilityDirectory`. Otherwise a nonempty account ID uses `LocalDayMarksStore` (T-16); the directory is `LocalAvailabilityDirectory` (the current account plus the existing sample accounts), so the Compare screen still works in UI tests and without the private configuration.
 
+### 4.9 Replacing the M1 mock sessions (M3)
+
+Sessions today are M1 mock data. `SessionStore` keeps `PlanningSession` values in `UserDefaults` (`overlap.sessions`) on one phone, with `UUID` IDs and hour-based `TimeSlot`s. M3 moves sessions to Firestore using the types in [§4.1](#41-firestore-schema) and [§4.3](#43-grid-geometry). Each piece below has one owning task, so that two branches never rewrite the same file.
+
+| Today (app target) | M3 replacement | Task |
+|--------------------|----------------|------|
+| `PlanningSession`, `Participant`, `TimeSlot` in `Models.swift` | `Session`, `Availability`, and `GridSpec` slot indices in `OverlapCore` | T-19 (models), T-21 (`Availability`). T-22 deletes the old types once nothing uses them. |
+| `SessionStore.create`, `lookup`, `join` | `SessionService.createSession`, `joinSession(code:)` | T-20 |
+| `SessionStore.saveTimes`, `PlanningSession.recommendations` | `AvailabilityService.confirm`, `GroupAvailability.combine` | T-21 (`Recommender` is M4, T-26) |
+| `SessionStore.sessions`, `mySessions` (Home and the Sessions tab) | `SessionService.sessions(for:)` through `HomeViewModel` | T-22 |
+| `AvailabilityServices` (the T-17 stand-in) | `AppServices` in the environment ([§1](#1-architecture-overview)). Keep `AvailabilityServices` for the Calendar tab until every caller reads from `AppServices`. | T-20 adds `AppServices`; T-22 removes the stand-in |
+| `Route.times(UUID)`, `.best(UUID)` | `Route.session(id: String)`, the shared Session screen ([§2.2](#22-screens)) | T-20 adds the route; T-22 removes the old cases and views |
+| `Route.confirm` and `ConfirmView` (host picks a time) | `sessions.setFinalSlot` in M4 (AC-15, T-27) | Hidden for Firestore sessions until T-27 |
+| `SessionStore` auth state and appearance settings | Unchanged in M3. Moving them to `AppState` ([§3](#3-state)) is optional. | — |
+
+**Rules for the handover:**
+- **No migration.** Mock sessions already saved on a phone are not copied to Firestore. T-22 stops reading `overlap.sessions` and deletes that key once. The T-14 rule in [§1](#1-architecture-overview) about rewriting email-based IDs in local sessions is removed along with them. **(proposed)**
+- **Friends tab.** The Friends tab and the friend picker on Start Session are not part of the spec. In M3 they stay as mock UI, and they don't add anyone to a Firestore session. People join only through a code or invite link (AC-06, AC-07).
+- **Fakes first.** Every new service ships with a fake in `Services/Fake/` in the same merge request, so `-useFakeServices` UI tests and Windows teammates are never blocked by Firestore.
+
 ## 5. Tech Stack
 
 Libraries and frameworks the app uses. Development tools, language, and SDK versions are listed in the [README](./README.md#setup).
@@ -790,8 +812,9 @@ code/
     Tests/OverlapCoreTests/
   firebase/
     firebase.json               Firestore rules path; emulator ports (Firestore 8080, UI 4000)
-    .firebaserc                 Default project: demo-overlap for now; replace with the team's real Firebase project ID before deploying
+    .firebaserc                 Projects: "default" is demo-overlap (tests); "prod" is overlap-b7f52 (deploys, T-23)
     package.json                Dev dependencies: vitest, @firebase/rules-unit-testing, firebase; "test": "vitest run"
+    package-lock.json           Committed (T-23), generated with Node 24, so CI can run `npm ci`
     firestore.rules
     tests/rules.test.ts         Rules tests; initializeTestEnvironment({ projectId: "demo-overlap" })
     functions/                  package.json, src/index.ts (option A only)
@@ -1139,6 +1162,26 @@ Rules that keep the split working:
 - Add a `.gitattributes` with `* text=auto eol=lf`, so Windows checkouts don't convert files to CRLF line endings and create noisy diffs.
 - For UI work, Windows teammates pair with a Mac teammate (screen share). They test on the Mac teammate's simulator or iPhone, on a CS lab Mac, or through TestFlight once the team has a paid developer account. Every merge request that changes the app target is run on a Mac before merging.
 
+### 5.6 Continuous integration and deployment (T-23, M3)
+
+GitLab CI runs the checks from the [README](./README.md#checks) on every merge request and on `main`, so a merge request can't break `main` unnoticed. The pipeline is defined in `.gitlab-ci.yml` at the repository root.
+
+| Stage | Job | Image or runner | Runs | Passes when |
+|-------|-----|-----------------|------|-------------|
+| `test` | `core-tests` | `swift:6.2` (Linux) | Merge requests, `main` | `swift test --package-path code/OverlapCore` passes |
+| `test` | `format` | `swift:6.2` (Linux) | Merge requests, `main` | `swift format lint --strict --recursive code/Overlap code/OverlapCore` reports nothing (T-23 fixes the existing findings first). Linting doesn't compile, so it can check app files on Linux. |
+| `test` | `rules-tests` | `node:24` plus OpenJDK 21 and `firebase-tools` | Merge requests, `main` | `npm ci`, then `firebase emulators:exec --only firestore --project demo-overlap "npm test"`, in `code/firebase` |
+| `build` | `ios-build` | A macOS runner with Xcode (tag `macos`) | Merge requests, `main`, **only if** a macOS runner exists | The `xcodebuild … build` command from the README succeeds. With T-24's test targets, it also runs `xcodebuild test` against `-useFakeServices`. |
+| `deploy` | `deploy-rules` | `node:24` plus `firebase-tools` | `main` only, **manual** (`when: manual`), after every `test` job passes | `firebase deploy --only firestore:rules --project prod` succeeds |
+
+**Rules:**
+- **Only changed areas run.** `core-tests` runs when `code/OverlapCore/**` changes, `rules-tests` and `deploy-rules` when `code/firebase/**` changes, and every job when `.gitlab-ci.yml` changes. Use `rules: changes:`.
+- **No secrets in the repository.** `deploy-rules` reads a Firebase service account key from a **masked, protected, file-type** CI/CD variable, `GOOGLE_APPLICATION_CREDENTIALS`. Protected variables are available only to protected branches, so merge-request pipelines can't read it. The key only needs permission to deploy rules (the *Firebase Rules Admin* role).
+- **Tests never touch the real project.** `rules-tests` always uses `demo-overlap`. Only `deploy-rules` names `prod`.
+- **The iOS build is a merge check only when it can run.** If the course GitLab has no macOS runner, `ios-build` is left out, and a Mac teammate runs the README build and test commands before merging (as in [§5.5](#55-working-on-windows-vs-code)). The merge request description says which one happened.
+- **Caching.** Cache `code/OverlapCore/.build` (key: `Package.resolved`) and `~/.npm` (key: `package-lock.json`) to keep jobs fast.
+- **Merging.** Turn on GitLab's *Pipelines must succeed* setting for `main` once the pipeline has passed on `main` once.
+
 ## 6. Design Decisions
 
 | Decision | Alternatives Considered | Reason |
@@ -1157,6 +1200,10 @@ Rules that keep the split working:
 | M2 availability as one `availability/{uid}` document per account, keyed by date (T-17) | Session subcollections now; one document per day | Sessions are out of scope for M2. One document per account means one listener for your own marks and one list query for Compare. |
 | Any signed-in user can read availability in M2 (T-17) | Friends lists; reading by email lookup | Lets the demo compare existing accounts with no invitation system. Documents hold only an email and free times. M3 narrows reads to session participants. |
 | Fall back to fake availability when Firebase isn't configured (T-17) | Crash or show an error | Matches T-14's startup rule (no `GoogleService-Info.plist` means no Firebase), and keeps the Compare screen usable in UI tests with `-useFakeServices`. |
+| Don't migrate M1 mock sessions to Firestore (M3) **(proposed)** | Upload each phone's saved `PlanningSession`s on first launch | They're demo data on one phone, with mock participants who have no accounts. Migrating would need a second data model for one release. |
+| Keep the Calendar tab and `availability/{uid}` separate from session availability through M3 **(proposed)** | Copy Calendar marks into each session; drop the Calendar tab | Sessions are the M3 priority. Pre-filling a session from the Calendar tab can be added later, the way calendar import (AC-17) is. |
+| GitLab CI on Linux for Core, format, and rules; iOS build only on a macOS runner (T-23) **(proposed)** | Run everything by hand; a hosted macOS CI service | The course GitLab provides Linux runners. The Linux jobs cover the code Windows teammates write. A paid macOS service isn't needed for a class project. |
+| Deploy Firestore rules from a manual pipeline job (T-23) | Deploy from a laptop with `firebase deploy`; deploy automatically on every merge | A manual job on `main` deploys only reviewed rules that passed their tests, and records who deployed and when. Automatic deploys could change live rules in the middle of a demo. |
 | Push notifications for AC-15 **(open)** | (A) FCM push via Cloud Function; (B) local notifications | A meets AC-15 but needs a paid Apple Developer account ($99/yr, or university program access) and the Firebase Blaze plan. B is free but only notifies while the app is open. **Team decision needed before M4.** |
 
 ## 7. Answers to spec's open questions (proposed)
