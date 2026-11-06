@@ -955,6 +955,14 @@ Time values follow the existing M2 civil-date/wall-clock convention in §4.8. A 
 
 T-16 ships one issue #10 checkbox per MR. The first adds the calendar-day model; explicit interval availability follows in the second. Interaction, immediate refresh, saving, loading, stable identity, multiple-day support, backend transfer, and integration each receive their own review increment. Local persistence will implement the existing `DayMarksStore` contract; the model increment does not change which store the app selects.
 
+#### T-16 selection and verification
+
+The Calendar view routes row taps to `CalendarViewModel.toggle(minuteOfDay:)`. That method reconstructs the selected `CalendarDay`, toggles its available start minute, and writes the updated day through `DayMarksStore`. Past and unlisted starts remain ignored; tapping a date only focuses it. The existing revision counter refreshes computed rows and badges even for stores without Observation.
+
+`code/Package.swift` builds only the production Foundation/Observation calendar state and fake services as a test module. It runs `code/OverlapTests` on macOS without UIKit or Firebase, including the existing Compare tests. The app remains the Xcode target; this test harness does not replace its build. Run `swift test --package-path code` and the separate Core suite.
+
+The remaining issue #10 increments are stacked in checkbox order. Each MR targets the preceding branch for a focused diff; after merging its dependency into main, retarget the next MR to main before merging. Preserve merge commits for this stack. The final branch contains the combined implementation; no MR is automatically approved or merged.
+
 #### Availability comparison (T-17)
 
 ```swift

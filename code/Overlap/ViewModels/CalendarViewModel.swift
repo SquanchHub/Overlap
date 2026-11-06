@@ -72,7 +72,10 @@ final class CalendarViewModel {
     guard slotMinutes.contains(minuteOfDay),
       !CalendarSlots.isPast(day: selectedDay, minuteOfDay: minuteOfDay, now: now, in: timeZone)
     else { return }
-    write(marks.symmetricDifference([minuteOfDay]))
+    // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-slot-selection.md.
+    var day = CalendarDay(date: selectedDay, availableMinutes: marks)
+    day.setAvailable(!day.availableMinutes.contains(minuteOfDay), at: minuteOfDay)
+    write(day.availableMinutes)
   }
 
   func performBulkAction() {

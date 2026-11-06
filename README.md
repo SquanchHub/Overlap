@@ -77,3 +77,5 @@ Run these commands from the `code/` folder. *These are planned and will be confi
 | Format | `swift format lint --recursive Overlap OverlapCore` | macOS, Windows |
 
 To confirm the app meets its requirements, check the acceptance criteria in [spec.md](./spec.md). Record results in [docs/TESTING.md](./docs/TESTING.md).
+
+Calendar state and device-store tests run separately with `swift test --package-path code` on macOS. This compiles the production logic without UIKit or Firebase. Continue running the Core checks and the Xcode simulator build for app changes.
