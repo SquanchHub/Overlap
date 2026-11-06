@@ -965,7 +965,7 @@ The app factory uses this store for nonempty account IDs when Firebase is unavai
 
 #### T-16 selection and verification
 
-The Calendar view routes row taps to `CalendarViewModel.toggle(minuteOfDay:)`. That method reconstructs the selected `CalendarDay`, toggles its available start minute, and writes the updated day through `DayMarksStore`. Past and unlisted starts remain ignored; tapping a date only focuses it. The existing revision counter refreshes computed rows and badges even for stores without Observation.
+The Calendar view routes row taps to `CalendarViewModel.toggle(minuteOfDay:)`. That method reconstructs the selected `CalendarDay`, toggles its available start minute, and writes the updated day through `DayMarksStore`. Past and unlisted starts remain ignored; tapping a date only focuses it. The view model normalizes injected grids to sorted, unique starts in `0..<1440`, preventing duplicate row IDs. Row identity is the start minute within the selected civil date; the view accessibility identifier already combines the ISO date and minute, not a screen index. The existing revision counter refreshes computed rows and badges even for stores without Observation.
 
 `code/Package.swift` builds only the production Foundation/Observation calendar state and fake services as a test module. It runs `code/OverlapTests` on macOS without UIKit or Firebase, including the existing Compare tests. The app remains the Xcode target; this test harness does not replace its build. Run `swift test --package-path code` and the separate Core suite.
 
