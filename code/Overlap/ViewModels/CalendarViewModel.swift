@@ -23,7 +23,8 @@ final class CalendarViewModel {
   ) {
     let today = CalendarDate(now, in: timeZone)
     self.store = store
-    self.slotMinutes = slotMinutes
+    // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-stable-slot-identifiers.md.
+    self.slotMinutes = Set(slotMinutes.filter { (0..<1440).contains($0) }).sorted()
     self.now = now
     self.timeZone = timeZone
     self.today = today
