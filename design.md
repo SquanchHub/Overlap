@@ -963,6 +963,12 @@ Reads and writes stay on the main actor, matching the existing synchronous store
 
 The app factory uses this store for nonempty account IDs when Firebase is unavailable or fake auth is explicitly selected. RootView still constructs a fresh calendar for each account ID. Reopening with a new store reconstructs rows, badges, and bulk-action state from disk without a separate user action. Empty IDs retain the in-memory store; production Firebase continues using its own persistent cache. The standalone CalendarView initializer keeps its injectable in-memory default for previews and isolated tests.
 
+#### T-16 availability transfer
+
+`UserAvailability` is Codable as account metadata plus a `days` map keyed by strict ISO civil dates, with sorted valid start-minute arrays. `documentFields` returns the same fields without a Firebase dependency; `updatedAt` remains the server adapter's responsibility. Decoding uses the existing tolerant date/minute normalization, and does not reinterpret time zones or grid durations.
+
+`LocalDayMarksStore.availability(email:)` exports the loaded account record, including its saved time-zone identifier. `replaceAvailability(_:)` explicitly replaces that account's local snapshot, rejects records belonging to another user or an unreadable existing file, and commits atomically. A failed replacement restores the previous in-memory record and reports failure. Regular local edits use the current device zone for subsequent saves. Transfer is explicit; this does not automatically upload or overwrite Firestore documents on sign-in.
+
 #### T-16 selection and verification
 
 The Calendar view routes row taps to `CalendarViewModel.toggle(minuteOfDay:)`. That method reconstructs the selected `CalendarDay`, toggles its available start minute, and writes the updated day through `DayMarksStore`. Past and unlisted starts remain ignored; tapping a date only focuses it. The view model normalizes injected grids to sorted, unique starts in `0..<1440`, preventing duplicate row IDs. Row identity is the start minute within the selected civil date; the view accessibility identifier already combines the ISO date and minute, not a screen index. The existing revision counter refreshes computed rows and badges even for stores without Observation.
