@@ -6,7 +6,7 @@
 | Student | Vincent Zhou |
 | Assistant | Claude Code (Claude Opus 5.5), in the VS Code extension |
 | Tasks | none (plan.md upkeep as M3 Coordinator); defines and activates T-19 to T-24 |
-| Branches and MRs | `docs/plan-m3-active` (this entry; local only, not yet pushed) |
+| Branches and MRs | `docs/plan-m3-active` (this entry; pushed, merge request to be opened) |
 
 ## What the Assistant Did
 
