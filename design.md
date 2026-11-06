@@ -941,6 +941,16 @@ public enum CalendarSlots {
 - A slot is past once its start is before `now`, so the current hour is past. A slot with no instant counts as past.
 - Bulk actions touch only open slots. Marks on past slots are kept.
 
+#### Calendar-day availability (T-16)
+
+`CalendarDay` in OverlapCore owns one `CalendarDate` and a set of available start minutes (`0..<1440`). Empty means unavailable. Repeated selections replace the same minute; dates and minute values, rather than row positions, identify selections. `setAvailable(_:at:)` selects or clears a valid minute.
+
+`CalendarDay` encodes as `{ "date": "yyyy-MM-dd", "availableMinutes": [540, 600] }`, with sorted unique minutes. It has no UI or Firebase imports. `UserAvailability.calendarDay(on:)` and `setDay(_:)` bridge this model to Arsalan's existing per-account `days` map, retaining the user, email, and time-zone metadata and removing empty days. The Firestore schema and Compare calculations stay compatible.
+
+Time values follow the existing M2 civil-date/wall-clock convention in §4.8. A day is not an absolute instant; the containing account supplies `timeZoneID`. Changing a display grid does not silently resample existing saved starts. Cross-zone session comparisons remain the M3 work described in §4.3.
+
+T-16 ships one issue #10 checkbox per MR. The first adds the calendar-day model; explicit interval availability follows in the second. Interaction, immediate refresh, saving, loading, stable identity, multiple-day support, backend transfer, and integration each receive their own review increment. Local persistence will implement the existing `DayMarksStore` contract; the model increment does not change which store the app selects.
+
 #### Availability comparison (T-17)
 
 ```swift

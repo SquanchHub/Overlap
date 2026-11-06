@@ -24,6 +24,17 @@ public struct UserAvailability: Equatable, Sendable {
     days[day] ?? []
   }
 
+  /// Reconstructs a day without depending on the screen's current grid.
+  /// AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-day-model.md.
+  public func calendarDay(on date: CalendarDate) -> CalendarDay {
+    CalendarDay(date: date, availableMinutes: marks(on: date))
+  }
+
+  /// Replaces one date's marks, retaining all other dates and account metadata.
+  public mutating func setDay(_ day: CalendarDay) {
+    days[day.date] = day.availableMinutes.isEmpty ? nil : day.availableMinutes
+  }
+
   /// True when the user hasn't marked any time on any day.
   public var isEmpty: Bool { days.isEmpty }
 
