@@ -11,7 +11,7 @@ import OverlapCore
 @Observable
 final class FirestoreDayMarksStore: DayMarksStore, MarksSyncReporting {
   private(set) var syncStatus: MarksSyncStatus = .loading
-  private var storage: [CalendarDate: Set<Int>] = [:]
+  private var draft = AvailabilityDraft()
 
   @ObservationIgnored private let userID: String
   @ObservationIgnored private let email: String
@@ -30,12 +30,13 @@ final class FirestoreDayMarksStore: DayMarksStore, MarksSyncReporting {
 
   func marks(on day: CalendarDate) -> Set<Int> {
     startIfNeeded()
-    return storage[day] ?? []
+    return draft.days[day] ?? []
   }
 
   func setMarks(_ minutes: Set<Int>, on day: CalendarDate) {
     startIfNeeded()
-    storage[day] = minutes.isEmpty ? nil : minutes
+    draft.setMarks(minutes, on: day)
+    updateStatus()
     let dayValue: Any =
       minutes.isEmpty ? FieldValue.delete() : UserAvailability.storedMinutes(minutes)
     let fields: [String: Any] = [
@@ -55,7 +56,7 @@ final class FirestoreDayMarksStore: DayMarksStore, MarksSyncReporting {
 
   func markedDays(in month: CalendarMonth) -> [CalendarDate: Int] {
     startIfNeeded()
-    return storage.filter { CalendarMonth(containing: $0.key) == month }.mapValues(\.count)
+    return draft.days.filter { CalendarMonth(containing: $0.key) == month }.mapValues(\.count)
   }
 
   private var document: DocumentReference {
@@ -92,9 +93,9 @@ final class FirestoreDayMarksStore: DayMarksStore, MarksSyncReporting {
   private func apply(_ update: SnapshotUpdate) {
     switch update {
     case .loaded(let days, let pending):
-      // While our own writes are pending, memory is already ahead of the snapshot; applying
-      // it would briefly undo a quick second tap. The first snapshot is always applied.
-      if !pending || !hasLoaded { storage = days }
+      // Preserve newer edits even when the initial snapshot arrives after a tap.
+      // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t17-save-order.md.
+      draft.applySnapshot(days, hasPendingWrites: pending)
       hasLoaded = true
       listenerFailed = false
       hasPendingWrites = pending
@@ -115,7 +116,7 @@ final class FirestoreDayMarksStore: DayMarksStore, MarksSyncReporting {
         .failed
       } else if !hasLoaded {
         .loading
-      } else if hasPendingWrites {
+      } else if hasPendingWrites || draft.hasUnacknowledgedEdits {
         .savedOnDevice
       } else {
         .saved

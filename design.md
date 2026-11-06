@@ -702,7 +702,7 @@ A document exists only after the user's first mark. A missing document and an em
 
 **Reading your own marks:** the store listens to its own document with `includeMetadataChanges: true`, starting the first time the screen reads it (not in `init`, which SwiftUI may call more than once).
 - Before the first snapshot, the status is **loading**.
-- A snapshot with `hasPendingWrites` is applied only if it's the first one. After that, while your own writes are pending, memory is already ahead of the snapshot, and applying it would briefly undo a quick second tap.
+- `AvailabilityDraft` (OverlapCore) tracks each locally edited day, including cleared days. Incoming snapshots update untouched days but preserve local edits until a snapshot without pending writes contains the same marks for that day. This applies to the initial snapshot too, so loading and queued snapshots cannot undo newer taps. Unacknowledged edits keep the status at **saved on this phone** after loading finishes.
 - Status: **saved on this phone** while writes are pending, **saved** once they're acknowledged, **couldn't save** after a listener error or a rejected write (until the next write succeeds).
 
 **Reading everyone (Compare):** `FirestoreAvailabilityDirectory` listens to the whole `availability` collection and turns each document into a `UserAvailability` with `UserAvailability(documentID:fields:)`, which skips malformed dates and minutes instead of failing the record. This is fine for a demo with a handful of accounts; M3 scopes reads to a session's participants.
