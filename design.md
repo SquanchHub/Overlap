@@ -740,7 +740,7 @@ match /availability/{userId} {
 - **What other users can see.** Any signed-in user can read every availability document: an email and free times, nothing from `users/{uid}`. That's what the M2 demo needs without sessions. M3 should limit reads to people who share a session.
 - **What the rules don't check.** Rules can't loop over a map, so each day's key format and minutes aren't validated. `UserAvailability(documentID:fields:)` ignores bad entries instead.
 
-**Wiring until `AppServices` exists:** `AvailabilityServices` (app target) picks the implementations. When Firebase is configured (`FirebaseApp.app() != nil`, which needs the private `GoogleService-Info.plist`; see the T-14 startup note) and the app isn't launched with `-useFakeServices`, it returns `FirestoreDayMarksStore` and `FirestoreAvailabilityDirectory`. Otherwise it returns `InMemoryDayMarksStore` and `FakeAvailabilityDirectory` (three sample accounts and one with no marks), so the Compare screen still works in UI tests and without the private configuration.
+**Wiring until `AppServices` exists:** `AvailabilityServices` (app target) picks the implementations. When Firebase is configured (`FirebaseApp.app() != nil`, which needs the private `GoogleService-Info.plist`; see the T-14 startup note) and the app isn't launched with `-useFakeServices`, it returns `FirestoreDayMarksStore` and `FirestoreAvailabilityDirectory`. Otherwise a nonempty account ID uses `LocalDayMarksStore` (T-16); the directory is `FakeAvailabilityDirectory` (three sample accounts and one with no marks), so the Compare screen still works in UI tests and without the private configuration.
 
 ## 5. Tech Stack
 
@@ -961,7 +961,7 @@ T-16 ships one issue #10 checkbox per MR. The first adds the calendar-day model;
 
 Reads and writes stay on the main actor, matching the existing synchronous store contract. A successful write reports `savedLocally`, displayed as “Saved on this device.” Failed reads or writes report `failed`. An unreadable, wrong-owner, or unsupported-version file is preserved and blocks writes for that instance, rather than replacing potentially recoverable data. A failed write retains the attempted selection in memory and shows the error status. This store does not claim that local-only edits have synchronized to Firebase.
 
-The persistence increment adds and verifies this store; the following loading increment connects it to the app's non-Firebase path and verifies a new calendar state reconstructs saved marks. Firebase continues using its own persistent cache.
+The app factory uses this store for nonempty account IDs when Firebase is unavailable or fake auth is explicitly selected. RootView still constructs a fresh calendar for each account ID. Reopening with a new store reconstructs rows, badges, and bulk-action state from disk without a separate user action. Empty IDs retain the in-memory store; production Firebase continues using its own persistent cache. The standalone CalendarView initializer keeps its injectable in-memory default for previews and isolated tests.
 
 #### T-16 selection and verification
 
