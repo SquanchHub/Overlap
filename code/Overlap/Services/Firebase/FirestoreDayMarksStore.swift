@@ -35,10 +35,12 @@ final class FirestoreDayMarksStore: DayMarksStore, MarksSyncReporting {
 
   func setMarks(_ minutes: Set<Int>, on day: CalendarDate) {
     startIfNeeded()
-    draft.setMarks(minutes, on: day)
+    // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-calendar-backend-integration.md.
+    let validMinutes = CalendarDay(date: day, availableMinutes: minutes).availableMinutes
+    draft.setMarks(validMinutes, on: day)
     updateStatus()
     let dayValue: Any =
-      minutes.isEmpty ? FieldValue.delete() : UserAvailability.storedMinutes(minutes)
+      validMinutes.isEmpty ? FieldValue.delete() : UserAvailability.storedMinutes(validMinutes)
     let fields: [String: Any] = [
       "userId": userID,
       "email": email,

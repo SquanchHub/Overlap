@@ -65,7 +65,9 @@ struct RootView: View {
             case .guide: GuideView()
             case .compare:
               CompareView(
-                directory: AvailabilityServices.directory(), currentUserID: backend.userID)
+                directory: AvailabilityServices.directory(
+                  userID: backend.userID, email: backend.email ?? ""),
+                currentUserID: backend.userID)
             }
           }
         }

@@ -11,3 +11,14 @@ public protocol DayMarksStore: AnyObject {
   /// Days in `month` with at least one mark, and how many.
   func markedDays(in month: CalendarMonth) -> [CalendarDate: Int]
 }
+
+// AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-calendar-backend-integration.md.
+extension DayMarksStore {
+  public func calendarDay(on date: CalendarDate) -> CalendarDay {
+    CalendarDay(date: date, availableMinutes: marks(on: date))
+  }
+
+  public func setDay(_ day: CalendarDay) {
+    setMarks(day.availableMinutes, on: day.date)
+  }
+}

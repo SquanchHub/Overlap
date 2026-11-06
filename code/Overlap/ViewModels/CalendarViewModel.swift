@@ -74,7 +74,7 @@ final class CalendarViewModel {
       !CalendarSlots.isPast(day: selectedDay, minuteOfDay: minuteOfDay, now: now, in: timeZone)
     else { return }
     // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-slot-selection.md.
-    var day = CalendarDay(date: selectedDay, availableMinutes: marks)
+    var day = store.calendarDay(on: selectedDay)
     day.setAvailable(!day.availableMinutes.contains(minuteOfDay), at: minuteOfDay)
     write(day.availableMinutes)
   }
@@ -110,7 +110,7 @@ final class CalendarViewModel {
   }
 
   private func write(_ minutes: Set<Int>) {
-    store.setMarks(minutes, on: selectedDay)
+    store.setDay(CalendarDay(date: selectedDay, availableMinutes: minutes))
     revision += 1
   }
 }
