@@ -2,6 +2,8 @@
 enum MarksSyncStatus: Equatable {
   /// Kept in memory only; nothing is saved.
   case localOnly
+  /// Every change is saved locally, without promising cloud synchronization.
+  case savedLocally
   /// Waiting for the first copy of the saved marks.
   case loading
   /// Every change has reached the server.
