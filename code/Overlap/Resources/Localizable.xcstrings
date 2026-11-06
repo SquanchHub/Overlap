@@ -45,6 +45,17 @@
         }
       }
     },
+    "calendar.compare": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare with others"
+          }
+        }
+      }
+    },
     "calendar.day.marked %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -167,6 +178,50 @@
         }
       }
     },
+    "calendar.sync.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save your times to your account. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "calendar.sync.loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your saved times…"
+          }
+        }
+      }
+    },
+    "calendar.sync.pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved on this phone. It will sync when you're back online."
+          }
+        }
+      }
+    },
+    "calendar.sync.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to your account. Others can compare with your free times."
+          }
+        }
+      }
+    },
     "calendar.tab": {
       "extractionState": "manual",
       "localizations": {
@@ -185,6 +240,216 @@
           "stringUnit": {
             "state": "translated",
             "value": "Today"
+          }
+        }
+      }
+    },
+    "compare.day.overlap %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hour everyone is free"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hours everyone is free"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "compare.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No one has saved availability yet. Mark your free times on the Calendar tab first."
+          }
+        }
+      }
+    },
+    "compare.error": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load availability. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "compare.level.full": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone free"
+          }
+        }
+      }
+    },
+    "compare.level.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No one free"
+          }
+        }
+      }
+    },
+    "compare.level.partial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some free"
+          }
+        }
+      }
+    },
+    "compare.loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading saved availability…"
+          }
+        }
+      }
+    },
+    "compare.noMarks %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hasn't marked any times yet, so they count as not free."
+          }
+        }
+      }
+    },
+    "compare.people": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People"
+          }
+        }
+      }
+    },
+    "compare.person.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double-tap to add or remove from the comparison"
+          }
+        }
+      }
+    },
+    "compare.person.noMarks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No times marked yet"
+          }
+        }
+      }
+    },
+    "compare.pickSomeone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick at least one person to compare."
+          }
+        }
+      }
+    },
+    "compare.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        }
+      }
+    },
+    "compare.slot.count %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld free"
+          }
+        }
+      }
+    },
+    "compare.slot.past %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Past · %@"
+          }
+        }
+      }
+    },
+    "compare.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See when the people you pick are all free. Only emails and free times are shared."
+          }
+        }
+      }
+    },
+    "compare.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare availability"
+          }
+        }
+      }
+    },
+    "compare.you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You"
           }
         }
       }

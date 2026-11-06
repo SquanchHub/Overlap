@@ -45,6 +45,11 @@ final class CalendarViewModel {
     CalendarSlots.bulkAction(marked: marks, open: openMinutes)
   }
 
+  /// Where marks are being saved, when the store reports it (T-17); otherwise `.localOnly`.
+  var syncStatus: MarksSyncStatus {
+    (store as? any MarksSyncReporting)?.syncStatus ?? .localOnly
+  }
+
   func badge(for day: CalendarDate) -> CalendarDayBadge {
     _ = revision
     let count = store.marks(on: day).count

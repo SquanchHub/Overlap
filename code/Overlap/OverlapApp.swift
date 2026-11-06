@@ -27,7 +27,7 @@ enum Route: Hashable {
   case times(UUID)
   case best(UUID)
   case confirm(UUID, TimeSlot)
-  case account, guide
+  case account, guide, compare
 }
 
 struct RootView: View {
@@ -45,7 +45,12 @@ struct RootView: View {
             HomeView(path: $path, tab: $tab).tabItem { Label("Home", systemImage: "house") }.tag(0)
             FriendsView(path: $path).tabItem { Label("Friends", systemImage: "person.2") }.tag(1)
             SessionsView(path: $path).tabItem { Label("Sessions", systemImage: "calendar") }.tag(2)
-            CalendarView().tabItem {
+            CalendarView(
+              store: AvailabilityServices.marksStore(
+                userID: backend.userID, email: backend.email ?? "")
+            )
+            .id(backend.userID)
+            .tabItem {
               Label("calendar.tab", systemImage: "calendar.badge.checkmark")
             }.tag(3)
           }
@@ -58,6 +63,9 @@ struct RootView: View {
             case .confirm(let id, let slot): ConfirmView(sessionID: id, slot: slot, path: $path)
             case .account: AccountView()
             case .guide: GuideView()
+            case .compare:
+              CompareView(
+                directory: AvailabilityServices.directory(), currentUserID: backend.userID)
             }
           }
         }
