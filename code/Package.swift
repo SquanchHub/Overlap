@@ -63,6 +63,7 @@ let package = Package(
       ],
       sources: [
         "Services/Device/LocalDayMarksStore.swift",
+        "Services/Device/LocalAvailabilityDirectory.swift",
         "ViewModels/CalendarViewModel.swift",
         "ViewModels/CompareViewModel.swift",
         "Views/Calendar/SlotRow.swift",

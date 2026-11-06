@@ -740,7 +740,7 @@ match /availability/{userId} {
 - **What other users can see.** Any signed-in user can read every availability document: an email and free times, nothing from `users/{uid}`. That's what the M2 demo needs without sessions. M3 should limit reads to people who share a session.
 - **What the rules don't check.** Rules can't loop over a map, so each day's key format and minutes aren't validated. `UserAvailability(documentID:fields:)` ignores bad entries instead.
 
-**Wiring until `AppServices` exists:** `AvailabilityServices` (app target) picks the implementations. When Firebase is configured (`FirebaseApp.app() != nil`, which needs the private `GoogleService-Info.plist`; see the T-14 startup note) and the app isn't launched with `-useFakeServices`, it returns `FirestoreDayMarksStore` and `FirestoreAvailabilityDirectory`. Otherwise a nonempty account ID uses `LocalDayMarksStore` (T-16); the directory is `FakeAvailabilityDirectory` (three sample accounts and one with no marks), so the Compare screen still works in UI tests and without the private configuration.
+**Wiring until `AppServices` exists:** `AvailabilityServices` (app target) picks the implementations. When Firebase is configured (`FirebaseApp.app() != nil`, which needs the private `GoogleService-Info.plist`; see the T-14 startup note) and the app isn't launched with `-useFakeServices`, it returns `FirestoreDayMarksStore` and `FirestoreAvailabilityDirectory`. Otherwise a nonempty account ID uses `LocalDayMarksStore` (T-16); the directory is `LocalAvailabilityDirectory` (the current account plus the existing sample accounts), so the Compare screen still works in UI tests and without the private configuration.
 
 ## 5. Tech Stack
 
@@ -968,6 +968,14 @@ The app factory uses this store for nonempty account IDs when Firebase is unavai
 `UserAvailability` is Codable as account metadata plus a `days` map keyed by strict ISO civil dates, with sorted valid start-minute arrays. `documentFields` returns the same fields without a Firebase dependency; `updatedAt` remains the server adapter's responsibility. Decoding uses the existing tolerant date/minute normalization, and does not reinterpret time zones or grid durations.
 
 `LocalDayMarksStore.availability(email:)` exports the loaded account record, including its saved time-zone identifier. `replaceAvailability(_:)` explicitly replaces that account's local snapshot, rejects records belonging to another user or an unreadable existing file, and commits atomically. A failed replacement restores the previous in-memory record and reports failure. Regular local edits use the current device zone for subsequent saves. Transfer is explicit; this does not automatically upload or overwrite Firestore documents on sign-in.
+
+#### T-16 calendar/backend integration
+
+The shared `DayMarksStore` keeps Vincent's synchronous API and gains default `calendarDay(on:)` / `setDay(_:)` adapters for Kush's model. Calendar taps and bulk writes use those adapters; both the local and Firestore stores accept the same valid start-minute sets. Firestore normalizes incoming marks with CalendarDay before updating its draft and sending the day patch, retaining Arsalan's partial-day merge and acknowledgment handling.
+
+When Firebase is configured, Compare still uses the live Firestore directory. Otherwise `LocalAvailabilityDirectory` lazily reads the current account's saved local record when comparison starts, includes the existing sample accounts for the non-Firebase development path, and returns one snapshot. It reports a load error for unreadable local records rather than silently treating them as unavailable. Reopening Compare reloads local marks; this fallback does not promise cross-window or network live sync. RootView passes the signed-in account identity to the directory factory.
+
+The integration tests exercise real local files through the day-store contract, serialized account fields through the existing Firestore parser, and the production Compare view model. The implementation uses existing teammate interfaces; no claim of live teammate discussion or live Firebase verification is made.
 
 #### T-16 selection and verification
 
