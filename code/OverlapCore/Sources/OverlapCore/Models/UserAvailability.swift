@@ -4,7 +4,7 @@ import Foundation
 ///
 /// `days` maps a `"yyyy-MM-dd"` civil date to the minutes after local midnight the user marked
 /// free on that day. See design.md §4.8.
-public struct UserAvailability: Equatable, Sendable {
+public struct UserAvailability: Equatable, Codable, Sendable {
   public var userId: String
   public var email: String
   public var timeZoneID: String
@@ -56,6 +56,46 @@ public struct UserAvailability: Equatable, Sendable {
       email: fields["email"] as? String ?? "",
       timeZoneID: fields["timeZoneID"] as? String ?? "",
       days: parsed)
+  }
+
+  /// SDK-independent fields for transferring an account's availability.
+  /// Server timestamps are supplied by the backend adapter.
+  /// AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-availability-transfer.md.
+  public var documentFields: [String: Any] {
+    ["userId": userId, "email": email, "timeZoneID": timeZoneID, "days": storedDays]
+  }
+
+  private var storedDays: [String: [Int]] {
+    Dictionary(
+      uniqueKeysWithValues: days.compactMap { date, minutes in
+        let valid = Self.storedMinutes(minutes)
+        return valid.isEmpty ? nil : (date.isoString, valid)
+      })
+  }
+
+  private enum CodingKeys: String, CodingKey { case userId, email, timeZoneID, days }
+
+  public init(from decoder: any Decoder) throws {
+    let fields = try decoder.container(keyedBy: CodingKeys.self)
+    let stored = try fields.decode([String: [Int]].self, forKey: .days)
+    var days: [CalendarDate: Set<Int>] = [:]
+    for (key, values) in stored {
+      guard let date = CalendarDate(isoString: key) else { continue }
+      let minutes = Set(Self.storedMinutes(Set(values)))
+      if !minutes.isEmpty { days[date] = minutes }
+    }
+    self.init(
+      userId: try fields.decode(String.self, forKey: .userId),
+      email: try fields.decode(String.self, forKey: .email),
+      timeZoneID: try fields.decode(String.self, forKey: .timeZoneID), days: days)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var fields = encoder.container(keyedBy: CodingKeys.self)
+    try fields.encode(userId, forKey: .userId)
+    try fields.encode(email, forKey: .email)
+    try fields.encode(timeZoneID, forKey: .timeZoneID)
+    try fields.encode(storedDays, forKey: .days)
   }
 
   /// The Firestore value for one day's marks: sorted, unique, in range.
