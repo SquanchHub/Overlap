@@ -138,6 +138,8 @@ struct CalendarView: View {
       switch viewModel.syncStatus {
       case .localOnly:
         Label("calendar.notice", systemImage: "info.circle")
+      case .savedLocally:
+        Label("calendar.sync.local", systemImage: "checkmark.circle")
       case .loading:
         HStack(spacing: 12) {
           ProgressView()

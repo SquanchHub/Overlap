@@ -62,6 +62,7 @@ let package = Package(
         "Views/StartSession/StartSessionView.swift",
       ],
       sources: [
+        "Services/Device/LocalDayMarksStore.swift",
         "ViewModels/CalendarViewModel.swift",
         "ViewModels/CompareViewModel.swift",
         "Views/Calendar/SlotRow.swift",

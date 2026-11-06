@@ -955,6 +955,14 @@ Time values follow the existing M2 civil-date/wall-clock convention in §4.8. A 
 
 T-16 ships one issue #10 checkbox per MR. The first adds the calendar-day model; explicit interval availability follows in the second. Interaction, immediate refresh, saving, loading, stable identity, multiple-day support, backend transfer, and integration each receive their own review increment. Local persistence will implement the existing `DayMarksStore` contract; the model increment does not change which store the app selects.
 
+#### T-16 local persistence
+
+`LocalDayMarksStore` (app target, Foundation/Observation only) implements `DayMarksStore` and `MarksSyncReporting`. It lazily reads a versioned JSON file in Application Support/Overlap/Availability on first use, and writes the complete account snapshot atomically after each edit. Filenames use a lowercase SHA-256 digest of the user ID so accounts have separate fixed-length paths, including on case-insensitive filesystems. Each file records its owner, time-zone identifier, and sorted `CalendarDay` records. Empty days are omitted; the last entry wins if an imported file repeats a date. The directory is injectable for real-file tests.
+
+Reads and writes stay on the main actor, matching the existing synchronous store contract. A successful write reports `savedLocally`, displayed as “Saved on this device.” Failed reads or writes report `failed`. An unreadable, wrong-owner, or unsupported-version file is preserved and blocks writes for that instance, rather than replacing potentially recoverable data. A failed write retains the attempted selection in memory and shows the error status. This store does not claim that local-only edits have synchronized to Firebase.
+
+The persistence increment adds and verifies this store; the following loading increment connects it to the app's non-Firebase path and verifies a new calendar state reconstructs saved marks. Firebase continues using its own persistent cache.
+
 #### T-16 selection and verification
 
 The Calendar view routes row taps to `CalendarViewModel.toggle(minuteOfDay:)`. That method reconstructs the selected `CalendarDay`, toggles its available start minute, and writes the updated day through `DayMarksStore`. Past and unlisted starts remain ignored; tapping a date only focuses it. The existing revision counter refreshes computed rows and badges even for stores without Observation.

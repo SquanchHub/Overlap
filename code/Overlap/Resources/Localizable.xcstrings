@@ -453,6 +453,16 @@
           }
         }
       }
+    },
+    "calendar.sync.local": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved on this device"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
