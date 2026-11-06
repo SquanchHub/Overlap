@@ -945,6 +945,10 @@ public enum CalendarSlots {
 
 `CalendarDay` in OverlapCore owns one `CalendarDate` and a set of available start minutes (`0..<1440`). Empty means unavailable. Repeated selections replace the same minute; dates and minute values, rather than row positions, identify selections. `setAvailable(_:at:)` selects or clears a valid minute.
 
+`AvailabilityTimeSlot` (checkbox 2) holds `startMinute`, exclusive `endMinute`, and `isAvailable`, with no UI or Firebase dependency. Its failable initializer accepts only intervals within one civil day: `0 <= start < end <= 1440`. Its `id` is the minute range, so selecting or clearing it does not change identity; the containing `CalendarDay.id` supplies the date.
+
+`CalendarDay.timeSlots(startMinutes:durationMinutes:)` reconstructs sorted, unique intervals from the requested grid and sets each availability state from the saved start minutes. Duration defaults to 60 minutes for the existing hourly calendar; 30-minute grids are supported too. Invalid starts, nonpositive durations, and intervals crossing midnight are skipped without modifying the saved day. These are wall-clock intervals in the account's time zone under the M2 convention, not elapsed-time intervals across DST transitions. The grid determines duration; the existing start-minute storage format remains unchanged.
+
 `CalendarDay` encodes as `{ "date": "yyyy-MM-dd", "availableMinutes": [540, 600] }`, with sorted unique minutes. It has no UI or Firebase imports. `UserAvailability.calendarDay(on:)` and `setDay(_:)` bridge this model to Arsalan's existing per-account `days` map, retaining the user, email, and time-zone metadata and removing empty days. The Firestore schema and Compare calculations stay compatible.
 
 Time values follow the existing M2 civil-date/wall-clock convention in §4.8. A day is not an absolute instant; the containing account supplies `timeZoneID`. Changing a display grid does not silently resample existing saved starts. Cross-zone session comparisons remain the M3 work described in §4.3.

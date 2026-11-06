@@ -20,6 +20,18 @@ public struct CalendarDay: Equatable, Codable, Identifiable, Sendable {
     }
   }
 
+  /// Reconstructs availability intervals for a grid without changing saved marks.
+  /// AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-slot-availability.md.
+  public func timeSlots(startMinutes: [Int], durationMinutes: Int = 60) -> [AvailabilityTimeSlot] {
+    guard (1...1440).contains(durationMinutes) else { return [] }
+    return Set(startMinutes).sorted().compactMap { minute in
+      guard (0..<1440).contains(minute), minute <= 1440 - durationMinutes else { return nil }
+      return AvailabilityTimeSlot(
+        startMinute: minute, endMinute: minute + durationMinutes,
+        isAvailable: availableMinutes.contains(minute))
+    }
+  }
+
   private enum CodingKeys: String, CodingKey { case date, availableMinutes }
 
   public init(from decoder: any Decoder) throws {
