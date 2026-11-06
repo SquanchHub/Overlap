@@ -1,6 +1,39 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "auth.invalidCredentials": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email or password is incorrect."
+          }
+        }
+      }
+    },
+    "auth.accountExists": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An account with this email already exists."
+          }
+        }
+      }
+    },
+    "auth.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in is unavailable right now. Please try again later."
+          }
+        }
+      }
+    },
     "calendar.clear %@": {
       "extractionState": "manual",
       "localizations": {

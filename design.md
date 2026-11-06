@@ -50,6 +50,10 @@ flowchart LR
 
 **Dependency injection:** `OverlapApp` builds one `AppServices` value holding every service, and passes it down through the SwiftUI environment. With the launch argument `-useFakeServices`, it builds the fake (in-memory) services instead. The M1 mock-data screens and all UI tests use the fakes.
 
+**Authentication startup (T-14):** Configure the default Firebase app once, before constructing the authentication service or `SessionStore`. The application delegate must not configure it again. `-useFakeServices` explicitly selects local authentication for tests. If the untracked `GoogleService-Info.plist` is absent, the app can open the sign-in screen, but real sign-in and sign-up return an unavailable error; they must not crash or silently create local accounts. Auth state streams emit the current user and release their listeners when cancelled.
+
+When an authenticated Firebase user has local sessions created by the earlier email-based account store, replace that user's matching host and participant IDs with the authenticated UID and save the updated sessions. Other participants' IDs and availability remain unchanged.
+
 ```swift
 extension EnvironmentValues {
     @Entry var services: AppServices = .fake   // .fake builds the in-memory services; OverlapApp overrides it with .firebase
@@ -861,6 +865,7 @@ public enum CalendarSlots {
 ```swift
 protocol AuthService: Sendable {
     var currentUserID: String? { get }
+    var currentUserEmail: String? { get }
     func authStateChanges() -> AsyncStream<String?>          // emits the uid or nil, starting with the current value
     func signUp(email: String, password: String) async throws
     func signIn(email: String, password: String) async throws
