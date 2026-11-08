@@ -1,10 +1,75 @@
 rules_version = '2';
 
-// Placeholder: denies all access until the rules in design.md §4.2 are implemented.
 service cloud.firestore {
   match /databases/{db}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function sessionDoc(id) { return get(/databases/$(db)/documents/sessions/$(id)).data; }
+
+    match /users/{userId} {
+      allow read, write: if signedIn() && me() == userId;
+    }
+
+    match /availability/{userId} {
+      allow read, write: if signedIn() && me() == userId;
+    }
+
+    match /sessionCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['sessionId'])
+        && getAfter(/databases/$(db)/documents/sessions/$(request.resource.data.sessionId)).data.hostId == me()
+        && getAfter(/databases/$(db)/documents/sessions/$(request.resource.data.sessionId)).data.code == code;
+      allow update, delete: if false;
+    }
+
+    match /sessions/{sessionId} {
+      allow read: if signedIn() && me() in resource.data.participantIds;
+
+      function validGrid(g) {
+        return g.keys().hasOnly(['timeZoneID', 'startDate', 'dayCount', 'dayStartMinute', 'dayEndMinute', 'slotMinutes'])
+          && g.timeZoneID is string && g.startDate is string
+          && g.dayCount is int && g.dayCount >= 1 && g.dayCount <= 14
+          && g.slotMinutes in [15, 30, 60]
+          && g.dayStartMinute is int && g.dayEndMinute is int
+          && g.dayStartMinute >= 240 && g.dayStartMinute < g.dayEndMinute && g.dayEndMinute <= 1440
+          && (g.dayEndMinute - g.dayStartMinute) % g.slotMinutes == 0;
+      }
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['id', 'name', 'code', 'hostId', 'participantIds', 'grid', 'createdAt'])
+        && request.resource.data.id == sessionId
+        && request.resource.data.hostId == me()
+        && request.resource.data.participantIds == [me()]
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.code is string
+        && request.resource.data.code.size() == 6
+        && request.resource.data.createdAt is timestamp
+        && validGrid(request.resource.data.grid);
+
+      allow update: if signedIn() && (
+        // Join: the only change is adding yourself to participantIds.
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participantIds'])
+          && request.resource.data.participantIds.toSet()
+               == resource.data.participantIds.toSet().union([me()].toSet())
+          && request.resource.data.participantIds.size()
+               == request.resource.data.participantIds.toSet().size()
+          && request.resource.data.participantIds.size() <= 200)
+        ||
+        // Host picks or changes the final time.
+        (resource.data.hostId == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['finalSlot', 'finalizedAt'])
+          && request.resource.data.finalSlot is int
+          && request.resource.data.finalSlot >= 0
+          && request.resource.data.finalSlot * resource.data.grid.slotMinutes
+               < (resource.data.grid.dayEndMinute - resource.data.grid.dayStartMinute) * resource.data.grid.dayCount
+          && request.resource.data.finalizedAt == request.time)
+      );
+
+      allow delete: if false;
     }
   }
 }

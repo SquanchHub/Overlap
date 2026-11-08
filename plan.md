@@ -27,6 +27,7 @@ Keep this list short. Each team member should have no more than two active tasks
 | T-15 | Create the core calendar interface: build the calendar screen skeleton as it will look in the final app, and align it with real-world calendars so years, months, and weekdays display correctly. | UI for calendar | Vincent Zhou | — |
 | T-16 | Create the calendar day object and an availability data structure. Users can select and deselect days and times; selections persist locally for now, and the saved data can be used to rebuild the calendar's availability. The full calendar is composed of these day objects. | Local availability | Kush Arora | — |
 | T-17 | Save user availability data to the Firebase backend (coordinate with Zachary Fitzpatrick on T-14). Build a shared calendar or comparison view that highlights times based on availability pulled from multiple Firebase accounts. Only needs to demonstrate building a calendar from multiple accounts' data; full sessions and invites are out of scope. | Firebase availability and shared calendar demo | Arsalan Ahmad | — |
+| T-19 | Session domain models, GridSpec, SessionCode, InviteLink, SessionList, and Firestore security rules with emulator test suite. | Session models and security rules | Zachary Fitzpatrick | `feature/T-19-session-models-rules` |
 
 ## Next
 
