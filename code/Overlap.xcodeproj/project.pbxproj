@@ -10,6 +10,7 @@
 		A00000000000000000000014 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000011 /* FirebaseAuth */; };
 		A00000000000000000000015 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000012 /* FirebaseFirestore */; };
 		A00000000000000000000016 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000013 /* FirebaseCore */; };
+		B00000000000000000000003 /* OverlapCore in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000002 /* OverlapCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,6 +26,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B00000000000000000000003 /* OverlapCore in Frameworks */,
 				A00000000000000000000014 /* FirebaseAuth in Frameworks */,
 				A00000000000000000000015 /* FirebaseFirestore in Frameworks */,
 				A00000000000000000000016 /* FirebaseCore in Frameworks */,
@@ -70,6 +72,7 @@
 			);
 			name = Overlap;
 			packageProductDependencies = (
+				B00000000000000000000002 /* OverlapCore */,
 				A00000000000000000000011 /* FirebaseAuth */,
 				A00000000000000000000012 /* FirebaseFirestore */,
 				A00000000000000000000013 /* FirebaseCore */,
@@ -98,6 +101,7 @@
 			);
 			mainGroup = A00000000000000000000003;
 			packageReferences = (
+				B00000000000000000000001 /* XCLocalSwiftPackageReference "OverlapCore" */,
 				A00000000000000000000010 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			productRefGroup = A00000000000000000000004 /* Products */;
@@ -238,6 +242,13 @@
 		};
 /* End XCRemoteSwiftPackageReference section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		B00000000000000000000001 /* XCLocalSwiftPackageReference "OverlapCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = OverlapCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		A00000000000000000000011 /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -253,6 +264,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A00000000000000000000010 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCore;
+		};
+		B00000000000000000000002 /* OverlapCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = OverlapCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

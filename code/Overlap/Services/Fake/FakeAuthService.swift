@@ -1,45 +1,63 @@
 import Foundation
 
 final class FakeAuthService: AuthService, @unchecked Sendable {
-    private var uid: String?
-    private var email: String?
-    private var continuation: AsyncStream<String?>.Continuation?
+  private let lock = NSLock()
+  private var uid: String?
+  private var email: String?
+  private var accounts: [String: (id: String, password: String)] = [:]
+  private var listeners: [UUID: AsyncStream<String?>.Continuation] = [:]
 
-    init(currentUserID: String? = nil, currentUserEmail: String? = nil) {
-        self.uid = currentUserID
-        self.email = currentUserEmail
+  init(currentUserID: String? = nil, currentUserEmail: String? = nil) {
+    uid = currentUserID
+    email = currentUserEmail
+  }
+
+  var currentUserID: String? { lock.withLock { uid } }
+  var currentUserEmail: String? { lock.withLock { email } }
+
+  func authStateChanges() -> AsyncStream<String?> {
+    let id = UUID()
+    let (stream, continuation) = AsyncStream<String?>.makeStream()
+    lock.withLock {
+      listeners[id] = continuation
+      continuation.yield(uid)
     }
-
-    var currentUserID: String? { uid }
-    var currentUserEmail: String? { email }
-
-    func authStateChanges() -> AsyncStream<String?> {
-        AsyncStream { continuation in
-            self.continuation = continuation
-            continuation.yield(self.uid)
-        }
+    continuation.onTermination = { [weak self] _ in
+      _ = self?.lock.withLock { self?.listeners.removeValue(forKey: id) }
     }
+    return stream
+  }
 
-    func signUp(email: String, password: String) async throws {
-        let fakeUID = "fake_" + UUID().uuidString.prefix(8)
-        self.uid = String(fakeUID)
-        self.email = email
-        continuation?.yield(self.uid)
+  func signUp(email: String, password: String) async throws {
+    let id = try lock.withLock {
+      guard accounts[email] == nil else {
+        throw AuthError.custom(String(localized: "auth.accountExists"))
+      }
+      let id = UUID().uuidString
+      accounts[email] = (id, password)
+      return id
     }
+    update(id: id, email: email)
+  }
 
-    func signIn(email: String, password: String) async throws {
-        if password == "wrongpassword" {
-            throw AuthError.custom("Email or password is incorrect.")
-        }
-        let fakeUID = "fake_" + String(email.split(separator: "@").first ?? "user")
-        self.uid = fakeUID
-        self.email = email
-        continuation?.yield(self.uid)
+  func signIn(email: String, password: String) async throws {
+    let id = try lock.withLock {
+      guard let account = accounts[email], account.password == password else {
+        throw AuthError.custom(String(localized: "auth.invalidCredentials"))
+      }
+      return account.id
     }
+    update(id: id, email: email)
+  }
 
-    func signOut() throws {
-        self.uid = nil
-        self.email = nil
-        continuation?.yield(nil)
+  func signOut() throws { update(id: nil, email: nil) }
+
+  private func update(id: String?, email: String?) {
+    let continuations = lock.withLock {
+      uid = id
+      self.email = email
+      return Array(listeners.values)
     }
+    for continuation in continuations { continuation.yield(id) }
+  }
 }
