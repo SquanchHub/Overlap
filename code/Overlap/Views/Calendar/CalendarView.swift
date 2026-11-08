@@ -18,12 +18,10 @@ struct CalendarView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
         header
+        compareLink
         dayPicker
         legend
-        Card {
-          Label("calendar.notice", systemImage: "info.circle").font(.subheadline)
-            .foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-        }
+        Card { syncNote }
         Text(dayHeading).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
         DaySlotsView(
           day: viewModel.selectedDay, rows: viewModel.rows, timeZone: viewModel.timeZone,
@@ -124,6 +122,40 @@ struct CalendarView: View {
       month: viewModel.displayedMonth, selectedDay: viewModel.selectedDay, today: viewModel.today,
       timeZone: viewModel.timeZone, badge: viewModel.badge(for:),
       onSelectDay: viewModel.select(day:))
+  }
+
+  private var compareLink: some View {
+    NavigationLink(value: Route.compare) {
+      Label("calendar.compare", systemImage: "person.2")
+    }
+    .buttonStyle(ActionStyle(primary: false))
+    .accessibilityIdentifier("calendar.compare")
+  }
+
+  /// Where the marks are saved (T-17). See design.md §2.5.
+  @ViewBuilder private var syncNote: some View {
+    Group {
+      switch viewModel.syncStatus {
+      case .localOnly:
+        Label("calendar.notice", systemImage: "info.circle")
+      case .savedLocally:
+        Label("calendar.sync.local", systemImage: "checkmark.circle")
+      case .loading:
+        HStack(spacing: 12) {
+          ProgressView()
+          Text("calendar.sync.loading")
+        }
+      case .saved:
+        Label("calendar.sync.saved", systemImage: "checkmark.icloud")
+      case .savedOnDevice:
+        Label("calendar.sync.pending", systemImage: "icloud.slash")
+      case .failed:
+        Label("calendar.sync.failed", systemImage: "exclamationmark.circle")
+      }
+    }
+    .font(.subheadline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("calendar.sync")
   }
 
   private var legend: some View {

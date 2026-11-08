@@ -23,7 +23,8 @@ final class CalendarViewModel {
   ) {
     let today = CalendarDate(now, in: timeZone)
     self.store = store
-    self.slotMinutes = slotMinutes
+    // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-stable-slot-identifiers.md.
+    self.slotMinutes = Set(slotMinutes.filter { (0..<1440).contains($0) }).sorted()
     self.now = now
     self.timeZone = timeZone
     self.today = today
@@ -43,6 +44,11 @@ final class CalendarViewModel {
 
   var bulkAction: CalendarSlots.BulkAction {
     CalendarSlots.bulkAction(marked: marks, open: openMinutes)
+  }
+
+  /// Where marks are being saved, when the store reports it (T-17); otherwise `.localOnly`.
+  var syncStatus: MarksSyncStatus {
+    (store as? any MarksSyncReporting)?.syncStatus ?? .localOnly
   }
 
   func badge(for day: CalendarDate) -> CalendarDayBadge {
@@ -67,7 +73,10 @@ final class CalendarViewModel {
     guard slotMinutes.contains(minuteOfDay),
       !CalendarSlots.isPast(day: selectedDay, minuteOfDay: minuteOfDay, now: now, in: timeZone)
     else { return }
-    write(marks.symmetricDifference([minuteOfDay]))
+    // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-slot-selection.md.
+    var day = store.calendarDay(on: selectedDay)
+    day.setAvailable(!day.availableMinutes.contains(minuteOfDay), at: minuteOfDay)
+    write(day.availableMinutes)
   }
 
   func performBulkAction() {
@@ -101,7 +110,7 @@ final class CalendarViewModel {
   }
 
   private func write(_ minutes: Set<Int>) {
-    store.setMarks(minutes, on: selectedDay)
+    store.setDay(CalendarDay(date: selectedDay, availableMinutes: minutes))
     revision += 1
   }
 }

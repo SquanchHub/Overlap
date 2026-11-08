@@ -5,7 +5,7 @@
 
 **Only this file activates work.** A task may be started, by a teammate or an AI assistant, only when it appears under **Active Tasks**.
 
-**Due:** M2 · Update whenever a task starts, finishes, or is blocked.
+**Due:** M3 · Update whenever a task starts, finishes, or is blocked.
 
 [Back to INDEX](./INDEX.md)
 
@@ -13,43 +13,57 @@
 
 ## Current Milestone
 
-**M2**, due **Nov 6, 2026** · Coordinator and Product Owner: see [docs/ROLES.md](./docs/ROLES.md)
+**M3**, due **Nov 20, 2026** (Checkpoint 2 – Orbit) · Coordinator: Vincent Zhou · Product Owner: Kush Arora (see [docs/ROLES.md](./docs/ROLES.md))
 
-**Goal:** Set up Firebase with working accounts, and build a functional, accurate calendar that users can mark and that can be combined across multiple accounts into a shared view (F1). Full sessions and invites are not part of M2.
+**Goal:** Every must-have feature works end to end on Firebase: start a session, invite by share sheet or code, join, mark and confirm availability in the session, see live combined counts, and find everything again after a relaunch or on a second device (F2 to F4). Replace the M1 mock sessions that are stored on the phone. Add a CI pipeline so every merge request runs the checks, and record the first round of heavy testing in [TESTING.md](./docs/TESTING.md). Calendar import (F5, AC-17) only if time allows.
+
+**Order of work:** two pieces unblock everyone else and merge first, by **Nov 10**: the session models in `OverlapCore` (T-19, checkbox 1) and the service protocols, `AppServices`, and fake services (T-20, checkbox 1). T-21 and T-22 start right away against the protocol shapes in [design.md §5.4](./design.md#54-service-protocols-app-target) and switch to Firestore as the services land. T-23 (CI) and T-24 (test targets) target **Nov 13**, so the rest of M3 is checked by them. Everything else targets Nov 20. The handover from the M1 mock screens is in [design.md §4.9](./design.md#49-replacing-the-m1-mock-sessions-m3).
+
+**Mac and Windows split:** Core, rules, and CI work (T-19, T-21's logic, T-23) can be done without Xcode. Work in the app target needs a Mac (T-20, T-22, T-24). Every merge request that changes the app target is run on a Mac before merging ([design.md §5.5](./design.md#55-working-on-windows-vs-code)).
 
 ## Active Tasks
 
 Keep this list short. Each team member should have no more than two active tasks.
 
-| ID | Task | Implements | Owner | Issue / Branch |
+| ID | Task | Implements (user stories: criteria) | Owner | Issue / Branch |
 |----|------|------------|-------|----------------|
-| T-14 | Create the Firebase project and integrate Firebase into the app for account data. Define basic account fields (name, email, password, and so on) and prepare the data model for storing availability data later. | Firebase accounts | Zachary Fitzpatrick | `FirebaseAuth`, !25; integration/build checks recorded in [TESTING.md](./docs/TESTING.md); live Firebase verification remains |
-| T-15 | Create the core calendar interface: build the calendar screen skeleton as it will look in the final app, and align it with real-world calendars so years, months, and weekdays display correctly. | UI for calendar | Vincent Zhou | `feature/T-15-calendar-interface`; design plan in [docs/plans/t-15-calendar-interface.md](./docs/plans/t-15-calendar-interface.md) |
-| T-16 | Create the calendar day object and an availability data structure. Users can select and deselect days and times; selections persist locally for now, and the saved data can be used to rebuild the calendar's availability. The full calendar is composed of these day objects. | Local availability | Kush Arora | — |
-| T-17 | Save user availability data to the Firebase backend (coordinate with Zachary Fitzpatrick on T-14). Build a shared calendar or comparison view that highlights times based on availability pulled from multiple Firebase accounts. Only needs to demonstrate building a calendar from multiple accounts' data; full sessions and invites are out of scope. | Firebase availability and shared calendar demo | Arsalan Ahmad | — |
-| T-19 | Session domain models, GridSpec, SessionCode, InviteLink, SessionList, and Firestore security rules with emulator test suite. | Session models and security rules | Zachary Fitzpatrick | `feature/T-19-session-models-rules` |
+| T-19 | Session models and session security rules. Add `Session`, `GridSpec`, `SessionCode`, `InviteLink`, and `SessionList` to `OverlapCore`, with the tests in design.md §5.3. Add the `sessions` and `sessionCodes` rules from design.md §4.2, with emulator tests. Deploy the rules to the real Firebase project (`overlap-b7f52`), and record the live AC-01 and AC-02 check that T-14 left open. | US-02, US-07: AC-05, AC-07, AC-08 (models and rules); AC-01, AC-02 (live check) | Zachary Fitzpatrick | Issue: to be created; `feature/T-19-session-models-rules` |
+| T-20 | Session service, Start Session, and Join Session. Add the `SessionService` protocol, `AppServices`, and fake services, then `FirestoreSessionService`: create a session and its code in one transaction, join by code, listen to one session, and list the user's sessions. Build `StartSessionViewModel` and `JoinSessionViewModel` (design.md §3): Start Session shows the code and a **Send Invite** share sheet; Join Session shows the errors in design.md §2.2. Invite links (`overlap://join?code=`) open Join, including after sign-in. | US-02: AC-05, AC-06, AC-07, AC-08 | Kush Arora | Issue: to be created; `feature/T-20-start-join` |
+| T-21 | Session availability and live group counts. Add `Availability`, `GroupAvailability`, `HeatLevel`, and `SyncStatus` to `OverlapCore`. Add the `sessions/{id}/availability/{uid}` rules with tests. Build `AvailabilityService` (Firestore and fake), `DraftStore`, and `SessionViewModel` (design.md §3), with ViewModel tests: Confirm saves the draft, and other participants' confirms update the counts live. | US-01, US-05: AC-09, AC-10, AC-11 | Arsalan Ahmad | Issue: to be created; `feature/T-21-session-availability` |
+| T-22 | Session screen, Home, and offline. Build the shared Session screen (`SessionView`, grid, day list, cells) on `SessionViewModel`, with **My Times** and **Group** modes, replacing `AvailabilityView` and the mock `BestTimesView`. `HomeViewModel` lists upcoming sessions from Firestore through `SessionList.upcoming`. Turn on Firestore's persistent cache, add `ConnectivityMonitor` and the offline banners, and remove the phone-only session storage from `SessionStore`. Verify AC-03 on two devices and AC-12 after a force-quit. | US-01, US-05, US-07: AC-03, AC-04, AC-09 to AC-12 (screens) | Vincent Zhou | Issue: to be created; `feature/T-22-session-screen-home` |
+| T-23 | CI/CD pipeline. Add `.gitlab-ci.yml` with the jobs in design.md §5.6: `OverlapCore` tests and `swift format lint` on Linux, and the Firestore rules tests on the emulator (Node 24, committed `package-lock.json`). Add an iOS simulator build job if a macOS runner is available. Add a manual job on `main` that deploys the Firestore rules to `overlap-b7f52` from a masked CI/CD variable. Point `.firebaserc` at the real project for deploys; tests keep `demo-overlap`. Update the README Checks and the Definition of Done. | All user stories (checks on every merge request) | Zachary Fitzpatrick | Issue: to be created; `chore/T-23-ci-pipeline` |
+| T-24 | Make the app tests runnable. Add `OverlapTests` (unit) and `OverlapUITests` (UI) targets to the Xcode project and the Overlap scheme's Test action, so `xcodebuild test` runs. Today the folders exist but the project has no test targets. Get the existing tests passing, then add the UI flows in design.md §5.3 as the M3 screens land. | Supports testing of US-01, US-02, US-05, US-07 (AC-05 to AC-12) | Kush Arora | Issue: to be created; `fix/T-24-test-targets` |
 
 ## Next
 
-Nothing is queued yet. Add M2 follow-ups here as they come up.
+Not active yet. Move a task to Active Tasks only when its owner starts it.
 
 | ID | Task | Implements | Owner |
 |----|------|------------|-------|
+| T-25 | Import busy times from the iPhone calendar into the session draft (`CalendarService`, `BusySlots`). M3 only if T-19 to T-22 are merged early; otherwise M4. | US-03: AC-17 (F5) | Unassigned |
+| T-26 | Recommended times on the Session screen (`Recommender`). | US-05: AC-13 (M4) | Unassigned |
+| T-27 | Pick a final time and notify participants. **Team decision needed before M4:** notification option A or B ([design.md §4.5](./design.md#45-notifications-ac-15)). | US-02, US-05: AC-15 (M4) | Unassigned |
+| T-28 | Privacy and accessibility pass: limit `availability/{uid}` reads to people who share a session; large text and contrast on every screen. | US-04, US-06: AC-14, AC-16 (M4) | Unassigned |
 
 ## Blocked
 
-Nothing is blocked. T-17 depends on T-14 (Firebase setup) and T-16 (availability data structure); coordinate with those owners rather than waiting for them to merge.
+Nothing is fully blocked; each dependency below can be worked around with the fake services.
 
 | ID | Blocked By | What Is Needed, From Whom |
 |----|------------|---------------------------|
+| T-20, T-21, T-22 | T-19 checkbox 1 | Session models in `OverlapCore` merged by Nov 10, from Zachary Fitzpatrick. |
+| T-21, T-22 | T-20 checkbox 1 | Service protocols, `AppServices`, and fakes merged by Nov 10, from Kush Arora. Until then, code against the protocol shapes in design.md §5.4. |
+| T-22 (screen) | T-21 `SessionViewModel` | Build the Session screen against the ViewModel's state list in design.md §3 with a fake, then switch when T-21 merges. |
+| T-23 (deploy job) | Firebase access | A Firebase service account key for project `overlap-b7f52`, stored as a masked, protected GitLab CI/CD variable, from whoever owns the Firebase project (Zachary Fitzpatrick). |
+| T-23 (iOS build job) | Course runners | Whether the course GitLab offers a macOS runner. Ask course staff; if not, the iOS build stays a manual check in the README. |
 
 ## Milestones
 
 | Milestone | Due | Goal | Acceptance Criteria Targeted | Status |
 |-----------|-----|------|------------------------------|--------|
 | M1 | Oct 23, 2026 | Project skeleton that builds; UI for all main screens with navigation and mock data; M1 docs and icon done; dummy backend. Demo: show the UI and navigate the pages. | None implemented (UI only, for AC-01, AC-02, AC-04 to AC-09) | [x] |
-| M2 | Nov 6, 2026 | Firebase set up; accounts working; a functional, accurate markable shared calendar (F1); design.md complete. Demo: walk through the user stories end to end. | AC-01 to AC-04, AC-09, AC-10 | [ ] |
-| M3 | Nov 20, 2026 | All must-have features working end to end: sessions, invites, join, persistence, live sync (F2 to F4). Personal calendar integration if time allows (F5). First round of heavy testing. Checkpoint 2 – Orbit. | AC-05 to AC-08, AC-11, AC-12 (+ AC-17 if time) | [ ] |
+| M2 | Nov 6, 2026 | Firebase set up; accounts working; a functional, accurate markable shared calendar (F1); design.md complete. Demo: walk through the user stories end to end. | AC-01 to AC-04, AC-09, AC-10 | [x] |
+| M3 | Nov 20, 2026 | All must-have features working end to end: sessions, invites, join, persistence, live sync (F2 to F4). Personal calendar integration if time allows (F5). First round of heavy testing. CI pipeline. Checkpoint 2 – Orbit. | AC-05 to AC-08, AC-11, AC-12 (+ AC-17 if time) | [ ] |
 | M4 | Dec 4, 2026 | Should-have features: recommended times (F6), privacy, final-time alerts, accessibility pass, bug fixes and polish. | AC-13 to AC-16 | [ ] |
 | Final | Dec 4, 2026 | Polished, fully usable app and showcase demo (Checkpoint 3 – Landing). | All must-have and should-have | [ ] |
 
@@ -59,6 +73,10 @@ Move tasks here when they are merged. Record AI assistance for each task as requ
 
 | ID | Task | Completed | Merge Request | AI Assistance |
 |----|------|-----------|---------------|---------------|
+| T-14 | Create the Firebase project and integrate Firebase Authentication and account data | Nov 5, 2026 | `FirebaseAuth`, !25. Live AC-01 and AC-02 check carried into T-19. | Zachary Fitzpatrick: see [Firebase dependencies](./docs/ai-assistance/2026-11-01-zachary-fitzpatrick-firebase-dependencies.md). Kush Arora: see [merge resolution](./docs/ai-assistance/2026-11-05-kush-arora-firebase-merge-resolution.md) |
+| T-15 | Core calendar interface with correct years, months, and weekdays | Nov 5, 2026 | `feature/T-15-calendar-interface`, `feature/T-15-core` (with `feature/T-15-calendar-screen`, `feature/T-15-month-grid`, `feature/T-15-core-link`) | Claude Code (Claude Opus 5.5); see [design plan](./docs/ai-assistance/2026-11-01-vincent-zhou-t15-design-plan.md) and [implementation](./docs/ai-assistance/2026-11-04-vincent-zhou-t15-implementation.md) |
+| T-16 | Calendar day object and availability data structure, saved locally and rebuilt on reopen | Nov 6, 2026 | #10; !32, !33, then the stacked `feature/T-16-*` branches through `feature/T-16-calendar-backend-integration` | Kush Arora: one entry per checkbox in [docs/ai-assistance](./docs/ai-assistance/README.md), from [day model](./docs/ai-assistance/2026-11-06-kush-arora-t16-day-model.md) to [backend integration](./docs/ai-assistance/2026-11-06-kush-arora-t16-calendar-backend-integration.md) |
+| T-17 | Save availability to Firestore and compare several accounts | Nov 6, 2026 | `feature/T-17-firebase-availability` | Arsalan Ahmad: see [T-17 availability](./docs/ai-assistance/2026-11-05-arsalan-ahmad-t17-availability.md). Kush Arora: see [save order](./docs/ai-assistance/2026-11-06-kush-arora-t17-save-order.md) |
 | T-18 | Fix duplicate Xcode build outputs and save the Xcode project format changes | Oct 30, 2026 | !22; format follow-up on `fix/T-18-xcode-project-format` | Codex (GPT-6); see [build repair](./docs/ai-assistance/2026-10-30-kush-arora-xcode-build-fix.md) and [project synchronization](./docs/ai-assistance/2026-10-30-kush-arora-xcode-project-sync.md) |
 | T-01 | Create the initial Xcode project in `code/`, with `.gitignore` and the README's Setup and Checks sections | Oct 24, 2026 | Xcode project: `feature/T-08-scheduling-ui` (Kush Arora). `.gitignore` and README sections: `chore/code-scaffolding` and `docs/readme-design` (Vincent Zhou), Oct 23 | Xcode project: none recorded. `.gitignore` and README sections: Claude Code (Claude Opus 5.5), see [Vincent's log entry](./docs/ai-assistance/2026-10-23-vincent-zhou-design-and-scaffolding.md) |
 | T-02 | Write docs/ROLES.md | Oct 23, 2026 | `ksarora-main-patch-15d8` | None recorded |
