@@ -70,3 +70,64 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 ## Known Issues
 
 [Link to open GitLab issues labeled `bug`, or list them briefly with their AC IDs.]
+
+## Firebase integration review (2026-11-12)
+
+Reviewed the current `main` implementation with the local, ignored Firebase configuration for
+`overlap-b7f52`. The checks below were run by the assistant. Live checks used isolated temporary
+accounts, not a student's account. Both verification accounts and their `users` and `availability`
+documents were deleted after each run; all cleanup requests succeeded.
+
+| Area | Check | Result |
+|------|-------|--------|
+| Core calendar logic | `swift test --package-path code/OverlapCore` | Pass: 70 tests |
+| Calendar and Compare state | `swift test --package-path code` | Pass: 38 tests |
+| Repository Firestore rules | Existing Vitest suite against the local Firestore emulator | Pass: 12 tests; these test the checked-in rules, not the deployed rules |
+| iOS build | Debug simulator build using the local Firebase plist | Pass; existing Copy Bundle Resources warning for the source `Info.plist` remains |
+| Live Authentication | Create accounts, sign in again, restore the same UID, reject an incorrect password | Pass through the Firebase REST API |
+| Live account profiles | Create/read the owner's `users/{uid}` document; deny another account's read | Pass |
+| Live Calendar storage | Save multiple dates, read back exact minute values, merge one date without losing others, clear one date while retaining another | Pass |
+| Live Calendar isolation | Deny signed-out reads and another user's writes | Pass |
+| Live availability comparison | Read the verification account's availability from a second signed-in account; query availability filtered to a verification UID | Fail: HTTP 403; even the owner's query filtered by `userId` is denied |
+| Live session-code lookup | Read an unused verification code | HTTP 404, rather than the deny expected from the checked-in M2 rules; this does not verify creation or joining |
+| Sessions and Friends | Trace the existing screens through `SessionStore` | Local-only: sessions are saved in `UserDefaults`; Friends is derived from those local sessions, not Firestore |
+
+### Open integration work
+
+- **T-19 / T-21:** Inspect the deployed Firestore rules with project administrator access before
+  changing them. Their behavior differs from the checked-in M2 rules: the repository allows
+  signed-in availability reads/listing and denies session-code reads. The live project rejects
+  the tested availability queries and permits lookup of the unused session code. Do not deploy
+  the older rules over an unknown live ruleset: that could remove session functionality or
+  broaden access unintentionally.
+- **T-20 / T-22:** Start/Join, session availability, and Friends still use the phone's local
+  `PlanningSession` data. A session created on one device cannot currently be joined by another
+  device through this implementation. Friends derived from shared Firebase sessions requires
+  the M3 integration; design.md §4.9 currently leaves Friends as mock UI.
+- These REST checks do **not** verify Firebase SDK snapshot delivery, UI taps, offline queues,
+  force-quit/relaunch behavior, cross-device live updates, Apple Calendar import, or notifications.
+  Those need separate checks after the relevant implementation and deployed rules are aligned.
+- No Firebase administrator session was available locally. No rules, indexes, or existing user
+  data were changed in the live project.
+
+### Calendar recovery fixes (2026-11-12)
+
+After the review, Kush limited implementation to Calendar/Firebase and requested only a report
+of the session/Friends gaps. The fixes on `fix/T-21-calendar-firebase-recovery`:
+
+- Track failed writes per calendar day and ignore completions for older revisions. A success on
+  Tuesday can no longer hide a failed Monday save, or overwrite the status of a newer Monday edit.
+- Preserve unacknowledged edits when a matching snapshot is only from the local cache.
+- Offer **Try again** after a Calendar save/listener failure. Retry replaces the failed listener
+  and replays unacknowledged day patches, including clears, while preserving other remote dates.
+- Remove registrations supplied after cancellation, make cancellation idempotent, and invoke SDK
+  removal outside the lock. Compare installs its stream termination handler before registering.
+- Ignore queued callbacks from a listener replaced by a retry.
+
+Verification: **51 app-logic tests and 70 Core tests passed**, including 13 new recovery/lifecycle
+tests (7 sync-state, 5 listener cleanup, 1 view-model retry). The final simulator build passed.
+Changed Swift files pass strict formatting; the recursive format check still reports existing
+warnings in unrelated files. SDK-independent tests exercise the production state used by the
+Firestore store; they do not simulate a deployed rules change or prove live SDK/offline behavior.
+The live comparison permission failure remains open; client retries do not grant access that the
+deployed rules deny. Session and Friends implementations were not changed.

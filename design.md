@@ -707,6 +707,22 @@ A document exists only after the user's first mark. A missing document and an em
 - `AvailabilityDraft` (OverlapCore) tracks each locally edited day, including cleared days. Incoming snapshots update untouched days but preserve local edits until a snapshot without pending writes contains the same marks for that day. This applies to the initial snapshot too, so loading and queued snapshots cannot undo newer taps. Unacknowledged edits keep the status at **saved on this phone** after loading finishes.
 - Status: **saved on this phone** while writes are pending, **saved** once they're acknowledged, **couldn't save** after a listener error or a rejected write (until the next write succeeds).
 
+**Calendar recovery (T-21 verification follow-up, 2026-11-12):** The Calendar tab offers **Try again**
+after a listener or write failure. Retrying replaces the failed listener and replays only the
+unacknowledged day edits, including explicit clears. It never uploads a whole unloaded calendar
+or replaces other dates. `CalendarSyncState` keeps this behavior independent of the Firebase SDK
+so the existing app-logic test package can exercise it. Each write has a per-day revision: a late
+completion from an older edit cannot change the newer edit's status, and a successful write on
+one date cannot hide a rejection on another. Cached snapshots update untouched dates but cannot
+acknowledge local edits; acknowledgment requires a matching snapshot from the server with no
+pending writes. Replacing a listener invalidates callbacks queued by the previous listener.
+
+`ListenerBox` owns a thread-safe removal closure. Cancellation is terminal for that box: a
+registration supplied after cancellation is removed immediately. Removal callbacks run outside
+the lock, so SDK callbacks cannot deadlock the owner through reentrant cancellation. A retry
+creates a new box. Compare installs its termination handler before attaching the listener.
+No client retry bypasses Firestore permissions; deployed rules must still allow the operation.
+
 **Reading everyone (Compare):** `FirestoreAvailabilityDirectory` listens to the whole `availability` collection and turns each document into a `UserAvailability` with `UserAvailability(documentID:fields:)`, which skips malformed dates and minutes instead of failing the record. This is fine for a demo with a handful of accounts; M3 scopes reads to a session's participants.
 
 **Comparing:** `AvailabilityComparison.compare(day:minutes:userIDs:records:)` in `OverlapCore` ([§5.2](#52-overlapcore-api)) matches records on the same civil date and minute.

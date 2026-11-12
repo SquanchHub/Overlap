@@ -200,6 +200,17 @@
         }
       }
     },
+    "calendar.sync.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
     "calendar.sync.pending": {
       "extractionState": "manual",
       "localizations": {
