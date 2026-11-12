@@ -35,7 +35,7 @@ code/                 App source code
   firebase/           Firestore rules, rules tests, Cloud Functions
 ```
 
-The `code/` layout is planned and will be filled in as the project is built. See [design.md](./design.md#5-tech-stack) for why the code is split this way.
+The app and shared calendar/session models are in `code/`. Some M3 service and test-target work remains active in plan.md. See [design.md](./design.md#5-tech-stack) for why the code is split this way.
 
 ## Setup
 
@@ -66,7 +66,9 @@ The iOS app can't be built or run on Windows. You can build and test `OverlapCor
 
 ## Checks
 
-Run these commands from the `code/` folder. *These are planned and will be confirmed once the Xcode project (T-01) is merged.*
+Run these commands from the `code/` folder. The simulator build and Swift package tests are available.
+Native app unit/UI test targets are still T-24 work, so `xcodebuild test` is not yet a working check;
+use the portable calendar-state test command below until those targets are added.
 
 | Check | Command | Runs On |
 |-------|---------|---------|
