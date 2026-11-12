@@ -38,4 +38,33 @@ import Testing
     #expect(store.marks(on: model.selectedDay).isEmpty)
     #expect(store.marks(on: monday) == [540])
   }
+
+  @Test func retryIsOfferedOnlyForAFailedRetryableStore() {
+    let store = RetryableMarksStore()
+    let model = CalendarViewModel(store: store, now: now, timeZone: zone)
+    model.retrySync()
+    #expect(store.retryCount == 0)
+    store.syncStatus = .failed
+    #expect(model.canRetrySync)
+    model.retrySync()
+    #expect(store.retryCount == 1)
+    #expect(model.syncStatus == .loading)
+    #expect(!model.canRetrySync)
+    let memoryModel = CalendarViewModel(
+      store: InMemoryDayMarksStore(), now: now, timeZone: zone)
+    #expect(!memoryModel.canRetrySync)
+  }
+}
+
+@MainActor
+private final class RetryableMarksStore: DayMarksStore, MarksSyncRetrying {
+  var syncStatus: MarksSyncStatus = .saved
+  private(set) var retryCount = 0
+  func marks(on day: CalendarDate) -> Set<Int> { [] }
+  func setMarks(_ minutes: Set<Int>, on day: CalendarDate) {}
+  func markedDays(in month: CalendarMonth) -> [CalendarDate: Int] { [:] }
+  func retrySync() {
+    retryCount += 1
+    syncStatus = .loading
+  }
 }

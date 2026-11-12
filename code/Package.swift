@@ -28,7 +28,7 @@ let package = Package(
         "Services/Firebase/FirebaseAuthService.swift",
         "Services/Firebase/FirestoreAvailabilityDirectory.swift",
         "Services/Firebase/FirestoreDayMarksStore.swift",
-        "Services/Firebase/ListenerBox.swift",
+        "Services/Firebase/FirestoreListenerToken.swift",
         "Services/Protocols/.gitkeep",
         "Services/Protocols/AuthError.swift",
         "Services/Protocols/AuthService.swift",
@@ -62,6 +62,8 @@ let package = Package(
         "Views/StartSession/StartSessionView.swift",
       ],
       sources: [
+        "Services/Firebase/CalendarSyncState.swift",
+        "Services/Firebase/ListenerBox.swift",
         "Services/Device/LocalDayMarksStore.swift",
         "Services/Device/LocalAvailabilityDirectory.swift",
         "ViewModels/CalendarViewModel.swift",

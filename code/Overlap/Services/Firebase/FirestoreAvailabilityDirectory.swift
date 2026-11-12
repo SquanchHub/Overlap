@@ -7,6 +7,7 @@ final class FirestoreAvailabilityDirectory: AvailabilityDirectory, @unchecked Se
   func allAvailability() -> AsyncThrowingStream<[UserAvailability], Error> {
     AsyncThrowingStream { continuation in
       let box = ListenerBox()
+      continuation.onTermination = { _ in box.remove() }
       let registration = Firestore.firestore().collection("availability")
         .addSnapshotListener { snapshot, error in
           if let error {
@@ -19,8 +20,8 @@ final class FirestoreAvailabilityDirectory: AvailabilityDirectory, @unchecked Se
           }
           continuation.yield(records)
         }
-      box.set(registration)
-      continuation.onTermination = { _ in box.remove() }
+      let token = FirestoreListenerToken(registration)
+      box.set { token.remove() }
     }
   }
 }

@@ -20,3 +20,10 @@ enum MarksSyncStatus: Equatable {
 protocol MarksSyncReporting: AnyObject {
   var syncStatus: MarksSyncStatus { get }
 }
+
+/// A failed cloud save can be retried without rebuilding the calendar or losing local edits.
+/// AI assistance: see docs/ai-assistance/2026-11-12-kush-arora-firebase-integration-review.md.
+@MainActor
+protocol MarksSyncRetrying: MarksSyncReporting {
+  func retrySync()
+}

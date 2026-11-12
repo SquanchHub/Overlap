@@ -8,6 +8,10 @@ public struct AvailabilityDraft: Sendable {
 
   public var hasUnacknowledgedEdits: Bool { !edits.isEmpty }
 
+  /// Day patches to replay after a failed save, including an empty set for a cleared day.
+  /// AI assistance: see docs/ai-assistance/2026-11-12-kush-arora-firebase-integration-review.md.
+  public var pendingEdits: [CalendarDate: Set<Int>] { edits }
+
   public mutating func setMarks(_ minutes: Set<Int>, on day: CalendarDate) {
     edits[day] = minutes
     days[day] = minutes.isEmpty ? nil : minutes

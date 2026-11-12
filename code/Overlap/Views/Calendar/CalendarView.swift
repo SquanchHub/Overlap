@@ -150,11 +150,18 @@ struct CalendarView: View {
       case .savedOnDevice:
         Label("calendar.sync.pending", systemImage: "icloud.slash")
       case .failed:
-        Label("calendar.sync.failed", systemImage: "exclamationmark.circle")
+        VStack(alignment: .leading, spacing: 12) {
+          Label("calendar.sync.failed", systemImage: "exclamationmark.circle")
+          if viewModel.canRetrySync {
+            Button("calendar.sync.retry", action: viewModel.retrySync)
+              .buttonStyle(ActionStyle(primary: false))
+              .accessibilityIdentifier("calendar.sync.retry")
+          }
+        }
       }
     }
     .font(.subheadline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("calendar.sync")
   }
 

@@ -34,6 +34,12 @@ Keep this list short. Each team member should have no more than two active tasks
 | T-23 | CI/CD pipeline. Add `.gitlab-ci.yml` with the jobs in design.md §5.6: `OverlapCore` tests and `swift format lint` on Linux, and the Firestore rules tests on the emulator (Node 24, committed `package-lock.json`). Add an iOS simulator build job if a macOS runner is available. Add a manual job on `main` that deploys the Firestore rules to `overlap-b7f52` from a masked CI/CD variable. Point `.firebaserc` at the real project for deploys; tests keep `demo-overlap`. Update the README Checks and the Definition of Done. | All user stories (checks on every merge request) | Zachary Fitzpatrick | Issue: to be created; `chore/T-23-ci-pipeline` |
 | T-24 | Make the app tests runnable. Add `OverlapTests` (unit) and `OverlapUITests` (UI) targets to the Xcode project and the Overlap scheme's Test action, so `xcodebuild test` runs. Today the folders exist but the project has no test targets. Get the existing tests passing, then add the UI flows in design.md §5.3 as the M3 screens land. | Supports testing of US-01, US-02, US-05, US-07 (AC-05 to AC-12) | Kush Arora | Issue: to be created; `fix/T-24-test-targets` |
 
+Calendar/Firebase verification follow-up (Nov 12, under T-21): repair Calendar listener cleanup,
+failed-write status, and retry behavior on `fix/T-21-calendar-firebase-recovery`. Keep the current
+session and Friends screens unchanged as requested by Kush. The live availability query failure
+needs inspection of the deployed rules with Firebase administrator access; see
+[the integration review](./docs/TESTING.md#firebase-integration-review-2026-11-12).
+
 ## Next
 
 Not active yet. Move a task to Active Tasks only when its owner starts it.
