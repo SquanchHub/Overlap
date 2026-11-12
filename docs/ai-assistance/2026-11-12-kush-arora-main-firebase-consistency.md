@@ -6,7 +6,7 @@
 | Student | Kush Arora |
 | Assistant | OpenAI Codex (GPT-6) |
 | Tasks | T-19 model/rules review; T-21 Calendar integration verification |
-| Branches and MRs | `fix/T-19-firebase-consistency`, based on `8ebb5e5`; new draft MR planned. Prior MR !44 merged during this review. |
+| Branches and MRs | `fix/T-19-firebase-consistency`, based on `8ebb5e5`; [draft MR !45](https://git.doit.wisc.edu/cdis/cs/courses/cs407/fa2026/teams/T_10/T_10-project/-/merge_requests/45), pushed and open for review, not approved or merged. Prior MR !44 merged during this review. |
 
 ## What the Assistant Did
 

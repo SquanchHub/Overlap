@@ -36,7 +36,8 @@ Keep this list short. Each team member should have no more than two active tasks
 
 Calendar/Firebase verification follow-up (Nov 12, under T-21): repair Calendar listener cleanup,
 failed-write status, and retry behavior, merged through MR !44 in `8ebb5e5`.
-Review the T-19 follow-up on `fix/T-19-firebase-consistency`. Keep the current
+Review the T-19 follow-up on `fix/T-19-firebase-consistency`
+([draft MR !45](https://git.doit.wisc.edu/cdis/cs/courses/cs407/fa2026/teams/T_10/T_10-project/-/merge_requests/45)). Keep the current
 session and Friends screens unchanged as requested by Kush. The merged T-19 rules explain the live
 availability query failure: root calendars are owner-only while Compare queries the collection.
 Preserve this privacy restriction. Under the active T-19 review, restore Calendar document validation,
