@@ -20,10 +20,10 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 | None (T-15 calendar, "UI for calendar") | Unit (Swift Testing) | `CalendarDateTests`, `CalendarMonthTests`, `MonthGridTests`, `CalendarSlotsTests` in `OverlapCore`: month lengths, weekdays, grids 2020 to 2030, DST days, slot rules | Pass (36 tests, macOS) | 2026-11-04 |
 | None (T-14/T-15 merge integration) | Unit (Swift Testing) | Re-run the four existing `OverlapCore` suites after combining Firebase and local package references | Pass (36 tests, macOS) | 2026-11-05 |
 | AC-01, AC-02 (service integration only) | Unit (temporary Swift 6 harness with injected authentication) | Sign-up/sign-in, bad email/password, duplicate account, stable UID after sign-out/sign-in, auth listener cleanup, account isolation, and existing email-based session ID migration without losing availability | Pass with fake service; not a live Firebase acceptance test | 2026-11-05 |
-| AC-05 (T-19 session models & GridSpec) | Unit (Swift Testing) | `SessionTests`, `GridSpecTests`, `SessionCodeTests` in `OverlapCore`: session initialization, `Codable` round-trip, grid geometry, index/position mapping, DST wall-clock preservation, overlap semantics, invalid grid validation, code generation and normalization | Pass (23 tests) | 2026-11-05 |
-| AC-06 (T-19 invite links) | Unit (Swift Testing) | `InviteLinkTests` in `OverlapCore`: `overlap://join?code=CODE` URL generation, query parsing, normalization, invalid URL rejection, and invite message formatting | Pass (4 tests) | 2026-11-05 |
-| AC-07, AC-08 (T-19 session join & code rules) | Unit / Rules (Vitest + Emulator) | `SessionCodeTests` in `OverlapCore` and `rules.test.ts` in `code/firebase/tests/`: code normalization, join authorization, duplicate participant rejection, atomic transaction validation | Pass (Emulator) | 2026-11-05 |
-| AC-12 (T-19 session list) | Unit (Swift Testing) | `SessionListTests` in `OverlapCore`: upcoming session filtering by last day interval, exact boundary removal, sorting by start date and creation timestamp | Pass (2 tests) | 2026-11-05 |
+| AC-05 (T-19 session models & GridSpec) | Unit (Swift Testing) | `SessionTests`, `GridSpecTests`, `SessionCodeTests` in `OverlapCore`: session initialization, `Codable` round-trip, grid geometry, index/position mapping, DST wall-clock preservation, overlap semantics, invalid grid validation, code generation and normalization | Pass (16 tests; rechecked after main merge) | 2026-11-12 |
+| AC-06 (T-19 invite links) | Unit (Swift Testing) | `InviteLinkTests` in `OverlapCore`: `overlap://join?code=CODE` URL generation, query parsing, normalization, invalid URL rejection, and invite message formatting | Pass (4 tests; rechecked after main merge) | 2026-11-12 |
+| AC-07, AC-08 (T-19 session join & code rules) | Unit / Rules (Vitest + Emulator) | `SessionCodeTests` in `OverlapCore` and `rules.test.ts` in `code/firebase/tests/`: code normalization, join authorization, duplicate participant rejection, atomic transaction validation | Merged suite failed; repaired suite passed 2026-11-12 (see post-main review) | 2026-11-12 |
+| AC-12 (T-19 session list) | Unit (Swift Testing) | `SessionListTests` in `OverlapCore`: upcoming session filtering by last day interval, exact boundary removal, sorting by start date and creation timestamp | Pass (2 original tests; malformed-grid regression added below) | 2026-11-12 |
 | None (T-14 startup) | Manual (simulator smoke test) | iPhone 17 Pro: launch without `GoogleService-Info.plist`; login screen renders and process remains running | Pass | 2026-11-05 |
 | AC-01, AC-02, AC-03 (live Firebase) | Manual | With the team's private configuration, create/sign-in to an account and inspect the corresponding `users/{uid}` profile; repeat across devices | Not run: private Firebase configuration absent | 2026-11-05 |
 | None (T-15 calendar) | Manual | iPhone 18 Pro simulator, Calendar tab: November 2026 title, today selected with underline and dot, past hours read "Past" with a clock and are disabled, notice shows | Pass | 2026-11-04 |
@@ -52,7 +52,7 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 
 | QR | How It Was Checked | Last Result | Date |
 |----|--------------------|-------------|------|
-| Security (T-19 rules) | Rules (Vitest + Emulator) | `rules.test.ts` in `code/firebase/tests/`: atomic session/code creation, non-participant read denial, self-only joining, finalSlot authorization, code listing denial, and deletion denial | Pass (Emulator) | 2026-11-05 |
+| Security (T-19 rules) | Rules (Vitest + Emulator) | `rules.test.ts` in `code/firebase/tests/`: atomic session/code creation, non-participant read denial, self-only joining, finalSlot authorization, code listing denial, and deletion denial | Merged suite failed; repaired suite passed 2026-11-12 (see post-main review) | 2026-11-12 |
 | None (T-15 calendar) | Manual | iPhone 18 Pro simulator, month grid by region: United States starts on Sunday (Nov 1 in the first column, 5 rows); United Kingdom on Monday (6 blanks, 6 rows); Egypt on Saturday (1 blank, 5 rows) | Pass | 2026-11-04 |
 | None (T-15 calendar) | Manual | 375 pt width or Display Zoom shows the strip instead of the grid | Not run: no 375 pt simulator installed | — |
 | AC-16 (T-15 calendar) | Simulator at the largest accessibility text size, dark mode: title, buttons, chips, legend, and notice wrap without truncating | Pass | 2026-11-04 |
@@ -69,9 +69,15 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 
 ## Known Issues
 
-[Link to open GitLab issues labeled `bug`, or list them briefly with their AC IDs.]
+- Root Calendar Compare queries are denied by T-19's owner-only read policy. Shared access needs
+  an explicit policy and a matching query/service implementation.
+- Session/Friends screens still use local session data; the active M3 service/UI tasks remain open.
+- The reviewed calendar/session rule corrections below have not been deployed to live Firebase.
 
 ## Firebase integration review (2026-11-12)
+
+Historical review against `716e1fb`, before the T-19 merge. The current policy diagnosis and test
+results are in [the post-main review](#post-main-consistency-review-2026-11-12) below.
 
 Reviewed the current `main` implementation with the local, ignored Firebase configuration for
 `overlap-b7f52`. The checks below were run by the assistant. Live checks used isolated temporary
@@ -131,3 +137,53 @@ warnings in unrelated files. SDK-independent tests exercise the production state
 Firestore store; they do not simulate a deployed rules change or prove live SDK/offline behavior.
 The live comparison permission failure remains open; client retries do not grant access that the
 deployed rules deny. Session and Friends implementations were not changed.
+
+## Post-main consistency review (2026-11-12)
+
+The initial fetch found `ba9c9aa`, merging T-19's Core session/grid/code/invite/list models and
+session/code rules. During the review, main advanced to `8ebb5e5`, which also merged Calendar
+recovery MR !44. The follow-up fixes are now on `fix/T-19-firebase-consistency` based on `8ebb5e5`.
+Its base has the same source tree as the combined version tested during this review. Existing
+uncommitted Xcode project and string-catalog edits were retained.
+
+### Reproduced and corrected
+
+- The merged rule suite had **8 failed and 11 passed tests**. `assertSucceeded` is not an exported
+  helper; it must be `assertSucceeds`. Two account/calendar cases also updated nonexistent documents.
+  They now create records first and use the Calendar fields actually written by the app.
+- T-19 removed Calendar write validation. New regression tests showed malformed shape, spoofed
+  metadata, invalid timestamps, and extra fields being accepted. Restored the existing five-field
+  Calendar contract while retaining T-19's owner-only read policy.
+- Session creation did not require its reverse code mapping. Added `getAfter` validation of the
+  matching code document, alignment with the Core code alphabet, and date/zone string checks.
+- `SessionList.upcoming` could call a preconditioned geometry method on malformed decoded grids.
+  It now skips invalid grids before evaluating intervals; regression cases cover bad zones/dates,
+  zero slot length, and zero day count.
+- Updated design.md, plan.md dependency status, and README check availability to match the merged
+  implementation. Session availability subcollection rules and native Xcode test targets remain
+  planned work; the root-calendar sharing policy is not silently broadened.
+
+| Check | Result |
+|-------|--------|
+| Repaired helper/fixtures plus new regressions, against original merged rules | 14 failed / 26 passed, confirming missing validation and atomicity |
+| Corrected rules in demo Firestore emulator | **40 passed** |
+| Core including T-19 and malformed-grid regression | **93 passed** (the new parameterized test exercises four malformed grids) |
+| Calendar/app logic including recovery | **51 passed** |
+| Debug iOS simulator build, local ignored Firebase configuration | **Pass** |
+| Strict format lint for changed Swift files; diff whitespace checks | **Pass** |
+
+### Live Firebase result and remaining gaps
+
+Fresh disposable-account REST checks confirmed working sign-up/sign-in, profile ownership,
+Calendar save/read/partial merge/clear, and write isolation. Root-calendar reads from another
+account and collection queries remain denied, consistent with the newly merged private-read policy.
+An unused session-code lookup returns 404, consistent with the new lookup rule. A malformed
+verification calendar document was accepted with HTTP 200: **the deployed write-validation bug
+remains until the reviewed rules are deployed**. The test record was restored and every temporary
+profile/calendar document and authentication account was deleted successfully.
+
+No rules were deployed and no existing user records were changed. A Firebase project administrator
+must review and deploy the corrected rules after approval. The current Compare query still needs
+an agreed sharing/access model. Sessions and Friends remain local-only because adding Core models
+and backend rules does not implement their service/UI wiring. Live SDK listeners, offline queues,
+manual UI interaction, physical devices, and real cross-device sessions were not verified here.

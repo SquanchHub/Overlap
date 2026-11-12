@@ -35,10 +35,16 @@ Keep this list short. Each team member should have no more than two active tasks
 | T-24 | Make the app tests runnable. Add `OverlapTests` (unit) and `OverlapUITests` (UI) targets to the Xcode project and the Overlap scheme's Test action, so `xcodebuild test` runs. Today the folders exist but the project has no test targets. Get the existing tests passing, then add the UI flows in design.md §5.3 as the M3 screens land. | Supports testing of US-01, US-02, US-05, US-07 (AC-05 to AC-12) | Kush Arora | Issue: to be created; `fix/T-24-test-targets` |
 
 Calendar/Firebase verification follow-up (Nov 12, under T-21): repair Calendar listener cleanup,
-failed-write status, and retry behavior on `fix/T-21-calendar-firebase-recovery`. Keep the current
-session and Friends screens unchanged as requested by Kush. The live availability query failure
-needs inspection of the deployed rules with Firebase administrator access; see
+failed-write status, and retry behavior, merged through MR !44 in `8ebb5e5`.
+Review the T-19 follow-up on `fix/T-19-firebase-consistency`. Keep the current
+session and Friends screens unchanged as requested by Kush. The merged T-19 rules explain the live
+availability query failure: root calendars are owner-only while Compare queries the collection.
+Preserve this privacy restriction. Under the active T-19 review, restore Calendar document validation,
+repair the merged rule tests, and validate the new models against the existing Calendar fixes. See
 [the integration review](./docs/TESTING.md#firebase-integration-review-2026-11-12).
+
+T-19 model dependency is resolved by `ba9c9aa` (Nov 12): T-20, T-21, and T-22 can use the merged
+Core session models. Rule validation and deployment review do not mark the remaining M3 services complete.
 
 ## Next
 
@@ -53,15 +59,16 @@ Not active yet. Move a task to Active Tasks only when its owner starts it.
 
 ## Blocked
 
-Nothing is fully blocked; each dependency below can be worked around with the fake services.
+M3 service dependencies can be worked around with fake services. Calendar Compare remains
+blocked by the root-calendar access policy, separately from those implementation dependencies.
 
 | ID | Blocked By | What Is Needed, From Whom |
 |----|------------|---------------------------|
-| T-20, T-21, T-22 | T-19 checkbox 1 | Session models in `OverlapCore` merged by Nov 10, from Zachary Fitzpatrick. |
 | T-21, T-22 | T-20 checkbox 1 | Service protocols, `AppServices`, and fakes merged by Nov 10, from Kush Arora. Until then, code against the protocol shapes in design.md §5.4. |
 | T-22 (screen) | T-21 `SessionViewModel` | Build the Session screen against the ViewModel's state list in design.md §3 with a fake, then switch when T-21 merges. |
 | T-23 (deploy job) | Firebase access | A Firebase service account key for project `overlap-b7f52`, stored as a masked, protected GitLab CI/CD variable, from whoever owns the Firebase project (Zachary Fitzpatrick). |
 | T-23 (iOS build job) | Course runners | Whether the course GitLab offers a macOS runner. Ask course staff; if not, the iOS build stays a manual check in the README. |
+| Calendar Compare (T-21 review) | Root calendars are owner-only | Agree on sharing/access and implement permitted queries. Do not broaden all account reads to bypass this restriction. |
 
 ## Milestones
 

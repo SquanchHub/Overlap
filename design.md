@@ -440,7 +440,7 @@ public struct Availability: Codable, Equatable, Sendable {
 
 ### 4.2 Security rules (`code/firebase/firestore.rules`)
 
-> **What's in the rules file now (M2):** only `users/{uid}` (below) and `availability/{uid}` ([§4.8](#48-calendar-availability-t-17-m2)); everything else is denied. The session rules below are added in M3: `sessions` and `sessionCodes` in T-19, and the `availability` subcollection in T-21. The M2 rules were never confirmed as deployed to the real project, `overlap-b7f52`, because `.firebaserc` names only `demo-overlap`. T-19 deploys them by hand, and from then on T-23's manual pipeline job deploys them ([§5.6](#56-continuous-integration-and-deployment-t-23-m3)).
+> **Current implementation (T-19, merged Nov 12):** `users`, private root `availability`, `sessions`, and `sessionCodes` have rules. Session availability subcollection rules remain T-21 work. The block below describes the full M3 contract, including that remaining subcollection. The T-19 commit reports deployment to `overlap-b7f52`; client probes do not inspect the deployed rules source. T-23 still owns the reviewed manual deployment job ([§5.6](#56-continuous-integration-and-deployment-t-23-m3)).
 >
 > **The `availability/{uid}` block in [§4.8](#48-calendar-availability-t-17-m2) stays in M3**, next to the session rules. It isn't repeated in the block below.
 
@@ -471,11 +471,13 @@ service cloud.firestore {
 
       function validGrid(g) {
         return g.keys().hasOnly(['timeZoneID', 'startDate', 'dayCount', 'dayStartMinute', 'dayEndMinute', 'slotMinutes'])
-          && g.timeZoneID is string && g.startDate is string
+          && g.timeZoneID is string && g.timeZoneID.size() > 0 && g.timeZoneID.size() <= 64
+          && g.startDate is string && g.startDate.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
           && g.dayCount is int && g.dayCount >= 1 && g.dayCount <= 14
           && g.slotMinutes in [15, 30, 60]
           && g.dayStartMinute is int && g.dayEndMinute is int
-          && g.dayStartMinute >= 240 && g.dayStartMinute < g.dayEndMinute && g.dayEndMinute <= 1440;
+          && g.dayStartMinute >= 240 && g.dayStartMinute < g.dayEndMinute && g.dayEndMinute <= 1440
+          && (g.dayEndMinute - g.dayStartMinute) % g.slotMinutes == 0;
       }
 
       allow create: if signedIn()
@@ -487,7 +489,8 @@ service cloud.firestore {
         && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 60
         && request.resource.data.code is string
-        && request.resource.data.code.size() == 6
+        && request.resource.data.code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$')
+        && getAfter(/databases/$(db)/documents/sessionCodes/$(request.resource.data.code)).data.sessionId == sessionId
         && request.resource.data.createdAt is timestamp
         && validGrid(request.resource.data.grid);
 
@@ -537,6 +540,13 @@ service cloud.firestore {
 - **What the rules don't check.** Rules can't loop over a list, so the type and range of each entry in `slots` aren't checked. `GroupAvailability.combine` ignores bad entries instead.
 - **Nil optionals.** The synthesized `Codable` encoder leaves out `nil` optionals, so a new session has no `finalSlot` or `finalizedAt` key, which matches the create rule's `hasOnly` list.
 - The Home list query is `sessions.whereField("participantIds", arrayContains: uid)`. The read rule allows it because every result contains the user. Sort on the client, so no composite index is needed.
+
+**T-19 consistency review (Nov 12):** Session creation must verify the reverse code mapping with
+`getAfter(sessionCodes/{code}).data.sessionId == sessionId`, so a session cannot be created without
+its matching code. Codes follow `SessionCode.alphabet`. Grid rules check date shape and bounded
+zone strings; `GridSpec.isValid` checks actual dates and time zones on the client. `SessionList`
+skips invalid grids before calling geometry methods that require a valid grid, preventing malformed
+or legacy records from crashing the Home list.
 
 ### 4.3 Grid geometry
 
@@ -684,7 +694,7 @@ The app uses a `NotificationService` protocol, so either option below can be swa
 
 ### 4.8 Calendar availability (T-17, M2)
 
-M2 shows the core idea without sessions: each account saves the free times it marks on the Calendar tab, and the Compare screen ([§2.6](#26-compare-t-17-m2-demo)) combines several accounts by date and hour. In M3, session availability ([§4.1](#41-firestore-schema)) replaces this for scheduling. **(proposed)** The Calendar tab, the Compare screen, and `availability/{uid}` stay unchanged through M3, separate from session availability; nothing copies marks between them. Narrowing who can read `availability/{uid}` moves to the M4 privacy task (plan.md T-28).
+Each account saves free times on the Calendar tab. The M2 Compare implementation was designed to list several accounts by date and hour. The merged T-19 rules restrict root `availability/{uid}` reads to the owner, so that Compare query is blocked. This review preserves the privacy restriction. Shared comparison requires an agreed sharing policy and matching service queries. Session availability remains T-21 work. Root calendars stay separate from session availability; nothing copies marks between them.
 
 **Document** `availability/{uid}`, one per account:
 
@@ -723,7 +733,7 @@ the lock, so SDK callbacks cannot deadlock the owner through reentrant cancellat
 creates a new box. Compare installs its termination handler before attaching the listener.
 No client retry bypasses Firestore permissions; deployed rules must still allow the operation.
 
-**Reading everyone (Compare):** `FirestoreAvailabilityDirectory` listens to the whole `availability` collection and turns each document into a `UserAvailability` with `UserAvailability(documentID:fields:)`, which skips malformed dates and minutes instead of failing the record. This is fine for a demo with a handful of accounts; M3 scopes reads to a session's participants.
+**Compare (currently blocked):** `FirestoreAvailabilityDirectory` still queries the whole `availability` collection and parses records with `UserAvailability(documentID:fields:)`. The T-19 owner-only rule rejects this query, so the UI shows its load error and retry action. It must not fall back to fabricated shared records or silently relax permissions. Session-scoped comparison and a root-calendar sharing policy are separate follow-ups.
 
 **Comparing:** `AvailabilityComparison.compare(day:minutes:userIDs:records:)` in `OverlapCore` ([§5.2](#52-overlapcore-api)) matches records on the same civil date and minute.
 - Everyone selected counts toward the total, including people with no document or no marks; they count as not free.
@@ -739,7 +749,7 @@ match /users/{userId} {
 }
 
 match /availability/{userId} {
-  allow read: if signedIn();                       // get and list, for the M2 Compare screen
+  allow read: if signedIn() && me() == userId;      // current T-19 owner-only policy
   allow create, update: if signedIn()
     && me() == userId
     && request.resource.data.keys().hasOnly(['userId', 'email', 'timeZoneID', 'days', 'updatedAt'])
@@ -755,7 +765,7 @@ match /availability/{userId} {
 }
 ```
 
-- **What other users can see.** Any signed-in user can read every availability document: an email and free times, nothing from `users/{uid}`. That's what the M2 demo needs without sessions. M3 should limit reads to people who share a session.
+- **What other users can see.** The current T-19 policy denies another account's root-calendar read and unscoped collection listing. Root-calendar sharing is not implemented.
 - **What the rules don't check.** Rules can't loop over a map, so each day's key format and minutes aren't validated. `UserAvailability(documentID:fields:)` ignores bad entries instead.
 
 **Wiring until `AppServices` exists:** `AvailabilityServices` (app target) picks the implementations. When Firebase is configured (`FirebaseApp.app() != nil`, which needs the private `GoogleService-Info.plist`; see the T-14 startup note) and the app isn't launched with `-useFakeServices`, it returns `FirestoreDayMarksStore` and `FirestoreAvailabilityDirectory`. Otherwise a nonempty account ID uses `LocalDayMarksStore` (T-16); the directory is `LocalAvailabilityDirectory` (the current account plus the existing sample accounts), so the Compare screen still works in UI tests and without the private configuration.
@@ -1214,7 +1224,7 @@ GitLab CI runs the checks from the [README](./README.md#checks) on every merge r
 | Day-list layout at accessibility text sizes | Shrink the grid | Keeps 48 pt targets and unclipped text (AC-16, QR-03). |
 | Custom URL scheme for invite links | Universal links (`https://…`) | Universal links need a paid developer account and a hosted website. The invite always includes the code as plain text. **(proposed)** |
 | M2 availability as one `availability/{uid}` document per account, keyed by date (T-17) | Session subcollections now; one document per day | Sessions are out of scope for M2. One document per account means one listener for your own marks and one list query for Compare. |
-| Any signed-in user can read availability in M2 (T-17) | Friends lists; reading by email lookup | Lets the demo compare existing accounts with no invitation system. Documents hold only an email and free times. M3 narrows reads to session participants. |
+| Root availability is private after T-19 | Original M2 collection-wide reads | Preserves the merged privacy policy. The older Compare query is blocked until sharing and its queries are implemented consistently. |
 | Fall back to fake availability when Firebase isn't configured (T-17) | Crash or show an error | Matches T-14's startup rule (no `GoogleService-Info.plist` means no Firebase), and keeps the Compare screen usable in UI tests with `-useFakeServices`. |
 | Don't migrate M1 mock sessions to Firestore (M3) **(proposed)** | Upload each phone's saved `PlanningSession`s on first launch | They're demo data on one phone, with mock participants who have no accounts. Migrating would need a second data model for one release. |
 | Keep the Calendar tab and `availability/{uid}` separate from session availability through M3 **(proposed)** | Copy Calendar marks into each session; drop the Calendar tab | Sessions are the M3 priority. Pre-filling a session from the Calendar tab can be added later, the way calendar import (AC-17) is. |
