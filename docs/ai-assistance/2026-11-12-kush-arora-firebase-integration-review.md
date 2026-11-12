@@ -6,7 +6,7 @@
 | Student | Kush Arora |
 | Assistant | OpenAI Codex (GPT-6) |
 | Tasks | T-19 live verification; T-21 Calendar recovery; T-20/T-22 session/Friends gap review only |
-| Branches and MRs | `fix/T-21-calendar-firebase-recovery`; verified locally, draft MR planned for teammate review |
+| Branches and MRs | `fix/T-21-calendar-firebase-recovery`; pushed; [draft MR !44](https://git.doit.wisc.edu/cdis/cs/courses/cs407/fa2026/teams/T_10/T_10-project/-/merge_requests/44), open for teammate review; not approved or merged |
 
 ## What the Assistant Did
 
