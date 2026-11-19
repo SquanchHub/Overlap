@@ -1098,6 +1098,17 @@ The fake session database is shared by injected fake services and supports live 
 code collisions, host-only finalization, and cancellation. Fake mode is selected explicitly by
 `-useFakeServices`; production without Firebase returns an unavailable error.
 
+**Firestore adapter (T-20 checklist 2):** Creation retries at most five code collisions and writes the
+session and code atomically. The service returns only after the transaction is acknowledged; it never
+reports a locally queued create as successful. Joining reads the code from the server, adds only the
+signed-in UID with `arrayUnion`, then reads the session. With the reviewed rules, a denied join update
+after a valid code lookup indicates the 200-member capacity limit; deployment/rule errors require
+checking the deployed release. Create/join require an online path. Streams permit cached data but
+validate records and terminate on sign-out/account changes. `NWConnectivityMonitor` supplies path
+status; its initial state is offline until the first path update. App startup injects this live
+container, or the shared fake container only with `-useFakeServices`. Existing local session screens
+are replaced in the subsequent Start/Join increments; wiring services alone does not migrate them.
+
 T-20's route delivers a real session to a focused session entry screen. T-21/T-22 supply the full
 availability grid and Home/list replacement; until those land, the entry screen must state that
 availability entry is unavailable rather than save into the old phone-only PlanningSession store.
