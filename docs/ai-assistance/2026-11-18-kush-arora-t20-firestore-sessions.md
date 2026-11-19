@@ -6,7 +6,7 @@
 | Student | Kush Siddarth Arora |
 | Assistant | Codex (GPT-6) |
 | Tasks | T-20 / #14 checklist item 2 |
-| Branches and MRs | `feature/T-20-firestore-sessions`, dependent on draft MR !47; review pending |
+| Branches and MRs | `feature/T-20-firestore-sessions`, draft MR !49; MR !47 merged into main during implementation; review pending |
 
 ## What the Assistant Did
 
@@ -30,7 +30,7 @@
 
 ## Follow-Ups
 
-- Merge MR !47 first, then retarget this dependent MR to main.
+- Integrated current main (`bfad08e`) after MR !47 merged; MR !49 now targets main.
 - Connect Start/Join screens, invite routing, and native tests in their separate checklist increments.
 - T-19/T-23 must deploy the reviewed rules before live sessions can work.
 - The adapter maps a permission-denied join update to capacity after a valid code lookup, as permitted by the reviewed rules. Unexpected denials require checking rule deployment.
