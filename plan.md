@@ -77,6 +77,9 @@ to keep the app aligned with its Swift package dependencies.
 T-24 checkbox 4 is on `fix/T-24-test-build-cleanup`: verify the existing app/Core suites and
 exclude the app Info.plist from copied resources while retaining its build-setting reference.
 
+T-20 checkbox 6 is on `feature/T-20-session-verification`: delayed-response submission tests and
+an opt-in native Firebase adapter check with temporary-account cleanup. UI coverage follows in T-24.
+
 ## Next
 
 Not active yet. Move a task to Active Tasks only when its owner starts it.

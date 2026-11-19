@@ -15,6 +15,7 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 
 | AC | Method | Test Name or Manual Steps | Last Result | Date |
 |----|--------|---------------------------|-------------|------|
+| AC-05 to AC-08 (T-20 verification) | Native SDK / ViewModels | Delayed create/join responses check repeated taps and account switches; opt-in native Firebase test covers two accounts, creation, normalized/idempotent join, privacy, lists and shared availability | 99 portable tests pass; live native check passes, temporary accounts/records removed. Normal native regression passes 99 tests, with the live test skipped by default. | 2026-11-18 |
 | T-24 / #18 checkbox 4 | Existing tests / build | Native app tests, portable app logic and Core; exclude Info.plist from copied resources | Pass: 95 native app tests, 95 portable app tests and 112 Core tests; Info.plist copied-resource warning absent. Existing formatting warnings remain in unchanged Swift files. | 2026-11-18 |
 | T-24 / #18 checkbox 3 | Native shared scheme | Canonical `xcodebuild test` with both targets; Debug active architecture aligns package and app builds | Pass: 95 native unit tests and one UI launch smoke test; complete result bundle reports zero failures on iPhone 17 / iOS 26.3. | 2026-11-18 |
 | T-24 / #18 checkbox 2 | Native UI build | OverlapUITests launch smoke test explicitly passes `-useFakeServices` | Native UI target builds; launch smoke test passes on iPhone 17 / iOS 26.3 with zero failures. | 2026-11-18 |
@@ -222,3 +223,23 @@ Both temporary accounts and all seven temporary documents were deleted successfu
 user records were edited. These are backend-contract checks with the JavaScript SDK; they do not
 prove Swift adapter behavior, two-device/offline persistence, share-sheet interaction, or the
 app's complete acceptance flows. Native checks follow in T-20/T-24.
+
+### Native session adapter check (2026-11-18)
+
+The explicitly opted-in `NativeFirebaseVerificationTests` ran through the real Swift Firebase
+adapters against overlap-b7f52 on the dedicated iPhone 17 / iOS 26.3 simulator. It verified host
+creation, membership-only reads, normalized and idempotent guest joining, both users' session
+lists, guest availability acknowledgement, and the host reading the shared membership/availability.
+The test passed. Its two temporary accounts and five created documents were removed, with cleanup
+verified separately. No existing user data was modified. The temporary scheme is ignored and removed
+after verification; default shared-scheme runs skip live testing.
+
+To repeat deliberately, use a dedicated simulator with local Firebase configuration, set the Test
+action's `OVERLAP_FIREBASE_LIVE_CHECKS` environment variable to `1`, and run only
+`OverlapTests/NativeFirebaseVerificationTests`. The test writes
+`Documents/NativeFirebaseVerification.json` in that simulator's app container before it creates
+accounts. Use Firebase administrator access to remove the listed test accounts, their `users`
+documents, and the session/code/availability documents, verify their absence, then remove the
+manifest. If signup or creation fails partway, look up the unique attempted emails and sessions
+hosted by their UIDs as well. Never enable this environment variable in CI or normal test runs.
+Two-device UI, offline force-quit behavior and physical-device checks remain pending.
