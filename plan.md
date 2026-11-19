@@ -58,7 +58,10 @@ MR !47 has merged; !49 includes main and now targets main.
 `feature/T-20-start-session` replaces local creation with the injected service, code sharing, and
 a standard seven-day grid (MR !51, merged). Open Availability follows with the session route increment.
 `feature/T-20-join-session` adds service-based joining, code normalization and explicit submission,
-localized failures and retry, with 70 passing app-logic tests. Session navigation follows next. Firebase CLI access is verified. With explicit student approval, reviewed main rules (`db8382b`)
+localized failures and retry (draft MR !54), with 70 passing app-logic tests.
+`feature/T-20-session-routing` adds the real session destination, Start/Join transitions, and pending
+invites through sign-in (75 app-logic tests). T-24 native targets/scheme are needed before finishing
+the native verification in T-20 checklist item 6. Shared availability editing remains T-21/T-22. Firebase CLI access is verified. With explicit student approval, reviewed main rules (`db8382b`)
 were deployed Nov 18 after all 56 emulator tests passed; published source matched exactly.
 Twelve live backend-contract checks passed and all temporary records/accounts were removed.
 See docs/TESTING.md; native SDK/UI checks remain open.

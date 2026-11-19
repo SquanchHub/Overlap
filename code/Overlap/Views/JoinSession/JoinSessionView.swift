@@ -3,8 +3,12 @@ import SwiftUI
 // AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t20-join-session.md.
 struct JoinSessionView: View {
   @State private var model: JoinSessionViewModel
+  private let onJoin: (String) -> Void
 
-  init(services: AppServices, userID: String, initialCode: String) {
+  init(
+    services: AppServices, userID: String, initialCode: String, onJoin: @escaping (String) -> Void
+  ) {
+    self.onJoin = onJoin
     _model = State(
       initialValue: JoinSessionViewModel(
         services: services, userID: userID, initialCode: initialCode))
@@ -52,6 +56,9 @@ struct JoinSessionView: View {
     .navigationTitle("join.title")
     .onChange(of: model.code) { _, value in
       if value != value.uppercased() { model.code = value.uppercased() }
+    }
+    .onChange(of: model.joinedSessionID) { _, id in
+      if let id { onJoin(id) }
     }
     .task { await model.observeConnectivity() }
   }

@@ -4,8 +4,10 @@ import SwiftUI
 // AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t20-start-session.md.
 struct StartSessionView: View {
   @State private var model: StartSessionViewModel
+  private let onOpen: (String) -> Void
 
-  init(services: AppServices, userID: String) {
+  init(services: AppServices, userID: String, onOpen: @escaping (String) -> Void) {
+    self.onOpen = onOpen
     _model = State(initialValue: StartSessionViewModel(services: services, userID: userID))
   }
 
@@ -28,6 +30,8 @@ struct StartSessionView: View {
           Label("start.invite", systemImage: "square.and.arrow.up")
         }
         .buttonStyle(ActionStyle()).accessibilityIdentifier("start.invite")
+        Button("start.open") { onOpen(session.id) }
+          .buttonStyle(ActionStyle(primary: false)).accessibilityIdentifier("start.open")
         Text("start.createdNote").font(.subheadline).foregroundStyle(.secondary)
       } else {
         Field(title: String(localized: "start.nameLabel")) {
