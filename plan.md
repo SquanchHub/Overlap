@@ -74,6 +74,9 @@ T-24 checkbox 3 is on `fix/T-24-shared-test-scheme`: the committed Overlap schem
 targets and selects fake services only for tests. Debug builds use the selected active architecture
 to keep the app aligned with its Swift package dependencies.
 
+T-24 checkbox 4 is on `fix/T-24-test-build-cleanup`: verify the existing app/Core suites and
+exclude the app Info.plist from copied resources while retaining its build-setting reference.
+
 ## Next
 
 Not active yet. Move a task to Active Tasks only when its owner starts it.

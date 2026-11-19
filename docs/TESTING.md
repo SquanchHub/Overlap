@@ -15,6 +15,7 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 
 | AC | Method | Test Name or Manual Steps | Last Result | Date |
 |----|--------|---------------------------|-------------|------|
+| T-24 / #18 checkbox 4 | Existing tests / build | Native app tests, portable app logic and Core; exclude Info.plist from copied resources | Pass: 95 native app tests, 95 portable app tests and 112 Core tests; Info.plist copied-resource warning absent. Existing formatting warnings remain in unchanged Swift files. | 2026-11-18 |
 | T-24 / #18 checkbox 3 | Native shared scheme | Canonical `xcodebuild test` with both targets; Debug active architecture aligns package and app builds | Pass: 95 native unit tests and one UI launch smoke test; complete result bundle reports zero failures on iPhone 17 / iOS 26.3. | 2026-11-18 |
 | T-24 / #18 checkbox 2 | Native UI build | OverlapUITests launch smoke test explicitly passes `-useFakeServices` | Native UI target builds; launch smoke test passes on iPhone 17 / iOS 26.3 with zero failures. | 2026-11-18 |
 | T-24 / #18 checkbox 1 | Native build | Hosted OverlapTests target compiles the production app and all current test sources; temporary ignored verification scheme | Native build-for-testing and all 95 native tests pass on iPhone 17 / iOS 26.3; shared scheme remains its next increment. | 2026-11-18 |
