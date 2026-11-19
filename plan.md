@@ -67,7 +67,9 @@ Twelve live backend-contract checks passed and all temporary records/accounts we
 See docs/TESTING.md; native SDK/UI checks remain open.
 T-24 checkbox 1 is on `fix/T-24-unit-test-target`: the hosted unit bundle compiles against the
 production app, with Debug testability enabled. A temporary ignored scheme verifies this target;
-the UI target and shared scheme remain separate review increments.
+the shared scheme remains a separate review increment.
+T-24 checkbox 2 is on `fix/T-24-ui-test-target`: the native UI target builds, with an explicit
+`-useFakeServices` launch smoke test.
 
 ## Next
 
