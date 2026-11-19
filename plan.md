@@ -80,6 +80,9 @@ exclude the app Info.plist from copied resources while retaining its build-setti
 T-20 checkbox 6 is on `feature/T-20-session-verification`: delayed-response submission tests and
 an opt-in native Firebase adapter check with temporary-account cleanup. UI coverage follows in T-24.
 
+T-24 checkbox 5 is on `fix/T-24-session-ui-flows`: signup, Start, Join and pending-invite UI flows.
+Kush explicitly left Vincent's grid/Home work to him; toggle/confirm UI coverage remains pending T-22.
+
 ## Next
 
 Not active yet. Move a task to Active Tasks only when its owner starts it.

@@ -1,0 +1,165 @@
+import XCTest
+
+// AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t24-ui-flows.md.
+final class SessionFlowUITests: XCTestCase {
+  override func setUpWithError() throws {
+    continueAfterFailure = false
+  }
+
+  @MainActor
+  private func launch() -> XCUIApplication {
+    addUIInterruptionMonitor(withDescription: "Password AutoFill") { alert in
+      let notNow = alert.buttons["Not Now"]
+      guard alert.buttons["Save"].exists, notNow.exists else { return false }
+      notNow.tap()
+      return true
+    }
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-useFakeServices", "-uiTestSession", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
+    app.launch()
+    XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20))
+    return app
+  }
+
+  @MainActor
+  private func dismissPasswordPrompt(in app: XCUIApplication, timeout: TimeInterval = 0) {
+    let applications = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")]
+    for application in applications {
+      // Password AutoFill can present a custom sheet rather than an XCUI Alert.
+      let notNow = application.buttons["Not Now"]
+      let exists = timeout > 0 ? notNow.waitForExistence(timeout: timeout) : notNow.exists
+      if exists, application.buttons["Save"].exists {
+        notNow.tap()
+        return
+      }
+    }
+  }
+
+  @MainActor
+  private func tap(_ element: XCUIElement, in app: XCUIApplication) {
+    dismissPasswordPrompt(in: app)
+    XCTAssertTrue(element.waitForExistence(timeout: 15))
+    // Wait for sheet/navigation transitions before attempting to scroll an offscreen control.
+    let ready = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "hittable == true"), object: element)
+    if XCTWaiter.wait(for: [ready], timeout: 3) != .completed {
+      for _ in 0..<4 {
+        if element.isHittable { break }
+        app.swipeUp()
+      }
+    }
+    if !element.isHittable {
+      let screenshot = XCTAttachment(screenshot: app.screenshot())
+      screenshot.lifetime = .keepAlways
+      add(screenshot)
+      print(app.debugDescription)
+      print(XCUIApplication(bundleIdentifier: "com.apple.springboard").debugDescription)
+      let hierarchy = XCTAttachment(string: app.debugDescription)
+      hierarchy.lifetime = .keepAlways
+      add(hierarchy)
+    }
+    XCTAssertTrue(element.isHittable)
+    element.tap()
+  }
+
+  @MainActor
+  private func homeStart(in app: XCUIApplication) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Start session")).firstMatch
+  }
+
+  @MainActor
+  private func signUp(in app: XCUIApplication, expectGuide: Bool = true) {
+    let email = app.textFields.firstMatch
+    email.tap()
+    email.typeText("ui-\(UUID().uuidString.lowercased())@example.com")
+    let password = app.secureTextFields.firstMatch
+    password.tap()
+    password.typeText("Schedule42!")
+    // The existing login has a create-account mode, followed by explicit submission.
+    tap(app.buttons["Create account"], in: app)
+    tap(app.buttons["Create account"], in: app)
+    dismissPasswordPrompt(in: app, timeout: 3)
+    if expectGuide {
+      tap(app.buttons["Skip"], in: app)
+      XCTAssertTrue(homeStart(in: app).waitForExistence(timeout: 15))
+    }
+  }
+
+  @MainActor
+  private func replaceCode(_ value: String, in app: XCUIApplication) {
+    let field = app.textFields["join.code"]
+    XCTAssertTrue(field.waitForExistence(timeout: 15))
+    field.tap()
+    let existing = field.value as? String ?? ""
+    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+    field.typeText(value)
+  }
+
+  @MainActor
+  func testSignUpReachesHome() {
+    let app = launch()
+    signUp(in: app)
+    XCTAssertTrue(homeStart(in: app).exists)
+  }
+
+  @MainActor
+  func testStartShowsCodeAndOpensCreatedSession() {
+    let app = launch()
+    signUp(in: app)
+    tap(homeStart(in: app), in: app)
+    let name = app.textFields["start.name"]
+    XCTAssertTrue(name.waitForExistence(timeout: 15))
+    name.tap()
+    name.typeText("Project planning")
+    tap(app.buttons["start.create"], in: app)
+    let code = app.staticTexts["start.code"]
+    XCTAssertTrue(code.waitForExistence(timeout: 15))
+    let compactCode = code.label.replacingOccurrences(of: " ", with: "")
+    XCTAssertEqual(compactCode.count, 6)
+    XCTAssertTrue(app.buttons["start.copy"].exists)
+    XCTAssertTrue(app.buttons["start.invite"].exists)
+    tap(app.buttons["start.open"], in: app)
+    let title = app.staticTexts["session.name"]
+    XCTAssertTrue(title.waitForExistence(timeout: 15))
+    XCTAssertEqual(title.label, "Project planning")
+    tap(app.buttons["session.home"], in: app)
+    XCTAssertTrue(homeStart(in: app).waitForExistence(timeout: 15))
+  }
+
+  @MainActor
+  func testJoinRejectsInvalidCodesThenOpensSharedSession() {
+    let app = launch()
+    signUp(in: app)
+    let join = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Join session"))
+      .firstMatch
+    tap(join, in: app)
+    for code in ["O0O0O0", "234567"] {
+      replaceCode(code, in: app)
+      tap(app.buttons["join.submit"], in: app)
+      XCTAssertTrue(app.staticTexts["join.error"].waitForExistence(timeout: 15))
+      XCTAssertFalse(app.staticTexts["session.name"].exists)
+    }
+    replaceCode("k7m-q2x", in: app)
+    tap(app.buttons["join.submit"], in: app)
+    let title = app.staticTexts["session.name"]
+    XCTAssertTrue(title.waitForExistence(timeout: 15))
+    XCTAssertEqual(title.label, "Study group")
+  }
+
+  @MainActor
+  func testInviteWaitsForSignUpAndExplicitJoin() {
+    let app = launch()
+    app.open(URL(string: "overlap://join?code=k7m-q2x")!)
+    signUp(in: app, expectGuide: false)
+    let code = app.textFields["join.code"]
+    XCTAssertTrue(code.waitForExistence(timeout: 15))
+    XCTAssertEqual(code.value as? String, "K7MQ2X")
+    XCTAssertFalse(app.staticTexts["session.name"].exists)
+    tap(app.buttons["join.submit"], in: app)
+    let title = app.staticTexts["session.name"]
+    XCTAssertTrue(title.waitForExistence(timeout: 15))
+    XCTAssertEqual(title.label, "Study group")
+  }
+}
