@@ -1091,6 +1091,17 @@ public enum AvailabilityComparison {
 | ViewModels | Draft loads only after both first snapshots; confirm writes the draft and clears it; draft survives a new ViewModel; remote confirm updates the draft only when there are no unconfirmed changes; import replaces a non-empty draft only after confirmation; host-only pick; past slots can't be picked |
 | UI (XCUITest) | Sign up → Home; start → code shown; join with valid and invalid codes; toggle and confirm |
 
+**Native Firebase verification (T-20):** Regular unit/UI tests always use fake services. An
+explicit `OVERLAP_FIREBASE_LIVE_CHECKS=1` Test-action environment variable enables the native
+adapter integration test on a dedicated simulator with local Firebase configuration. It creates
+unique temporary host/guest accounts and a session, verifies creation, normalized/idempotent join,
+membership privacy, lists and shared availability, then signs out. Before any account creation it
+writes a cleanup manifest of attempted email addresses (no passwords or tokens) into the test app's
+Documents directory. The operator must remove only these test accounts and documents with an
+administrator account, verify cleanup, and remove the manifest before another live run. Default
+CI and ordinary Test actions do not enable this check. This complements deterministic service and
+ViewModel tests; it does not replace the two-device and offline acceptance checks.
+
 ### 5.4 Service protocols (app target)
 
 **T-20 implementation increments (Nov 18):** One MR covers each issue #14 checklist item.
