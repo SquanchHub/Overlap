@@ -440,7 +440,7 @@ public struct Availability: Codable, Equatable, Sendable {
 
 ### 4.2 Security rules (`code/firebase/firestore.rules`)
 
-> **Current implementation (T-19, merged Nov 12):** `users`, private root `availability`, `sessions`, and `sessionCodes` have rules. Session availability subcollection rules remain T-21 work. The block below describes the full M3 contract, including that remaining subcollection. The T-19 commit reports deployment to `overlap-b7f52`; client probes do not inspect the deployed rules source. T-23 still owns the reviewed manual deployment job ([§5.6](#56-continuous-integration-and-deployment-t-23-m3)).
+> **Current implementation (T-19, merged Nov 12):** `users`, private root `availability`, `sessions`, and `sessionCodes` have rules. T-21 added the `sessions/{sessionId}/availability/{userId}` subcollection rules (branch `feature/T-21-session-availability`), so the block below now matches the rules file; T-21 also requires all four fields (`hasAll`), not only allows them. Neither is deployed until T-23's job or a project administrator deploys them. The T-19 commit reports deployment to `overlap-b7f52`; client probes do not inspect the deployed rules source. T-23 still owns the reviewed manual deployment job ([§5.6](#56-continuous-integration-and-deployment-t-23-m3)).
 >
 > **The `availability/{uid}` block in [§4.8](#48-calendar-availability-t-17-m2) stays in M3**, next to the session rules. It isn't repeated in the block below.
 
@@ -522,6 +522,7 @@ service cloud.firestore {
           && me() == userId
           && me() in sessionDoc(sessionId).participantIds
           && request.resource.data.keys().hasOnly(['userId', 'slots', 'confirmedAt', 'source'])
+          && request.resource.data.keys().hasAll(['userId', 'slots', 'confirmedAt', 'source'])
           && request.resource.data.userId == me()
           && request.resource.data.slots is list
           && request.resource.data.slots.size() <= 1344   // 14 days × 96 fifteen-minute slots

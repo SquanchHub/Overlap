@@ -392,3 +392,102 @@ describe('Atomic session and grid consistency', () => {
     await assertSucceeds(updateDoc(doc(host, 'sessions', 'full'), { participantIds: arrayUnion('user1') }));
   });
 });
+
+// AI assistance: see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-availability.md.
+describe('Session availability (T-21)', () => {
+  function sessionAvailability(userId: string, overrides: Record<string, unknown> = {}) {
+    return { userId, slots: [0, 1, 2], confirmedAt: new Date(), source: 'manual', ...overrides };
+  }
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await db.doc('sessions/sess1').set({
+        ...validSessionData('sess1', 'user1', 'K7MQ2X'),
+        participantIds: ['user1', 'user2'],
+      });
+      await db.doc('sessions/sess1/availability/user1').set(sessionAvailability('user1'));
+    });
+  });
+
+  test('a participant can create and re-confirm their own availability', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    const ref = doc(user2Db, 'sessions', 'sess1', 'availability', 'user2');
+    await assertSucceeds(setDoc(ref, sessionAvailability('user2')));
+    await assertSucceeds(setDoc(ref, sessionAvailability('user2', { slots: [5], source: 'calendar' })));
+  });
+
+  test('an empty confirm is allowed', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertSucceeds(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      sessionAvailability('user2', { slots: [] })));
+  });
+
+  test('participants can get and list everyone\'s availability in the session', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertSucceeds(getDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user1')));
+    await assertSucceeds(getDocs(collection(user2Db, 'sessions', 'sess1', 'availability')));
+  });
+
+  test('non-participants and signed-out users cannot read it', async () => {
+    const user3Db = testEnv.authenticatedContext('user3').firestore();
+    const guestDb = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(user3Db, 'sessions', 'sess1', 'availability', 'user1')));
+    await assertFails(getDocs(collection(user3Db, 'sessions', 'sess1', 'availability')));
+    await assertFails(getDoc(doc(guestDb, 'sessions', 'sess1', 'availability', 'user1')));
+  });
+
+  test('a participant cannot write another participant\'s availability', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    const ref = doc(user2Db, 'sessions', 'sess1', 'availability', 'user1');
+    await assertFails(setDoc(ref, sessionAvailability('user1')));
+    await assertFails(setDoc(ref, sessionAvailability('user2')));
+  });
+
+  test('the userId field must match the signed-in user', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertFails(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      sessionAvailability('user1')));
+  });
+
+  test('non-participants cannot write, even their own document', async () => {
+    const user3Db = testEnv.authenticatedContext('user3').firestore();
+    await assertFails(setDoc(doc(user3Db, 'sessions', 'sess1', 'availability', 'user3'),
+      sessionAvailability('user3')));
+  });
+
+  test('availability for a session that does not exist is denied', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertFails(setDoc(doc(user2Db, 'sessions', 'missing', 'availability', 'user2'),
+      sessionAvailability('user2')));
+  });
+
+  test.each([
+    ['an extra field', { note: 'hi' }],
+    ['slots that are not a list', { slots: 'all of them' }],
+    ['more than 1344 slots', { slots: Array.from({ length: 1345 }, (_, i) => i) }],
+    ['a confirmedAt that is not a timestamp', { confirmedAt: '2026-11-18' }],
+    ['an unknown source', { source: 'guess' }],
+  ])('rejects %s', async (_name, overrides) => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertFails(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      sessionAvailability('user2', overrides)));
+  });
+
+  test('rejects a missing field', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    const { source: _omitted, ...missing } = sessionAvailability('user2');
+    await assertFails(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'), missing));
+  });
+
+  test('accepts the largest allowed grid (1344 slots)', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertSucceeds(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      sessionAvailability('user2', { slots: Array.from({ length: 1344 }, (_, i) => i) })));
+  });
+
+  test('nobody can delete availability, including its owner', async () => {
+    const user1Db = testEnv.authenticatedContext('user1').firestore();
+    await assertFails(deleteDoc(doc(user1Db, 'sessions', 'sess1', 'availability', 'user1')));
+  });
+});
