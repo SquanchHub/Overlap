@@ -35,6 +35,7 @@ enum Route: Hashable {
 
 struct RootView: View {
   @EnvironmentObject private var backend: SessionStore
+  @Environment(\.services) private var services
   @State private var tab = 0
   @State private var path: [Route] = []
   @State private var showGuide = false
@@ -59,7 +60,12 @@ struct RootView: View {
           }
           .navigationDestination(for: Route.self) { route in
             switch route {
-            case .start(let friends): StartSessionView(friends: friends, path: $path)
+            case .start:
+              if let services {
+                StartSessionView(services: services, userID: backend.userID)
+              } else {
+                Text("start.failure")
+              }
             case .join(let code): JoinSessionView(initialCode: code, path: $path, tab: $tab)
             case .times(let id): AvailabilityView(sessionID: id, path: $path)
             case .best(let id): BestTimesView(sessionID: id, path: $path)
