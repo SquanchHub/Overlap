@@ -77,7 +77,7 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 - Root Calendar Compare queries are denied by T-19's owner-only read policy. Shared access needs
   an explicit policy and a matching query/service implementation.
 - Session/Friends screens still use local session data; the active M3 service/UI tasks remain open.
-- The reviewed calendar/session rule corrections below have not been deployed to live Firebase.
+- Reviewed main rules were deployed and verified on Nov 18; see the live deployment section below. Historical Nov 12 deployment limitations are superseded by that result.
 
 ## Firebase integration review (2026-11-12)
 
@@ -192,3 +192,26 @@ must review and deploy the corrected rules after approval. The current Compare q
 an agreed sharing/access model. Sessions and Friends remain local-only because adding Core models
 and backend rules does not implement their service/UI wiring. Live SDK listeners, offline queues,
 manual UI interaction, physical devices, and real cross-device sessions were not verified here.
+
+## Live rules deployment and backend verification (2026-11-18)
+
+With the student's explicit approval, deployed the reviewed rules from main `db8382b` to
+`overlap-b7f52`. They exactly matched the local snapshot passing all **56 rules emulator tests**.
+Rules compilation/deployment succeeded; the published release was read back and matched the
+reviewed source exactly (2026-11-19 00:46 UTC, November 18 locally). The prior release was
+backed up locally before deployment. This supersedes the historical deployment gaps above.
+
+Twelve live checks with the Firebase JavaScript SDK passed:
+
+- Authentication signup and own-profile creation.
+- Calendar day merges preserve previously saved dates; another user cannot read those private marks.
+- Atomic session/code creation and denial of non-member session reads.
+- The host receives a live membership update; repeated joining keeps exactly one membership.
+- The participant's `arrayContains` session query succeeds.
+- Participants can save/read shared availability and cannot overwrite another person's record.
+- The host's final time is shared; a guest cannot change it.
+
+Both temporary accounts and all seven temporary documents were deleted successfully. No existing
+user records were edited. These are backend-contract checks with the JavaScript SDK; they do not
+prove Swift adapter behavior, two-device/offline persistence, share-sheet interaction, or the
+app's complete acceptance flows. Native checks follow in T-20/T-24.
