@@ -10,6 +10,10 @@ extension AppServices {
     return AppServices(
       auth: auth,
       sessions: FirestoreSessionService(auth: auth, database: database, connectivity: connectivity),
-      connectivity: connectivity)
+      connectivity: connectivity,
+      // T-21; AI assistance: docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md.
+      availability: FirestoreAvailabilityService(
+        auth: auth, database: database, connectivity: connectivity),
+      drafts: UserDefaultsDraftStore())
   }
 }
