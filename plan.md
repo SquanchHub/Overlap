@@ -52,8 +52,8 @@ items, beginning with `feature/T-20-service-contracts`. T-20 first supplies sess
 then Firestore, Start, Join, routing, and verification. T-24 follows with native unit/UI targets,
 the shared scheme, existing tests, UI flows, and the CI handover command. Each is committed and
 submitted separately; implementation progress does not count as reviewed/merged completion.
-The first increment has passing fake-service regression tests; app startup switches to the new
-container in the Firestore increment. Firebase CLI access is verified, but deployed rules still
+The contracts/fakes increment is draft MR !47 (60 passing app-logic tests). The next branch,
+`feature/T-20-firestore-sessions`, adds the SDK adapter and app startup injection; it depends on !47. Firebase CLI access is verified, but deployed rules still
 differ from the reviewed rules in main (remote release last updated Nov 8); deployment remains
 a T-19/T-23 follow-up.
 

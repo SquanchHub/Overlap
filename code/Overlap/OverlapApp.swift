@@ -5,17 +5,20 @@ import SwiftUI
 struct OverlapApp: App {
   @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
   @StateObject private var backend: SessionStore
+  private let services: AppServices
 
   init() {
     let useFakeServices = ProcessInfo.processInfo.arguments.contains("-useFakeServices")
     if !useFakeServices { AppDelegate.configureFirebaseIfAvailable() }
-    let authService: any AuthService = useFakeServices ? FakeAuthService() : FirebaseAuthService()
-    _backend = StateObject(wrappedValue: SessionStore(authService: authService))
+    // AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t20-firestore-sessions.md.
+    let services = useFakeServices ? AppServices.fake() : AppServices.live()
+    self.services = services
+    _backend = StateObject(wrappedValue: SessionStore(authService: services.auth))
   }
 
   var body: some Scene {
     WindowGroup {
-      RootView().environmentObject(backend).tint(.primary)
+      RootView().environmentObject(backend).environment(\.services, services).tint(.primary)
         .preferredColorScheme(backend.colorScheme)
     }
   }
