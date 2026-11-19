@@ -6,7 +6,7 @@
 | Student | Kush Siddarth Arora |
 | Assistant | Codex (GPT-6) |
 | Tasks | T-24 / #18 checklist item 1 |
-| Branches and MRs | `fix/T-24-unit-test-target`; dependent on routing integration MR !57; review pending |
+| Branches and MRs | `fix/T-24-unit-test-target`; targets main, depends on routing integration MR !57; review pending |
 
 ## What the Assistant Did
 
@@ -32,5 +32,5 @@
 
 ## Follow-Ups
 
-- Merge routing integration !57 first and retarget this MR to main.
+- Merge routing integration !57 first. This and subsequent MRs target main with explicit prerequisites, so reviewed changes do not get stranded in an already-merged dependency branch. The design records this workflow adjustment.
 - Add the UI target and committed shared Test action in their next MRs.
