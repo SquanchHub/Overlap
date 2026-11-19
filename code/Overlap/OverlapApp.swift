@@ -93,10 +93,9 @@ struct RootView: View {
               }
             case .session(let id):
               if let services {
-                SessionEntryView(
-                  services: services, userID: backend.userID, sessionID: id, path: $path
-                )
-                .id(id)
+                // T-22; AI assistance: docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
+                SessionView(services: services, userID: backend.userID, sessionID: id, path: $path)
+                  .id(id)
               } else {
                 Text("session.entry.failure")
               }

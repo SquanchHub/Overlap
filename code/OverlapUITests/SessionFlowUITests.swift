@@ -162,4 +162,40 @@ final class SessionFlowUITests: XCTestCase {
     XCTAssertTrue(title.waitForExistence(timeout: 15))
     XCTAssertEqual(title.label, "Study group")
   }
+
+  // T-22; AI assistance: docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
+  @MainActor
+  func testToggleAndConfirmShowsTheGroupCount() {
+    let app = launch()
+    signUp(in: app)
+    let join = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Join session"))
+      .firstMatch
+    tap(join, in: app)
+    replaceCode("K7MQ2X", in: app)
+    tap(app.buttons["join.submit"], in: app)
+
+    let status = app.staticTexts["session.status"]
+    XCTAssertTrue(status.waitForExistence(timeout: 15))
+    XCTAssertEqual(status.label, "Not confirmed yet")
+    XCTAssertTrue(app.buttons["session.confirm"].isEnabled)
+
+    // Slot 0 is 8:00 AM on the fixture's first day, which is today, so it starts on screen.
+    let cell = app.buttons["session.cell.0"]
+    tap(cell, in: app)
+    XCTAssertTrue(cell.label.hasSuffix(", available"))
+    XCTAssertTrue(cell.isSelected)
+    tap(cell, in: app)
+    XCTAssertTrue(cell.label.hasSuffix(", not available"))
+    tap(cell, in: app)
+
+    tap(app.buttons["session.confirm"], in: app)
+    // Confirm switches to Group: the fixture host hasn't responded, so 1 of 2 are free.
+    let groupCell = app.descendants(matching: .any)["session.cell.0"]
+    let counted = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "label ENDSWITH %@", ", 1 of 2 free"), object: groupCell)
+    XCTAssertEqual(XCTWaiter.wait(for: [counted], timeout: 10), .completed)
+    XCTAssertEqual(status.label, "Saved")
+    XCTAssertEqual(app.staticTexts["session.responded"].label, "1 of 2 responded")
+    XCTAssertFalse(app.buttons["session.confirm"].exists)
+  }
 }

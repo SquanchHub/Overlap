@@ -250,6 +250,7 @@ From top to bottom:
    - The event name, and "Host" if the current user is the host.
    - "N of M responded". N is the number of participants who have confirmed at least once; M is the number of participants.
    - If the session's time zone differs from the device's, a note: "Times are shown in Central Time (Chicago)". It uses the `TimeZone` localized name and the city from the IANA identifier.
+   - The session code and a **Send Invite** share link (`session.code`, `session.invite`), so anyone in the session can invite more people after leaving Start Session. A **Home** toolbar button (`session.home`) clears the path. (T-22)
 2. **Final-time banner** (`session.final`), shown only when `finalSlot` is set:
    - "Final time: Tue Oct 28, 3:00–3:30 PM"
    - an **Add to Calendar** button (`session.addToCalendar`), which opens Apple's event editor prefilled ([§4.4](#44-flows));
@@ -264,7 +265,7 @@ From top to bottom:
 6. **Bottom bar** (My Times mode):
    - **Import from Calendar** (`session.import`), for AC-17.
    - **Confirm** (`session.confirm`), for AC-09. It is enabled when the draft differs from the last confirmed selection, or when the user has never confirmed (confirming an empty selection is allowed and means "I'm not free at any of these times").
-   - A status line (`session.status`), from `SyncStatus.derive` in `OverlapCore`. The first rule that matches wins:
+   - A status line (`session.status`), from `SyncStatus.derive` in `OverlapCore`. It stays visible in Group mode too, so "Saved on this phone…" is still shown after Confirm switches modes (T-22). The first rule that matches wins:
      1. No availability document yet → "Not confirmed yet"
      2. Draft differs from the confirmed slots → "Unconfirmed changes"
      3. Own document `hasPendingWrites` → "Saved on this phone. It will sync when you're back online."
@@ -282,6 +283,7 @@ From top to bottom:
 **Layout (standard text sizes):**
 - A `ScrollView([.horizontal, .vertical])` containing a SwiftUI `Grid` with `horizontalSpacing: 8` and `verticalSpacing: 8`.
 - The first row is day headers ("Tue" over "28"). The first column is time labels ("8:00 AM"), shown for every slot.
+  - **As built (T-22):** the time column is pinned outside the horizontal scroll, and the page scrolls vertically, so scrolling to today's column never hides the times. Rows and the time labels are a fixed 48 pt so they line up.
 - Each cell is at least **48 × 48 pt** (QR-03).
 - Seven 48 pt columns plus gaps and a time column are wider than an iPhone screen, so the grid **always scrolls horizontally**. The first time the screen opens, scroll so that today's column (or the first day) is visible.
 
@@ -824,7 +826,7 @@ code/
     OverlapApp.swift            @main: FirebaseApp.configure(), builds AppServices, handles onOpenURL
     AppState.swift
     Route.swift
-    Views/                      Login/, Home/, StartSession/, JoinSession/, Session/ (SessionView, GridView, DayListView, SlotCell, AddToCalendarButton),
+    Views/                      Login/, Home/, StartSession/, JoinSession/, Session/ (SessionView, SessionGridView, SessionDayListView, SessionCell, SessionGridFormatter; AddToCalendarButton with T-27),
                                 Calendar/ (proposed: CalendarView, CalendarMonthView, CalendarDayStrip, CalendarDayCell, DaySlotsView, CalendarDayBadge, SlotState, SlotRow),
                                 Compare/ (T-17: CompareView, ComparePeopleList, OverlapSlotsView)
     ViewModels/                 One file per ViewModel in §3
