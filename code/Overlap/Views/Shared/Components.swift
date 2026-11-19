@@ -71,26 +71,6 @@ struct SectionTitle: View {
     var body: some View { Text(text).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader) }
 }
 
-struct SessionRow: View {
-    var session: PlanningSession
-    var userID: String
-    var body: some View {
-        Card {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top) { Text(session.name).font(.headline); Spacer(); badge }
-                VStack(alignment: .leading, spacing: 8) { Text(session.name).font(.headline); badge }
-            }
-            Text(session.chosenTime?.label(minutes: session.minutes) ?? "\(session.dateRange) · \(session.responseCount) of \(session.participants.count) responded")
-                .font(.subheadline).foregroundStyle(.secondary)
-        }.foregroundStyle(.primary)
-    }
-    private var badge: some View {
-        Text(session.status(for: userID)).font(.caption.weight(.semibold))
-            .padding(.horizontal, 9).padding(.vertical, 5)
-            .overlay(Capsule().strokeBorder(Palette.border))
-    }
-}
-
 struct CodeCard: View {
     var code: String
     @State private var copied = false

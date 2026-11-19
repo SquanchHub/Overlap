@@ -126,6 +126,13 @@ final class SessionFlowUITests: XCTestCase {
     XCTAssertEqual(title.label, "Project planning")
     tap(app.buttons["session.home"], in: app)
     XCTAssertTrue(homeStart(in: app).waitForExistence(timeout: 15))
+    // T-22: Home lists the new session from the session service.
+    let row = app.buttons.matching(
+      NSPredicate(
+        format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "home.row.", "Project planning")
+    ).firstMatch
+    XCTAssertTrue(row.waitForExistence(timeout: 15))
+    XCTAssertTrue(row.label.contains("Host"))
   }
 
   @MainActor
@@ -146,6 +153,14 @@ final class SessionFlowUITests: XCTestCase {
     let title = app.staticTexts["session.name"]
     XCTAssertTrue(title.waitForExistence(timeout: 15))
     XCTAssertEqual(title.label, "Study group")
+    // T-22: the joined session is on Home, and its row opens it again.
+    tap(app.buttons["session.home"], in: app)
+    let row = app.buttons["home.row.ui-test-session"]
+    XCTAssertTrue(row.waitForExistence(timeout: 15))
+    XCTAssertTrue(row.label.contains("Study group"))
+    XCTAssertFalse(row.label.contains("Host"))
+    tap(row, in: app)
+    XCTAssertTrue(app.staticTexts["session.name"].waitForExistence(timeout: 15))
   }
 
   @MainActor

@@ -1079,6 +1079,94 @@
           }
         }
       }
+    },
+    "home.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No upcoming events yet. Start or join a session to find a time."
+          }
+        }
+      }
+    },
+    "home.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're offline. Showing sessions saved on this phone."
+          }
+        }
+      }
+    },
+    "home.error.loadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load your sessions. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "home.row.host": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host"
+          }
+        }
+      }
+    },
+    "home.row.final %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final: %@"
+          }
+        }
+      }
+    },
+    "home.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions are unavailable. Restart the app and try again."
+          }
+        }
+      }
+    },
+    "sessions.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can be in several sessions at once. Each one keeps its own free times."
+          }
+        }
+      }
+    },
+    "friends.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People join your sessions with a code or an invite link."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
