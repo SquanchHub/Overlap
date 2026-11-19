@@ -39,9 +39,6 @@ enum Route: Hashable {
   case start(Set<String>)
   case join(String)
   case session(id: String)
-  case times(UUID)
-  case best(UUID)
-  case confirm(UUID, TimeSlot)
   case account, guide, compare
 }
 
@@ -62,18 +59,13 @@ struct RootView: View {
         }
       } else {
         NavigationStack(path: $path) {
-          TabView(selection: $tab) {
-            HomeView(path: $path, tab: $tab).tabItem { Label("Home", systemImage: "house") }.tag(0)
-            FriendsView(path: $path).tabItem { Label("Friends", systemImage: "person.2") }.tag(1)
-            SessionsView(path: $path).tabItem { Label("Sessions", systemImage: "calendar") }.tag(2)
-            CalendarView(
-              store: AvailabilityServices.marksStore(
-                userID: backend.userID, email: backend.email ?? "")
-            )
-            .id(backend.userID)
-            .tabItem {
-              Label("calendar.tab", systemImage: "calendar.badge.checkmark")
-            }.tag(3)
+          Group {
+            if let services {
+              // T-22; AI assistance: docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
+              SignedInTabs(services: services, userID: backend.userID, path: $path, tab: $tab)
+            } else {
+              Text("home.unavailable")
+            }
           }
           .navigationDestination(for: Route.self) { route in
             switch route {
@@ -93,16 +85,12 @@ struct RootView: View {
               }
             case .session(let id):
               if let services {
-                SessionEntryView(
-                  services: services, userID: backend.userID, sessionID: id, path: $path
-                )
-                .id(id)
+                // T-22; AI assistance: docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
+                SessionView(services: services, userID: backend.userID, sessionID: id, path: $path)
+                  .id(id)
               } else {
                 Text("session.entry.failure")
               }
-            case .times(let id): AvailabilityView(sessionID: id, path: $path)
-            case .best(let id): BestTimesView(sessionID: id, path: $path)
-            case .confirm(let id, let slot): ConfirmView(sessionID: id, slot: slot, path: $path)
             case .account: AccountView()
             case .guide: GuideView()
             case .compare:

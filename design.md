@@ -52,7 +52,7 @@ flowchart LR
 
 **Authentication startup (T-14):** Configure the default Firebase app once, before constructing the authentication service or `SessionStore`. The application delegate must not configure it again. `-useFakeServices` explicitly selects local authentication for tests. If the untracked `GoogleService-Info.plist` is absent, the app can open the sign-in screen, but real sign-in and sign-up return an unavailable error; they must not crash or silently create local accounts. Auth state streams emit the current user and release their listeners when cancelled.
 
-When an authenticated Firebase user has local sessions created by the earlier email-based account store, replace that user's matching host and participant IDs with the authenticated UID and save the updated sessions. Other participants' IDs and availability remain unchanged.
+~~When an authenticated Firebase user has local sessions created by the earlier email-based account store, replace that user's matching host and participant IDs with the authenticated UID.~~ Removed in T-22 with the phone-only sessions ([§4.9](#49-replacing-the-m1-mock-sessions-m3)).
 
 ```swift
 extension EnvironmentValues {
@@ -168,7 +168,7 @@ There is one form for both actions. On success, the root view switches to Home o
 | Row | `home.row.<sessionId>` | Pushes `.session(id:)` |
 | Empty state | `home.empty` | Text: "No upcoming events yet. Start or join a session to find a time." |
 | Offline banner | `home.offline` | Shown when `isOnline == false` (see [§4.6](#46-offline-and-persistence-ac-12-qr-04)) |
-| **Sign Out** | `home.signOut` | Toolbar button |
+| **Sign Out** | `home.signOut` | Toolbar button. **As built (T-22):** Sign Out stays on the Account screen (Home's person button), as in M1; Home has no toolbar button. |
 
 Each row shows:
 - the event name;
@@ -179,6 +179,8 @@ Each row shows:
 **Filtering and sorting** use `SessionList.upcoming(_:now:)` from `OverlapCore`:
 - **Upcoming** means `now` is before the end of `grid.lastDayInterval()`. Older sessions stay in Firestore but aren't listed (see [§7](#7-answers-to-specs-open-questions-proposed)).
 - **Sort order:** by `grid.startDate` ascending, then by `createdAt` ascending.
+
+**As built (T-22, Nov 19):** `SignedInTabs` owns one `HomeViewModel`, shared by Home (first three rows, **See all**) and the Sessions tab (every row), so there is one Firestore listener. `HomeViewModel` also exposes `isLoading` and `errorMessage` ("Couldn't load your sessions. Check your connection and try again.", `home.error`); a failed list doesn't hide Start or Join. Row dates come from `HomeRowText`, in the session's time zone. The notifications call above arrives with the notifications task (AC-15); it isn't built yet. The Friends tab shows only its empty state, because its list came from the phone-only sessions.
 
 `HomeViewModel` also passes every session it receives to `notifications.sessionUpdated(_:currentUserID:)`, so notification option B covers all of the user's sessions, not only the one on screen.
 
@@ -250,6 +252,7 @@ From top to bottom:
    - The event name, and "Host" if the current user is the host.
    - "N of M responded". N is the number of participants who have confirmed at least once; M is the number of participants.
    - If the session's time zone differs from the device's, a note: "Times are shown in Central Time (Chicago)". It uses the `TimeZone` localized name and the city from the IANA identifier.
+   - The session code and a **Send Invite** share link (`session.code`, `session.invite`), so anyone in the session can invite more people after leaving Start Session. A **Home** toolbar button (`session.home`) clears the path. (T-22)
 2. **Final-time banner** (`session.final`), shown only when `finalSlot` is set:
    - "Final time: Tue Oct 28, 3:00–3:30 PM"
    - an **Add to Calendar** button (`session.addToCalendar`), which opens Apple's event editor prefilled ([§4.4](#44-flows));
@@ -264,7 +267,7 @@ From top to bottom:
 6. **Bottom bar** (My Times mode):
    - **Import from Calendar** (`session.import`), for AC-17.
    - **Confirm** (`session.confirm`), for AC-09. It is enabled when the draft differs from the last confirmed selection, or when the user has never confirmed (confirming an empty selection is allowed and means "I'm not free at any of these times").
-   - A status line (`session.status`), from `SyncStatus.derive` in `OverlapCore`. The first rule that matches wins:
+   - A status line (`session.status`), from `SyncStatus.derive` in `OverlapCore`. It stays visible in Group mode too, so "Saved on this phone…" is still shown after Confirm switches modes (T-22). The first rule that matches wins:
      1. No availability document yet → "Not confirmed yet"
      2. Draft differs from the confirmed slots → "Unconfirmed changes"
      3. Own document `hasPendingWrites` → "Saved on this phone. It will sync when you're back online."
@@ -282,6 +285,7 @@ From top to bottom:
 **Layout (standard text sizes):**
 - A `ScrollView([.horizontal, .vertical])` containing a SwiftUI `Grid` with `horizontalSpacing: 8` and `verticalSpacing: 8`.
 - The first row is day headers ("Tue" over "28"). The first column is time labels ("8:00 AM"), shown for every slot.
+  - **As built (T-22):** the time column is pinned outside the horizontal scroll, and the page scrolls vertically, so scrolling to today's column never hides the times. Rows and the time labels are a fixed 48 pt so they line up.
 - Each cell is at least **48 × 48 pt** (QR-03).
 - Seven 48 pt columns plus gaps and a time column are wider than an iPhone screen, so the grid **always scrolls horizontally**. The first time the screen opens, scroll so that today's column (or the first day) is visible.
 
@@ -680,7 +684,7 @@ The app uses a `NotificationService` protocol, so either option below can be swa
 
 ### 4.6 Offline and persistence (AC-12, QR-04)
 
-- **Cache.** Firestore's persistent cache is turned on at launch (`settings.cacheSettings = PersistentCacheSettings()`). Sessions and availability are shown from the cache after a relaunch, even offline (AC-12).
+- **Cache.** Firestore's persistent cache is turned on at launch (`settings.cacheSettings = PersistentCacheSettings()`). Sessions and availability are shown from the cache after a relaunch, even offline (AC-12). **As built (T-22):** set in `AppDelegate.configureFirebaseIfAvailable()`, right after `FirebaseApp.configure`, before anything else touches Firestore.
 - **Online or offline** comes from `NWPathMonitor` (`ConnectivityMonitor`), not from Firestore metadata. Firestore's `isFromCache` does **not** mean the device is offline.
 - **Writes while offline.** Confirm while offline writes to the cache and is sent when the connection returns. Never `await` the write's completion: it only completes when the server acknowledges it.
   - Listen with `includeMetadataChanges: true`, and read `hasPendingWrites` on the user's own availability document to show "Saved on this phone…".
@@ -786,14 +790,14 @@ Sessions today are M1 mock data. `SessionStore` keeps `PlanningSession` values i
 | `PlanningSession`, `Participant`, `TimeSlot` in `Models.swift` | `Session`, `Availability`, and `GridSpec` slot indices in `OverlapCore` | T-19 (models), T-21 (`Availability`). T-22 deletes the old types once nothing uses them. |
 | `SessionStore.create`, `lookup`, `join` | `SessionService.createSession`, `joinSession(code:)` | T-20 |
 | `SessionStore.saveTimes`, `PlanningSession.recommendations` | `AvailabilityService.confirm`, `GroupAvailability.combine` | T-21 (`Recommender` is M4, T-26) |
-| `SessionStore.sessions`, `mySessions` (Home and the Sessions tab) | `SessionService.sessions(for:)` through `HomeViewModel` | T-22 |
-| `AvailabilityServices` (the T-17 stand-in) | `AppServices` in the environment ([§1](#1-architecture-overview)). Keep `AvailabilityServices` for the Calendar tab until every caller reads from `AppServices`. | T-20 adds `AppServices`; T-22 removes the stand-in |
-| `Route.times(UUID)`, `.best(UUID)` | `Route.session(id: String)`, the shared Session screen ([§2.2](#22-screens)) | T-20 adds the route; T-22 removes the old cases and views |
+| `SessionStore.sessions`, `mySessions` (Home and the Sessions tab) | `SessionService.sessions(for:)` through `HomeViewModel` | T-22 (**done**) |
+| `AvailabilityServices` (the T-17 stand-in) | `AppServices` in the environment ([§1](#1-architecture-overview)). Keep `AvailabilityServices` for the Calendar tab until every caller reads from `AppServices`. | T-20 adds `AppServices`; T-22 removes the stand-in. **Not done in T-22:** the Calendar and Compare tabs still read from it, and moving them changes T-16/T-17 code; left as a follow-up. |
+| `Route.times(UUID)`, `.best(UUID)` | `Route.session(id: String)`, the shared Session screen ([§2.2](#22-screens)) | T-20 adds the route; T-22 removes the old cases and views (**done**, with `Route.confirm`, `ConfirmView`, and `Models.swift`) |
 | `Route.confirm` and `ConfirmView` (host picks a time) | `sessions.setFinalSlot` in M4 (AC-15, T-27) | Hidden for Firestore sessions until T-27 |
 | `SessionStore` auth state and appearance settings | Unchanged in M3. Moving them to `AppState` ([§3](#3-state)) is optional. | — |
 
 **Rules for the handover:**
-- **No migration.** Mock sessions already saved on a phone are not copied to Firestore. T-22 stops reading `overlap.sessions` and deletes that key once. The T-14 rule in [§1](#1-architecture-overview) about rewriting email-based IDs in local sessions is removed along with them. **(proposed)**
+- **No migration.** Mock sessions already saved on a phone are not copied to Firestore. T-22 stops reading `overlap.sessions` and deletes that key at launch (done). The T-14 rule in [§1](#1-architecture-overview) about rewriting email-based IDs in local sessions is removed along with them. **(proposed)**
 - **Friends tab.** The Friends tab and the friend picker on Start Session are not part of the spec. In M3 they stay as mock UI, and they don't add anyone to a Firestore session. People join only through a code or invite link (AC-06, AC-07).
 - **Fakes first.** Every new service ships with a fake in `Services/Fake/` in the same merge request, so `-useFakeServices` UI tests and Windows teammates are never blocked by Firestore.
 
@@ -824,7 +828,7 @@ code/
     OverlapApp.swift            @main: FirebaseApp.configure(), builds AppServices, handles onOpenURL
     AppState.swift
     Route.swift
-    Views/                      Login/, Home/, StartSession/, JoinSession/, Session/ (SessionView, GridView, DayListView, SlotCell, AddToCalendarButton),
+    Views/                      Login/, Home/ (HomeView, SessionsView, SignedInTabs, UpcomingSessionsList, UpcomingSessionRow, HomeRowText), StartSession/, JoinSession/, Session/ (SessionView, SessionGridView, SessionDayListView, SessionCell, SessionGridFormatter; AddToCalendarButton with T-27),
                                 Calendar/ (proposed: CalendarView, CalendarMonthView, CalendarDayStrip, CalendarDayCell, DaySlotsView, CalendarDayBadge, SlotState, SlotRow),
                                 Compare/ (T-17: CompareView, ComparePeopleList, OverlapSlotsView)
     ViewModels/                 One file per ViewModel in §3
