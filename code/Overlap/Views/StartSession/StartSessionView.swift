@@ -1,50 +1,67 @@
+import OverlapCore
 import SwiftUI
 
+// AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t20-start-session.md.
 struct StartSessionView: View {
-    @EnvironmentObject private var backend: SessionStore
-    var friends: Set<String>
-    @Binding var path: [Route]
-    @State private var name = ""
-    @State private var start = Calendar.current.startOfDay(for: .now)
-    @State private var end = Calendar.current.date(byAdding: .day, value: 4, to: Calendar.current.startOfDay(for: .now))!
-    @State private var minutes = 60
-    @State private var sessionID: UUID?
-    @State private var sharing = false
-    private var valid: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    var body: some View {
-        Page {
-            if let sessionID, let session = backend.session(sessionID) {
-                SectionTitle(text: session.name)
-                Text("\(session.dateRange) · \(session.minutes) minutes").foregroundStyle(.secondary)
-                CodeCard(code: session.code)
-                Button("Mark my times") { path.append(.times(sessionID)) }.buttonStyle(ActionStyle(primary: false))
-                Button { sharing = true } label: { Label("Send invite", systemImage: "square.and.arrow.up") }.buttonStyle(ActionStyle())
-                Button("See best times") { path.append(.best(sessionID)) }.buttonStyle(ActionStyle(primary: false))
-            } else {
-                Field(title: "Session name") { TextField("Club meeting, study group…", text: $name) }
-                VStack(alignment: .leading, spacing: 16) {
-                    DatePicker("From", selection: $start, in: Calendar.current.startOfDay(for: .now)..., displayedComponents: .date)
-                    DatePicker("To", selection: $end, in: start...Calendar.current.date(byAdding: .day, value: 13, to: start)!, displayedComponents: .date)
-                }.padding(16).background(Palette.surface, in: RoundedRectangle(cornerRadius: 14))
-                Field(title: "Meeting length") {
-                    Picker("Meeting length", selection: $minutes) {
-                        Text("30 minutes").tag(30)
-                        Text("1 hour").tag(60)
-                        Text("2 hours").tag(120)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if !friends.isEmpty { Note(text: "\(friends.count) selected friends will be included.", symbol: "person.2") }
-                Button("Create session") { sessionID = backend.create(name: name, start: start, end: end, minutes: minutes, friends: friends) }
-                    .buttonStyle(ActionStyle()).disabled(!valid).opacity(valid ? 1 : 0.4)
-                Note(text: "Create a session to get your code, mark your times, and invite the group.")
-            }
+  @State private var model: StartSessionViewModel
+
+  init(services: AppServices, userID: String) {
+    _model = State(initialValue: StartSessionViewModel(services: services, userID: userID))
+  }
+
+  var body: some View {
+    @Bindable var model = model
+    Page {
+      if let session = model.createdSession {
+        Text(verbatim: session.name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+        Card {
+          Text("start.codeLabel").font(.subheadline).foregroundStyle(.secondary)
+          Text(verbatim: session.code).font(.largeTitle.monospaced().bold()).tracking(4)
+            .textSelection(.enabled)
+            .accessibilityIdentifier("start.code")
+            .accessibilityLabel(
+              Text(verbatim: session.code.map(String.init).joined(separator: " ")))
+          Button("start.copy") { UIPasteboard.general.string = session.code }
+            .frame(minHeight: 48).accessibilityIdentifier("start.copy")
         }
-        .navigationTitle("Start session")
-        .onChange(of: start) { _, value in end = min(max(end, value), Calendar.current.date(byAdding: .day, value: 13, to: value)!) }
-        .sheet(isPresented: $sharing, onDismiss: {
-            if let sessionID { path.append(.best(sessionID)) }
-        }) {
-            if let sessionID, let session = backend.session(sessionID) { InviteSheet(message: session.invite) }
+        ShareLink(item: InviteLink.message(eventName: session.name, code: session.code)) {
+          Label("start.invite", systemImage: "square.and.arrow.up")
         }
+        .buttonStyle(ActionStyle()).accessibilityIdentifier("start.invite")
+        Text("start.createdNote").font(.subheadline).foregroundStyle(.secondary)
+      } else {
+        Field(title: String(localized: "start.nameLabel")) {
+          TextField("start.namePlaceholder", text: $model.name)
+            .textInputAutocapitalization(.sentences).submitLabel(.done)
+            .accessibilityIdentifier("start.name")
+        }.disabled(model.isLoading)
+        DatePicker(
+          "start.dateLabel", selection: $model.startDate,
+          in: Calendar.current.startOfDay(for: .now)..., displayedComponents: .date
+        ).padding(16).background(Palette.surface, in: RoundedRectangle(cornerRadius: 14))
+          .accessibilityIdentifier("start.date").disabled(model.isLoading)
+        Text("start.gridNote").font(.subheadline).foregroundStyle(.secondary)
+        Button {
+          Task { await model.createTapped() }
+        } label: {
+          if model.isLoading {
+            ProgressView().tint(Palette.background).accessibilityLabel(Text("start.creating"))
+          } else {
+            Text("start.create")
+          }
+        }
+        .buttonStyle(ActionStyle()).disabled(!model.canCreate)
+        .accessibilityIdentifier("start.create")
+        if let message = model.errorMessage {
+          Note(text: message, symbol: "exclamationmark.circle")
+            .accessibilityIdentifier("start.error")
+        } else if !model.isOnline {
+          Note(text: String(localized: "start.offline"), symbol: "wifi.slash")
+            .accessibilityIdentifier("start.offline")
+        }
+      }
     }
+    .navigationTitle("start.title")
+    .task { await model.observeConnectivity() }
+  }
 }

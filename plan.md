@@ -53,7 +53,10 @@ then Firestore, Start, Join, routing, and verification. T-24 follows with native
 the shared scheme, existing tests, UI flows, and the CI handover command. Each is committed and
 submitted separately; implementation progress does not count as reviewed/merged completion.
 The contracts/fakes increment is draft MR !47 (60 passing app-logic tests). The next branch,
-`feature/T-20-firestore-sessions`, adds the SDK adapter and app startup injection; it depends on !47. Firebase CLI access is verified, but deployed rules still
+`feature/T-20-firestore-sessions`, adds the SDK adapter and app startup injection (draft MR !49).
+MR !47 has merged; !49 includes main and now targets main.
+`feature/T-20-start-session` replaces local creation with the injected service, code sharing, and
+a standard seven-day grid. Open Availability follows with the session route increment. Firebase CLI access is verified, but deployed rules still
 differ from the reviewed rules in main (remote release last updated Nov 8); deployment remains
 a T-19/T-23 follow-up.
 
