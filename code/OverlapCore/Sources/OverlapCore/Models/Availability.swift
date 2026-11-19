@@ -1,3 +1,4 @@
+// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-availability.md.
 import Foundation
 
 /// One participant's confirmed free slots in a session, stored at

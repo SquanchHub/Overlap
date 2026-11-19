@@ -1,3 +1,4 @@
+// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-availability.md.
 /// How many confirmed participants are free in each slot of a session (T-21, AC-10).
 /// See design.md §5.2.
 public struct GroupAvailability: Equatable, Sendable {

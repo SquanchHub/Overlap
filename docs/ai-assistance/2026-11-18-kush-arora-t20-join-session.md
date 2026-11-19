@@ -6,7 +6,7 @@
 | Student | Kush Siddarth Arora |
 | Assistant | Codex (GPT-6) |
 | Tasks | T-20 / #14 checklist item 4; approved T-19/T-23 rules deployment |
-| Branches and MRs | `feature/T-20-join-session`; depends on !51; review pending |
+| Branches and MRs | `feature/T-20-join-session`; !51 has merged; review pending |
 
 ## What the Assistant Did
 
@@ -32,6 +32,6 @@
 
 ## Follow-Ups
 
-- Review/merge !51 first and retarget this MR to main.
+- Integrated current main (`76edb65`) after !51 and !50 merged; this MR targets main. Incoming changes since the tested merge base are assistance citations only.
 - Checklist item 5 adds the real session destination and pending-invite routing; this increment shows a joined result instead of navigating into the old local grid.
 - T-21/T-22 still supply the shared availability service/grid and real Home list. Friends remains a separate integration gap.

@@ -1,3 +1,4 @@
+// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-availability.md.
 /// The 0–4 shade of a Group-mode cell (T-21). See design.md §2.3 and §5.2.
 public enum HeatLevel {
   /// 0 when `count` is 0 (or nobody is in the session); otherwise 1...4 by

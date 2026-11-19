@@ -56,7 +56,7 @@ The contracts/fakes increment is draft MR !47 (60 passing app-logic tests). The 
 `feature/T-20-firestore-sessions`, adds the SDK adapter and app startup injection (draft MR !49).
 MR !47 has merged; !49 includes main and now targets main.
 `feature/T-20-start-session` replaces local creation with the injected service, code sharing, and
-a standard seven-day grid (draft MR !51). Open Availability follows with the session route increment.
+a standard seven-day grid (MR !51, merged). Open Availability follows with the session route increment.
 `feature/T-20-join-session` adds service-based joining, code normalization and explicit submission,
 localized failures and retry, with 70 passing app-logic tests. Session navigation follows next. Firebase CLI access is verified. With explicit student approval, reviewed main rules (`db8382b`)
 were deployed Nov 18 after all 56 emulator tests passed; published source matched exactly.
