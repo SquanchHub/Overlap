@@ -67,8 +67,8 @@ The iOS app can't be built or run on Windows. You can build and test `OverlapCor
 ## Checks
 
 Run these commands from the `code/` folder. The simulator build and Swift package tests are available.
-Native app unit/UI test targets are still T-24 work, so `xcodebuild test` is not yet a working check;
-use the portable calendar-state test command below until those targets are added.
+The native `OverlapTests` target is present. The UI target and shared Test action are separate
+T-24 review increments; use the portable app-logic command below until the shared scheme lands.
 
 | Check | Command | Runs On |
 |-------|---------|---------|

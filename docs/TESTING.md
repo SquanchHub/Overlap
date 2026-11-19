@@ -15,6 +15,7 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 
 | AC | Method | Test Name or Manual Steps | Last Result | Date |
 |----|--------|---------------------------|-------------|------|
+| T-24 / #18 checkbox 1 | Native build | Hosted OverlapTests target compiles the production app and all current test sources; temporary ignored verification scheme | Native build-for-testing and all 95 native tests pass on iPhone 17 / iOS 26.3; shared scheme remains its next increment. | 2026-11-18 |
 | AC-06 to AC-08 (T-20 routing state) | Unit / build | `InviteRoutingStateTests`: pending invite consumed once after sign-in, signed-in routing, invalid links, latest pending invite and sign-out reset; service-backed destination compiles | 75 app-logic tests and simulator build pass; native navigation checks and the shared grid remain pending. | 2026-11-18 |
 | AC-07, AC-08 (T-20 Join screen) | Unit / build | `JoinSessionViewModelTests`: no automatic prefill submission, normalization, malformed/unknown codes, idempotent success, offline retry, capacity and account checks | 70 app-logic tests and simulator build pass; native UI flows and session navigation follow. | 2026-11-18 |
 | AC-05, AC-06 (T-20 Start screen) | Unit / build | `StartSessionViewModelTests`: trimmed name limits, standard grid, preserved result on repeat submission, offline retry, account-change rejection; shared invite uses `InviteLink.message` | 64 app-logic tests pass (four new). UI and live SDK creation checks pending; route button follows in checklist item 5. | 2026-11-18 |
