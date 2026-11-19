@@ -28,11 +28,11 @@ Keep this list short. Each team member should have no more than two active tasks
 | ID | Task | Implements (user stories: criteria) | Owner | Issue / Branch |
 |----|------|------------|-------|----------------|
 | T-19 | Session models and session security rules. Add `Session`, `GridSpec`, `SessionCode`, `InviteLink`, and `SessionList` to `OverlapCore`, with the tests in design.md §5.3. Add the `sessions` and `sessionCodes` rules from design.md §4.2, with emulator tests. Deploy the rules to the real Firebase project (`overlap-b7f52`), and record the live AC-01 and AC-02 check that T-14 left open. | US-02, US-07: AC-05, AC-07, AC-08 (models and rules); AC-01, AC-02 (live check) | Zachary Fitzpatrick | Issue: to be created; `feature/T-19-session-models-rules` |
-| T-20 | Session service, Start Session, and Join Session. Add the `SessionService` protocol, `AppServices`, and fake services, then `FirestoreSessionService`: create a session and its code in one transaction, join by code, listen to one session, and list the user's sessions. Build `StartSessionViewModel` and `JoinSessionViewModel` (design.md §3): Start Session shows the code and a **Send Invite** share sheet; Join Session shows the errors in design.md §2.2. Invite links (`overlap://join?code=`) open Join, including after sign-in. | US-02: AC-05, AC-06, AC-07, AC-08 | Kush Arora | Issue: to be created; `feature/T-20-start-join` |
+| T-20 | Session service, Start Session, and Join Session. Add the `SessionService` protocol, `AppServices`, and fake services, then `FirestoreSessionService`: create a session and its code in one transaction, join by code, listen to one session, and list the user's sessions. Build `StartSessionViewModel` and `JoinSessionViewModel` (design.md §3): Start Session shows the code and a **Send Invite** share sheet; Join Session shows the errors in design.md §2.2. Invite links (`overlap://join?code=`) open Join, including after sign-in. | US-02: AC-05, AC-06, AC-07, AC-08 | Kush Arora | Issue: #14; `feature/T-20-start-join` |
 | T-21 | Session availability and live group counts. Add `Availability`, `GroupAvailability`, `HeatLevel`, and `SyncStatus` to `OverlapCore`. Add the `sessions/{id}/availability/{uid}` rules with tests. Build `AvailabilityService` (Firestore and fake), `DraftStore`, and `SessionViewModel` (design.md §3), with ViewModel tests: Confirm saves the draft, and other participants' confirms update the counts live. | US-01, US-05: AC-09, AC-10, AC-11 | Arsalan Ahmad | Issue: to be created; `feature/T-21-session-availability` |
 | T-22 | Session screen, Home, and offline. Build the shared Session screen (`SessionView`, grid, day list, cells) on `SessionViewModel`, with **My Times** and **Group** modes, replacing `AvailabilityView` and the mock `BestTimesView`. `HomeViewModel` lists upcoming sessions from Firestore through `SessionList.upcoming`. Turn on Firestore's persistent cache, add `ConnectivityMonitor` and the offline banners, and remove the phone-only session storage from `SessionStore`. Verify AC-03 on two devices and AC-12 after a force-quit. | US-01, US-05, US-07: AC-03, AC-04, AC-09 to AC-12 (screens) | Vincent Zhou | Issue: to be created; `feature/T-22-session-screen-home` |
 | T-23 | CI/CD pipeline. Add `.gitlab-ci.yml` with the jobs in design.md §5.6: `OverlapCore` tests and `swift format lint` on Linux, and the Firestore rules tests on the emulator (Node 24, committed `package-lock.json`). Add an iOS simulator build job if a macOS runner is available. Add a manual job on `main` that deploys the Firestore rules to `overlap-b7f52` from a masked CI/CD variable. Point `.firebaserc` at the real project for deploys; tests keep `demo-overlap`. Update the README Checks and the Definition of Done. | All user stories (checks on every merge request) | Zachary Fitzpatrick | Issue: to be created; `chore/T-23-ci-pipeline` |
-| T-24 | Make the app tests runnable. Add `OverlapTests` (unit) and `OverlapUITests` (UI) targets to the Xcode project and the Overlap scheme's Test action, so `xcodebuild test` runs. Today the folders exist but the project has no test targets. Get the existing tests passing, then add the UI flows in design.md §5.3 as the M3 screens land. | Supports testing of US-01, US-02, US-05, US-07 (AC-05 to AC-12) | Kush Arora | Issue: to be created; `fix/T-24-test-targets` |
+| T-24 | Make the app tests runnable. Add `OverlapTests` (unit) and `OverlapUITests` (UI) targets to the Xcode project and the Overlap scheme's Test action, so `xcodebuild test` runs. Today the folders exist but the project has no test targets. Get the existing tests passing, then add the UI flows in design.md §5.3 as the M3 screens land. | Supports testing of US-01, US-02, US-05, US-07 (AC-05 to AC-12) | Kush Arora | Issue: #18; `fix/T-24-test-targets` |
 
 Calendar/Firebase verification follow-up (Nov 12, under T-21): repair Calendar listener cleanup,
 failed-write status, and retry behavior, merged through MR !44 in `8ebb5e5`.
@@ -46,6 +46,16 @@ repair the merged rule tests, and validate the new models against the existing C
 
 T-19 model dependency is resolved by `ba9c9aa` (Nov 12): T-20, T-21, and T-22 can use the merged
 Core session models. Rule validation and deployment review do not mark the remaining M3 services complete.
+
+T-20 / #14 and T-24 / #18 implementation started Nov 18. Review increments follow their checklist
+items, beginning with `feature/T-20-service-contracts`. T-20 first supplies session interfaces/fakes,
+then Firestore, Start, Join, routing, and verification. T-24 follows with native unit/UI targets,
+the shared scheme, existing tests, UI flows, and the CI handover command. Each is committed and
+submitted separately; implementation progress does not count as reviewed/merged completion.
+The first increment has passing fake-service regression tests; app startup switches to the new
+container in the Firestore increment. Firebase CLI access is verified, but deployed rules still
+differ from the reviewed rules in main (remote release last updated Nov 8); deployment remains
+a T-19/T-23 follow-up.
 
 ## Next
 
