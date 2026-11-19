@@ -30,8 +30,16 @@
 		D00000000000000000000001 /* OverlapUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OverlapUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		E00000000000000000000001 /* App resource exceptions */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (Resources/Info.plist,);
+			target = A00000000000000000000005 /* Overlap */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		A00000000000000000000008 /* Overlap */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Overlap; sourceTree = "<group>"; };
+		A00000000000000000000008 /* Overlap */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (E00000000000000000000001 /* App resource exceptions */,); explicitFileTypes = {}; explicitFolders = (); path = Overlap; sourceTree = "<group>"; };
 		C00000000000000000000002 /* OverlapTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = OverlapTests; sourceTree = "<group>"; };
 		D00000000000000000000002 /* OverlapUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = OverlapUITests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
