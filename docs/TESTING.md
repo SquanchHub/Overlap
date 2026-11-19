@@ -244,3 +244,31 @@ documents, and the session/code/availability documents, verify their absence, th
 manifest. If signup or creation fails partway, look up the unique attempted emails and sessions
 hosted by their UIDs as well. Never enable this environment variable in CI or normal test runs.
 Two-device UI, offline force-quit behavior and physical-device checks remain pending.
+
+### T-24 handover to T-23: native test command
+
+The committed shared `Overlap` scheme now contains the hosted unit and UI targets. From the
+repository root, choose a simulator installed on the macOS runner (`xcrun simctl list devices available`):
+
+```bash
+mkdir -p test-results
+xcodebuild \
+  -project code/Overlap.xcodeproj \
+  -scheme Overlap \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -parallel-testing-enabled NO \
+  -resultBundlePath test-results/Overlap.xcresult \
+  test
+```
+
+Use the runner's available iPhone name, or `platform=iOS Simulator,id=<UDID>`, and a fresh result
+bundle path for each run. Upload `test-results/*.xcresult` as job artifacts even on failure. This
+same command structure was verified locally on iPhone 17 / iOS 26.3 with a dedicated simulator ID;
+execution on a GitLab macOS runner has not been verified. Ordinary tests select fake services and
+do not need Firebase credentials. Never set `OVERLAP_FIREBASE_LIVE_CHECKS` in CI. A physical-device
+or live-backend check is separate from this command.
+
+The pipeline remains Zachary's T-23 work / MR !46; this handover does not edit its CI configuration
+or credentials. The existing repository-wide formatting findings are still a separate T-23
+requirement, as design.md §5.6 already records. Vincent's T-22 toggle/confirm UI flow remains
+pending, so the UI coverage checklist is not fully complete.

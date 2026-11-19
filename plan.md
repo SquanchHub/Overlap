@@ -29,10 +29,10 @@ Keep this list short. Each team member should have no more than two active tasks
 |----|------|------------|-------|----------------|
 | T-19 | Session models and session security rules. Add `Session`, `GridSpec`, `SessionCode`, `InviteLink`, and `SessionList` to `OverlapCore`, with the tests in design.md §5.3. Add the `sessions` and `sessionCodes` rules from design.md §4.2, with emulator tests. Deploy the rules to the real Firebase project (`overlap-b7f52`), and record the live AC-01 and AC-02 check that T-14 left open. | US-02, US-07: AC-05, AC-07, AC-08 (models and rules); AC-01, AC-02 (live check) | Zachary Fitzpatrick | Issue: to be created; `feature/T-19-session-models-rules` |
 | T-20 | Session service, Start Session, and Join Session. Add the `SessionService` protocol, `AppServices`, and fake services, then `FirestoreSessionService`: create a session and its code in one transaction, join by code, listen to one session, and list the user's sessions. Build `StartSessionViewModel` and `JoinSessionViewModel` (design.md §3): Start Session shows the code and a **Send Invite** share sheet; Join Session shows the errors in design.md §2.2. Invite links (`overlap://join?code=`) open Join, including after sign-in. | US-02: AC-05, AC-06, AC-07, AC-08 | Kush Arora | Issue: #14; `feature/T-20-start-join` |
-| T-21 | Session availability and live group counts. Add `Availability`, `GroupAvailability`, `HeatLevel`, and `SyncStatus` to `OverlapCore`. Add the `sessions/{id}/availability/{uid}` rules with tests. Build `AvailabilityService` (Firestore and fake), `DraftStore`, and `SessionViewModel` (design.md §3), with ViewModel tests: Confirm saves the draft, and other participants' confirms update the counts live. | US-01, US-05: AC-09, AC-10, AC-11 | Arsalan Ahmad | Issue: to be created. Part 1 (Core types and session availability rules, with tests) merged from `feature/T-21-session-availability`. Part 2 (`AvailabilityService` Firestore and fake, `DraftStore`, `SessionViewModel`, with tests) on `feature/T-21-session-viewmodel`, ready for review; needs a Mac build and test run before merging. |
+| T-21 | Session availability and live group counts. Add `Availability`, `GroupAvailability`, `HeatLevel`, and `SyncStatus` to `OverlapCore`. Add the `sessions/{id}/availability/{uid}` rules with tests. Build `AvailabilityService` (Firestore and fake), `DraftStore`, and `SessionViewModel` (design.md §3), with ViewModel tests: Confirm saves the draft, and other participants' confirms update the counts live. | US-01, US-05: AC-09, AC-10, AC-11 | Arsalan Ahmad | Issue: to be created. Part 1 (Core types and session availability rules, with tests) merged from `feature/T-21-session-availability`. Part 2 (`AvailabilityService` Firestore and fake, `DraftStore`, `SessionViewModel`, with tests) merged via `a3fda50`; native app tests pass on a Mac, and the native Firebase check verifies shared availability. |
 | T-22 | Session screen, Home, and offline. Build the shared Session screen (`SessionView`, grid, day list, cells) on `SessionViewModel`, with **My Times** and **Group** modes, replacing `AvailabilityView` and the mock `BestTimesView`. `HomeViewModel` lists upcoming sessions from Firestore through `SessionList.upcoming`. Turn on Firestore's persistent cache, add `ConnectivityMonitor` and the offline banners, and remove the phone-only session storage from `SessionStore`. Verify AC-03 on two devices and AC-12 after a force-quit. | US-01, US-05, US-07: AC-03, AC-04, AC-09 to AC-12 (screens) | Vincent Zhou | Issue: to be created; `feature/T-22-session-screen-home` |
 | T-23 | CI/CD pipeline. Add `.gitlab-ci.yml` with the jobs in design.md §5.6: `OverlapCore` tests and `swift format lint` on Linux, and the Firestore rules tests on the emulator (Node 24, committed `package-lock.json`). Add an iOS simulator build job if a macOS runner is available. Add a manual job on `main` that deploys the Firestore rules to `overlap-b7f52` from a masked CI/CD variable. Point `.firebaserc` at the real project for deploys; tests keep `demo-overlap`. Update the README Checks and the Definition of Done. | All user stories (checks on every merge request) | Zachary Fitzpatrick | Issue: to be created; `chore/T-23-ci-pipeline` |
-| T-24 | Make the app tests runnable. Add `OverlapTests` (unit) and `OverlapUITests` (UI) targets to the Xcode project and the Overlap scheme's Test action, so `xcodebuild test` runs. Today the folders exist but the project has no test targets. Get the existing tests passing, then add the UI flows in design.md §5.3 as the M3 screens land. | Supports testing of US-01, US-02, US-05, US-07 (AC-05 to AC-12) | Kush Arora | Issue: #18; `fix/T-24-test-targets` |
+| T-24 | Make the app tests runnable. Add `OverlapTests` (unit) and `OverlapUITests` (UI) targets to the Xcode project and the Overlap scheme's Test action, so `xcodebuild test` runs. Native targets and the shared scheme are merged. Keep the existing tests passing and finish the UI flows in design.md §5.3 as the M3 screens land. | Supports testing of US-01, US-02, US-05, US-07 (AC-05 to AC-12) | Kush Arora | Issue: #18; `fix/T-24-test-targets` |
 
 Calendar/Firebase verification follow-up (Nov 12, under T-21): repair Calendar listener cleanup,
 failed-write status, and retry behavior, merged through MR !44 in `8ebb5e5`.
@@ -47,41 +47,34 @@ repair the merged rule tests, and validate the new models against the existing C
 T-19 model dependency is resolved by `ba9c9aa` (Nov 12): T-20, T-21, and T-22 can use the merged
 Core session models. Rule validation and deployment review do not mark the remaining M3 services complete.
 
-T-20 / #14 and T-24 / #18 implementation started Nov 18. Review increments follow their checklist
-items, beginning with `feature/T-20-service-contracts`. T-20 first supplies session interfaces/fakes,
-then Firestore, Start, Join, routing, and verification. T-24 follows with native unit/UI targets,
-the shared scheme, existing tests, UI flows, and the CI handover command. Each is committed and
-submitted separately; implementation progress does not count as reviewed/merged completion.
-The contracts/fakes increment is draft MR !47 (60 passing app-logic tests). The next branch,
-`feature/T-20-firestore-sessions`, adds the SDK adapter and app startup injection (draft MR !49).
-MR !47 has merged; !49 includes main and now targets main.
-`feature/T-20-start-session` replaces local creation with the injected service, code sharing, and
-a standard seven-day grid (MR !51, merged). Open Availability follows with the session route increment.
-`feature/T-20-join-session` adds service-based joining, code normalization and explicit submission,
-localized failures and retry (draft MR !54), with 70 passing app-logic tests.
-`feature/T-20-session-routing` adds the real session destination, Start/Join transitions, and pending
-invites through sign-in (75 app-logic tests). T-24 native targets/scheme are needed before finishing
-the native verification in T-20 checklist item 6. Shared availability editing remains T-21/T-22. Firebase CLI access is verified. With explicit student approval, reviewed main rules (`db8382b`)
-were deployed Nov 18 after all 56 emulator tests passed; published source matched exactly.
-Twelve live backend-contract checks passed and all temporary records/accounts were removed.
-See docs/TESTING.md; native SDK/UI checks remain open.
-T-24 checkbox 1 is on `fix/T-24-unit-test-target`: the hosted unit bundle compiles against the
-production app, with Debug testability enabled. A temporary ignored scheme verifies this target;
-the shared scheme remains a separate review increment.
-T-24 checkbox 2 is on `fix/T-24-ui-test-target`: the native UI target builds, with an explicit
-`-useFakeServices` launch smoke test (draft MR !59).
-T-24 checkbox 3 is on `fix/T-24-shared-test-scheme`: the committed Overlap scheme includes both
-targets and selects fake services only for tests. Debug builds use the selected active architecture
-to keep the app aligned with its Swift package dependencies.
+T-20 / #14 increments were submitted separately and are now merged: service contracts/fakes
+(!47), Firestore sessions (!49), Start (!51), Join (!54), reviewed routing integration (!57), and
+native verification (!62). The routing integration recovers the reviewed !55 work into main.
+Main `cafa1d2` includes these increments and the T-24 native test foundations.
 
-T-24 checkbox 4 is on `fix/T-24-test-build-cleanup`: verify the existing app/Core suites and
-exclude the app Info.plist from copied resources while retaining its build-setting reference.
+With explicit student approval, reviewed main rules (`db8382b`) were deployed Nov 18 after all
+56 emulator tests passed; published source matched exactly. Twelve live backend-contract checks
+passed. The subsequent native Swift SDK check passed creation, normalized/idempotent joining,
+membership privacy, both users' session lists, and shared availability. All temporary accounts and
+documents were removed and verified absent. See docs/TESTING.md for limits and repeat instructions.
 
-T-20 checkbox 6 is on `feature/T-20-session-verification`: delayed-response submission tests and
-an opt-in native Firebase adapter check with temporary-account cleanup. UI coverage follows in T-24.
+T-24 / #18 checkboxes 1–4 are merged: hosted native unit tests (!58), the UI target (!59), the shared
+Overlap scheme (!60), and existing-test/resource cleanup (!61). Debug testability and active
+architecture are configured; Info.plist is a build input rather than a copied app resource.
+The normal shared scheme passes 99 native app tests with the live Firebase test skipped by default
+(100 discovered). Portable app tests pass 99 tests; Core passes 112 tests.
 
-T-24 checkbox 5 is on `fix/T-24-session-ui-flows`: signup, Start, Join and pending-invite UI flows.
-Kush explicitly left Vincent's grid/Home work to him; toggle/confirm UI coverage remains pending T-22.
+T-24 checkbox 5 is submitted in !63 (`fix/T-24-session-ui-flows`): all five UI tests pass, including
+launch smoke, signup, Start/code/open/back Home, invalid/valid Join, and a pending invite through
+signup that requires explicit joining. Test-only fixture data requires Debug and explicit fake/UI
+launch flags. Kush explicitly left Vincent's grid/Home work to him; toggle/confirm UI coverage
+remains pending T-22, and this checkbox stays open.
+
+T-24 checkbox 6 is on `docs/T-24-test-command`, based on !63: the root-level native test command,
+runner selection and result artifacts are documented for T-23. CI configuration remains
+Zachary's MR !46; GitLab runner execution is not claimed. New MRs target main and identify review
+prerequisites. Teammates review and merge them. Two-device UI and offline force-quit acceptance
+checks remain pending T-22; no completion of those checks is claimed here.
 
 ## Next
 

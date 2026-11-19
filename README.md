@@ -73,10 +73,13 @@ Its Test action selects fake services; normal Run launches use the configured Fi
 | Check | Command | Runs On |
 |-------|---------|---------|
 | Build | `xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'generic/platform=iOS Simulator' build` | macOS |
-| Unit tests (app) | `xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'platform=iOS Simulator,name=<iPhone simulator name>' test` (list names with `xcrun simctl list devices available`) | macOS |
+| App and UI tests | `xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'platform=iOS Simulator,name=<iPhone simulator name>' test` (list names with `xcrun simctl list devices available`) | macOS |
 | Unit tests (`OverlapCore`) | `swift test --package-path OverlapCore` | macOS, Windows |
 | Firestore rules tests | `cd firebase && npm install && firebase emulators:exec --only firestore --project demo-overlap "npm test"` | macOS, Windows |
 | Format | `swift format lint --recursive Overlap OverlapCore` | macOS, Windows |
+
+The root-level native test command and runner requirements for T-23 are in the
+[CI handover](./docs/TESTING.md#t-24-handover-to-t-23-native-test-command).
 
 To confirm the app meets its requirements, check the acceptance criteria in [spec.md](./spec.md). Record results in [docs/TESTING.md](./docs/TESTING.md).
 
