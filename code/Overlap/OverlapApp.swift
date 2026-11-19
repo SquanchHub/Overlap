@@ -27,22 +27,28 @@ struct OverlapApp: App {
 enum Route: Hashable {
   case start(Set<String>)
   case join(String)
+  case session(id: String)
   case times(UUID)
   case best(UUID)
   case confirm(UUID, TimeSlot)
   case account, guide, compare
 }
 
+// AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t20-session-routing.md.
 struct RootView: View {
   @EnvironmentObject private var backend: SessionStore
   @Environment(\.services) private var services
   @State private var tab = 0
   @State private var path: [Route] = []
   @State private var showGuide = false
+  @State private var invites = InviteRoutingState()
+  @State private var suppressWelcomeForInvite = false
   var body: some View {
     Group {
       if backend.currentUserID == nil {
-        LoginView { showGuide = true }
+        LoginView {
+          if !suppressWelcomeForInvite { showGuide = true }
+        }
       } else {
         NavigationStack(path: $path) {
           TabView(selection: $tab) {
@@ -62,15 +68,26 @@ struct RootView: View {
             switch route {
             case .start:
               if let services {
-                StartSessionView(services: services, userID: backend.userID)
+                StartSessionView(services: services, userID: backend.userID, onOpen: openSession)
               } else {
                 Text("start.failure")
               }
             case .join(let code):
               if let services {
-                JoinSessionView(services: services, userID: backend.userID, initialCode: code)
+                JoinSessionView(
+                  services: services, userID: backend.userID, initialCode: code, onJoin: openSession
+                ).id(code)
               } else {
                 Text("join.failure")
+              }
+            case .session(let id):
+              if let services {
+                SessionEntryView(
+                  services: services, userID: backend.userID, sessionID: id, path: $path
+                )
+                .id(id)
+              } else {
+                Text("session.entry.failure")
               }
             case .times(let id): AvailabilityView(sessionID: id, path: $path)
             case .best(let id): BestTimesView(sessionID: id, path: $path)
@@ -85,21 +102,34 @@ struct RootView: View {
             }
           }
         }
+        .id(backend.userID)
         .sheet(isPresented: $showGuide) { NavigationStack { GuideView() } }
       }
     }
     .onChange(of: backend.currentUserID) { _, value in
+      path = []
+      tab = 0
       if value == nil {
-        path = []
-        tab = 0
+        invites.clear()
+        showGuide = false
+        suppressWelcomeForInvite = false
+      } else if let code = invites.takePendingInvite() {
+        showGuide = false
+        path = [.join(code)]
       }
     }
     .onOpenURL { url in
-      guard url.scheme == "overlap", url.host == "join",
-        let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(
-          where: { $0.name == "code" })?.value
-      else { return }
-      path = [.join(code)]
+      if let code = invites.receive(url, isSignedIn: backend.currentUserID != nil) {
+        tab = 0
+        showGuide = false
+        path = [.join(code)]
+      } else if invites.pendingInviteCode != nil {
+        suppressWelcomeForInvite = true
+      }
     }
+  }
+
+  private func openSession(_ id: String) {
+    if path.isEmpty { path = [.session(id: id)] } else { path[path.count - 1] = .session(id: id) }
   }
 }

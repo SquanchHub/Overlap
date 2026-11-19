@@ -1114,7 +1114,10 @@ availability grid and Home/list replacement; until those land, the entry screen 
 availability entry is unavailable rather than save into the old phone-only PlanningSession store.
 View models never start tasks in initializers. Start/Join operations expose loading/error state,
 check connectivity, suppress repeated submissions, and preserve the same created result on retry.
-T-24 adds native unit/UI test targets and a shared scheme in separate review increments.
+T-24 adds native unit/UI test targets and a shared scheme in separate review increments. These
+prerequisites precede T-20 checklist item 6 so its native verification can run. `InviteRoutingState`
+stores only a pending normalized code; RootView owns navigation and consumes it once on sign-in.
+The welcome sheet is suppressed for that invite, and any account change resets the navigation stack.
 Dependent MRs initially target their preceding branch; retarget them to main after dependencies
 merge. Teammates approve and merge; this session does not approve or merge its own MRs.
 
