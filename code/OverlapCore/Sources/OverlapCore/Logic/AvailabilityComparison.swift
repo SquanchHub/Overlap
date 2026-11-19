@@ -1,3 +1,4 @@
+// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-05-arsalan-ahmad-t17-availability.md.
 /// How much of the compared group is free in one slot.
 public enum OverlapLevel: Equatable, Sendable {
   /// Nobody compared is free (or nobody is being compared).
