@@ -1,0 +1,199 @@
+import Foundation
+import Observation
+import OverlapCore
+
+// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md.
+
+/// State for the shared Session screen (T-21; the screen itself is T-22): your draft and
+/// confirmed times, and the group's live counts. See design.md §3.
+///
+/// Not here yet: recommendations (T-26), calendar import (T-25), and picking the final time
+/// (T-27). design.md §3 lists them; their tasks add them to this ViewModel.
+@MainActor
+@Observable
+final class SessionViewModel {
+  enum LoadState: Equatable {
+    case loading, loaded, noAccess, failed
+  }
+
+  enum Mode: Equatable {
+    case mine, group
+  }
+
+  private(set) var loadState: LoadState = .loading
+  private(set) var session: Session?
+  /// Set by the mode picker; also switched to Group after Confirm.
+  var mode: Mode = .mine
+  private(set) var draft: Set<Int> = []
+  /// Your slots from your own availability document; nil until your first Confirm.
+  private(set) var confirmed: Set<Int>?
+  private(set) var group = GroupAvailability(counts: [], respondedCount: 0, participantCount: 0)
+  private(set) var isOnline: Bool
+  private(set) var errorMessage: String?
+  private(set) var ownHasPendingWrites = false
+
+  let sessionID: String
+  let userID: String
+
+  var isHost: Bool { session?.hostId == userID }
+
+  var syncStatus: SyncStatus {
+    SyncStatus.derive(
+      hasConfirmed: confirmed != nil, draft: draft, confirmed: confirmed ?? [],
+      hasPendingWrites: ownHasPendingWrites)
+  }
+
+  /// Confirm is enabled after loading, when you've never confirmed or the draft has changed.
+  /// Confirming an empty selection is allowed ("not free at any of these times").
+  var canConfirm: Bool {
+    loadState == .loaded && (confirmed == nil || draft != confirmed)
+  }
+
+  @ObservationIgnored private let services: AppServices
+  @ObservationIgnored private var availabilities: [Availability] = []
+  @ObservationIgnored private var hasSession = false
+  @ObservationIgnored private var hasAvailability = false
+
+  /// Stores only its arguments; listening starts in `start()` (design.md §1).
+  init(sessionID: String, userID: String, services: AppServices) {
+    self.sessionID = sessionID
+    self.userID = userID
+    self.services = services
+    isOnline = services.connectivity.isOnline
+  }
+
+  /// Listens to the session, its availability, and connectivity until the view's task ends.
+  func start() async {
+    await withTaskGroup(of: Void.self) { tasks in
+      tasks.addTask { await self.listenToSession() }
+      tasks.addTask { await self.listenToAvailability() }
+      tasks.addTask { await self.listenToConnectivity() }
+    }
+  }
+
+  /// Toggles one slot of your draft in My Times mode, and saves the draft on this device.
+  func cellTapped(slot: Int) {
+    guard loadState == .loaded, mode == .mine, let session,
+      (0..<session.grid.slotCount).contains(slot)
+    else { return }
+    if draft.contains(slot) { draft.remove(slot) } else { draft.insert(slot) }
+    services.drafts.save(draft, sessionID: sessionID, userID: userID)
+  }
+
+  /// Saves the draft as your availability without waiting for the server, then shows Group mode.
+  func confirmTapped() {
+    guard canConfirm else { return }
+    let slots = draft
+    do {
+      // `.calendar` arrives with calendar import (T-25).
+      try services.availability.confirm(
+        sessionID: sessionID, slots: slots, source: .manual
+      ) { [weak self] error in
+        self?.confirmFailed(slots: slots, error: error)
+      }
+    } catch {
+      confirmFailed(slots: slots, error: error)
+      return
+    }
+    services.drafts.clear(sessionID: sessionID, userID: userID)
+    // The listener reports the cached write right away; setting it here keeps the status from
+    // flashing "Unconfirmed changes" until it does.
+    confirmed = slots
+    errorMessage = nil
+    mode = .group
+  }
+
+  // MARK: Listening
+
+  private func listenToSession() async {
+    do {
+      for try await value in services.sessions.session(id: sessionID) {
+        session = value
+        hasSession = true
+        recomputeGroup()
+        finishLoadingIfReady()
+      }
+    } catch {
+      streamFailed(error)
+    }
+  }
+
+  private func listenToAvailability() async {
+    do {
+      for try await snapshot in services.availability.availability(sessionID: sessionID) {
+        receive(snapshot)
+      }
+    } catch {
+      streamFailed(error)
+    }
+  }
+
+  private func listenToConnectivity() async {
+    for await online in services.connectivity.updates() {
+      isOnline = online
+    }
+  }
+
+  private func receive(_ snapshot: AvailabilitySnapshot) {
+    availabilities = snapshot.availabilities
+    ownHasPendingWrites = snapshot.ownHasPendingWrites
+    let own = snapshot.availabilities.first { $0.userId == userID }.map { Set($0.slots) }
+    if loadState == .loaded {
+      // A change to your own document, for example a confirm from your other device, replaces
+      // the draft only when you have no unconfirmed changes.
+      if draft == (confirmed ?? []) { draft = own ?? [] }
+      confirmed = own
+    }
+    hasAvailability = true
+    recomputeGroup()
+    finishLoadingIfReady()
+  }
+
+  /// The draft is built only once both first snapshots have arrived, so it never starts from
+  /// incomplete data (design.md §2.2).
+  private func finishLoadingIfReady() {
+    guard loadState == .loading, hasSession, hasAvailability else { return }
+    let own = availabilities.first { $0.userId == userID }.map { Set($0.slots) }
+    confirmed = own
+    draft = services.drafts.load(sessionID: sessionID, userID: userID) ?? own ?? []
+    mode = own == nil ? .mine : .group
+    loadState = .loaded
+  }
+
+  private func recomputeGroup() {
+    guard let session else { return }
+    group = GroupAvailability.combine(
+      availabilities, participantIds: session.participantIds, grid: session.grid)
+  }
+
+  // MARK: Errors
+
+  private func streamFailed(_ error: Error) {
+    if error is CancellationError { return }
+    switch error as? SessionError {
+    case .noAccess, .notFound:
+      loadState = .noAccess
+    default:
+      errorMessage = Self.message(for: error, saving: false)
+      if loadState == .loading { loadState = .failed }
+    }
+  }
+
+  /// Keeps the attempted selection as the draft so nothing the user marked is lost.
+  private func confirmFailed(slots: Set<Int>, error: Error) {
+    draft = slots
+    services.drafts.save(slots, sessionID: sessionID, userID: userID)
+    errorMessage = Self.message(for: error, saving: true)
+  }
+
+  private static func message(for error: Error, saving: Bool) -> String {
+    switch error as? SessionError {
+    case .unauthenticated: String(localized: "session.error.signedOut")
+    case .noAccess, .notFound: String(localized: "session.error.noAccess")
+    default:
+      saving
+        ? String(localized: "session.error.saveFailed")
+        : String(localized: "session.error.loadFailed")
+    }
+  }
+}

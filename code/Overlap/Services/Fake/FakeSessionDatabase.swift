@@ -15,6 +15,10 @@ final class FakeSessionDatabase: @unchecked Sendable {
 
   var listenerCount: Int { lock.withLock { listeners.count } }
 
+  /// The current record, for fake services that check membership (T-21).
+  /// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md.
+  func session(id: String) -> Session? { lock.withLock { records[id] } }
+
   func observe(_ listener: @escaping @Sendable ([Session]) -> Void) -> @Sendable () -> Void {
     let id = UUID()
     lock.withLock {

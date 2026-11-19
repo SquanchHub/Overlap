@@ -1,6 +1,7 @@
 // swift-tools-version: 6.0
 // Production calendar logic tests; the iOS app is built by Overlap.xcodeproj.
-// AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-slot-selection.md.
+// AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-slot-selection.md and
+// docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md.
 import PackageDescription
 
 let package = Package(
@@ -24,6 +25,7 @@ let package = Package(
         "Services/Device/NWConnectivityMonitor.swift",
         "Services/Firebase/AppServices+Firebase.swift",
         "Services/Firebase/FirestoreSessionService.swift",
+        "Services/Firebase/FirestoreAvailabilityService.swift",
         "Services/Device/.gitkeep",
         "Services/Device/LocalCredentials.swift",
         "Services/Fake/.gitkeep",
@@ -74,6 +76,13 @@ let package = Package(
         "Services/Fake/FakeSessionDatabase.swift",
         "Services/Fake/FakeSessionService.swift",
         "Services/Fake/FakeConnectivityMonitor.swift",
+        "Services/Protocols/AvailabilityService.swift",
+        "Services/Protocols/DraftStore.swift",
+        "Services/Fake/FakeAvailabilityDatabase.swift",
+        "Services/Fake/FakeAvailabilityService.swift",
+        "Services/Fake/InMemoryDraftStore.swift",
+        "Services/Device/UserDefaultsDraftStore.swift",
+        "ViewModels/SessionViewModel.swift",
 
         "Services/Firebase/CalendarSyncState.swift",
         "Services/Firebase/ListenerBox.swift",

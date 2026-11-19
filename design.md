@@ -240,6 +240,10 @@ On success, it navigates to the Session screen (AC-07). The flow is described in
 
 **Other errors** (for example a failed final-time update) show `errorMessage` as text under the header (`session.error`).
 
+- **If loading fails for another reason** (offline with nothing cached, Firebase unavailable), `loadState` is `.failed` and `errorMessage` says "Couldn't load this session. Check your connection and try again." (T-21)
+- **If the server rejects a Confirm,** the attempted selection stays as the draft (and is saved on the phone), and `errorMessage` says "Couldn't save your times. Your selection is kept on this phone; try Confirm again." (T-21)
+- **If the user is signed out,** `errorMessage` says "You're signed out. Sign in again to continue." The strings are `session.error.*` keys in `Localizable.xcstrings`.
+
 From top to bottom:
 
 1. **Header.**
@@ -374,11 +378,13 @@ Each screen has one ViewModel, created by its view with the services from the en
 | `JoinSessionViewModel` | `code`, `isLoading`, `errorMessage`, `joinedSessionID: String?` | `joinTapped()` |
 | `CalendarViewModel` **(proposed)** | `displayedMonth`, `selectedDay`, `today`, `timeZone`, `rows: [SlotRow]`, `bulkAction`, `badge(for:)` | `showPreviousMonth()`, `showNextMonth()`, `showToday()`, `select(day:)`, `toggle(minuteOfDay:)`, `performBulkAction()`, `updateClock(now:timeZone:)` |
 | `CompareViewModel` (T-17) | `loadState: .loading \| .loaded \| .failed`, `people: [ComparePerson]`, `selectedIDs: [String]`, `displayedMonth`, `selectedDay`, `today`, `timeZone`, `rows: [CompareRow]`, `unmarkedSelection: [ComparePerson]`, `badge(for:)` | `start()`, `retryTapped()`, `toggle(personID:)`, `select(day:)`, `showPreviousMonth()`, `showNextMonth()`, `showToday()`, `updateClock(now:timeZone:)` |
-| `SessionViewModel` | `loadState: .loading \| .loaded \| .noAccess`, `session: Session?`, `isHost`, `mode: Mode`, `draft: Set<Int>`, `confirmed: Set<Int>?`, `syncStatus: SyncStatus`, `group: GroupAvailability`, `recommendations: [Recommendation]`, `isOnline`, `calendarAccessDenied`, `pendingImport: Set<Int>?`, `pendingFinalSlot: Int?`, `errorMessage` | `start()`, `cellTapped(slot:)`, `confirmTapped()`, `importTapped()`, `confirmImportReplace()`, `cancelImportReplace()`, `pickTapped(slot:)`, `confirmFinalSlot()`, `cancelFinalSlot()` |
+| `SessionViewModel` | `loadState: .loading \| .loaded \| .noAccess \| .failed`, `session: Session?`, `isHost`, `mode: Mode` (settable by the mode picker), `draft: Set<Int>`, `confirmed: Set<Int>?`, `syncStatus: SyncStatus`, `canConfirm`, `group: GroupAvailability`, `recommendations: [Recommendation]`, `isOnline`, `calendarAccessDenied`, `pendingImport: Set<Int>?`, `pendingFinalSlot: Int?`, `errorMessage` | `start()`, `cellTapped(slot:)`, `confirmTapped()`, `importTapped()`, `confirmImportReplace()`, `cancelImportReplace()`, `pickTapped(slot:)`, `confirmFinalSlot()`, `cancelFinalSlot()` |
 
 `enum Mode { case mine, group }` lives in the app target. `SyncStatus` lives in `OverlapCore` ([§5.2](#52-overlapcore-api)).
 
 **`SessionViewModel` behavior:**
+
+> **Built in T-21 (Nov 18):** listening, loading, toggling, confirming, live group counts, sync status, and errors, with ViewModel tests in `code/OverlapTests/SessionViewModelTests.swift`. Not built yet, each added by its own task: `recommendations` (T-26), calendar import and `.calendar` as the confirm source (T-25), and picking the final time (T-27). `Mode` is nested as `SessionViewModel.Mode`.
 - **Listening.** `start()` subscribes to `sessions.session(id:)`, `availability.availability(sessionID:)`, and `connectivity.updates()`. On every update, it recomputes `group` with `GroupAvailability.combine` and `recommendations` with `Recommender.recommend` (from `OverlapCore`).
 - **Loading.** `loadState` stays `.loading` until both the first session value and the first availability snapshot have arrived. Then:
   - `confirmed` is set from the user's own availability document, if there is one.
@@ -388,7 +394,7 @@ Each screen has one ViewModel, created by its view with the services from the en
   A permission-denied error from the session stream sets `.noAccess`.
 - **Later changes to your own document** (for example, a confirm from your other device): update `confirmed`. If the draft equaled the *old* confirmed slots (no unconfirmed changes), set `draft` to the new confirmed slots too; otherwise leave the draft alone.
 - **Toggling.** `cellTapped(slot:)`, in My Times mode, toggles the slot in `draft` and immediately calls `drafts.save(...)`. Unconfirmed toggles then survive a force-quit or going offline (QR-04).
-- **Confirming.** `confirmTapped()` calls `availability.confirm(...)`, then `drafts.clear(...)`, then sets `mode = .group`.
+- **Confirming.** `confirmTapped()` calls `availability.confirm(...)`, then `drafts.clear(...)`, then sets `mode = .group`. It also sets `confirmed` to the draft right away, so the status doesn't flash "Unconfirmed changes" before the listener reports the cached write. If `confirm` throws, or its `onError` reports a server rejection, the attempted selection is kept as the draft and saved with `drafts.save(...)`.
   - `source` is `.calendar` if an import was applied since the last confirm, even if the user edited cells afterwards; otherwise `.manual`.
   - It does **not** wait for the server; see [§4.6](#46-offline-and-persistence-ac-12-qr-04).
 - **Importing.** `importTapped()` runs the import flow ([§4.4](#44-flows)).
@@ -1092,7 +1098,7 @@ public enum AvailabilityComparison {
 subscription; an adapter rejects other UIDs. `AppServices` initially holds `auth`, `sessions`, and
 `connectivity`, the dependencies used by T-20. T-21/T-22 extend it with availability/drafts and
 notification/calendar services as those implementations land, rather than shipping placeholder
-implementations that appear to save real data. The existing Calendar factory stays in place. The SwiftUI `services` environment value remains
+implementations that appear to save real data. T-21 (Nov 18) added `availability` (`FirestoreAvailabilityService` live, `FakeAvailabilityService` with a shared `FakeAvailabilityDatabase` in fake mode) and `drafts` (`UserDefaultsDraftStore` live, `InMemoryDraftStore` in fake mode). The existing Calendar factory stays in place. The SwiftUI `services` environment value remains
 optional until the root injects it; missing injection never selects fake storage.
 The fake session database is shared by injected fake services and supports live streams, membership,
 code collisions, host-only finalization, and cancellation. Fake mode is selected explicitly by
@@ -1140,14 +1146,17 @@ protocol SessionService: Sendable {
                                                               // not async: write goes to the cache; onError if the server rejects it
 }
 
-struct AvailabilitySnapshot: Sendable {
+struct AvailabilitySnapshot: Equatable, Sendable {
     var availabilities: [Availability]
     var ownHasPendingWrites: Bool
 }
 
 protocol AvailabilityService: Sendable {
     func availability(sessionID: String) -> AsyncThrowingStream<AvailabilitySnapshot, Error>
-    func confirm(sessionID: String, slots: Set<Int>, source: Availability.Source) throws  // not async: write goes to the cache
+    func confirm(sessionID: String, slots: Set<Int>, source: Availability.Source,
+                 onError: @escaping @Sendable @MainActor (Error) -> Void) throws
+        // not async: write goes to the cache. Throws for problems found before writing
+        // (signed out, no backend, more than 1344 slots); onError if the server rejects it (T-21)
 }
 
 protocol CalendarService: Sendable {
