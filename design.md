@@ -1124,8 +1124,10 @@ T-24 adds native unit/UI test targets and a shared scheme in separate review inc
 prerequisites precede T-20 checklist item 6 so its native verification can run. `InviteRoutingState`
 stores only a pending normalized code; RootView owns navigation and consumes it once on sign-in.
 The welcome sheet is suppressed for that invite, and any account change resets the navigation stack.
-Dependent MRs initially target their preceding branch; retarget them to main after dependencies
-merge. Teammates approve and merge; this session does not approve or merge its own MRs.
+New MRs target `main` and name their prerequisite MRs in the description. Feature branches remain
+incremental; their diffs include prerequisites until those merge into main. Review and merge the
+prerequisites first. This avoids losing reviewed work in a dependency branch that has already
+merged. Teammates approve and merge; this session does not approve or merge its own MRs.
 
 ```swift
 protocol AuthService: Sendable {

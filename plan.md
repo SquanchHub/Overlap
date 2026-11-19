@@ -65,6 +65,9 @@ the native verification in T-20 checklist item 6. Shared availability editing re
 were deployed Nov 18 after all 56 emulator tests passed; published source matched exactly.
 Twelve live backend-contract checks passed and all temporary records/accounts were removed.
 See docs/TESTING.md; native SDK/UI checks remain open.
+T-24 checkbox 1 is on `fix/T-24-unit-test-target`: the hosted unit bundle compiles against the
+production app, with Debug testability enabled. A temporary ignored scheme verifies this target;
+the UI target and shared scheme remain separate review increments.
 
 ## Next
 

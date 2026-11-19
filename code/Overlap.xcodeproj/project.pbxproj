@@ -11,14 +11,25 @@
 		A00000000000000000000015 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000012 /* FirebaseFirestore */; };
 		A00000000000000000000016 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000013 /* FirebaseCore */; };
 		B00000000000000000000003 /* OverlapCore in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000002 /* OverlapCore */; };
+		C0000000000000000000000C /* OverlapCore in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000002 /* OverlapCore */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C0000000000000000000000B = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = A00000000000000000000005; remoteInfo = Overlap; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		C0000000000000000000000A = {isa = PBXTargetDependency; target = A00000000000000000000005 /* Overlap */; targetProxy = C0000000000000000000000B; };
+/* End PBXTargetDependency section */
 
 /* Begin PBXFileReference section */
 		A00000000000000000000009 /* Overlap.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Overlap.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C00000000000000000000001 /* OverlapTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OverlapTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A00000000000000000000008 /* Overlap */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Overlap; sourceTree = "<group>"; };
+		C00000000000000000000002 /* OverlapTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = OverlapTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -33,6 +44,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C00000000000000000000005 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (C0000000000000000000000C /* OverlapCore in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -40,6 +52,7 @@
 			isa = PBXGroup;
 			children = (
 				A00000000000000000000008 /* Overlap */,
+				C00000000000000000000002 /* OverlapTests */,
 				A00000000000000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -48,6 +61,7 @@
 			isa = PBXGroup;
 			children = (
 				A00000000000000000000009 /* Overlap.app */,
+				C00000000000000000000001 /* OverlapTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -81,6 +95,19 @@
 			productReference = A00000000000000000000009 /* Overlap.app */;
 			productType = "com.apple.product-type.application";
 		};
+		C00000000000000000000003 /* OverlapTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C00000000000000000000007;
+			buildPhases = (C00000000000000000000004, C00000000000000000000005, C00000000000000000000006,);
+			buildRules = ();
+			dependencies = (C0000000000000000000000A,);
+			fileSystemSynchronizedGroups = (C00000000000000000000002 /* OverlapTests */,);
+			name = OverlapTests;
+			packageProductDependencies = (B00000000000000000000002 /* OverlapCore */,);
+			productName = OverlapTests;
+			productReference = C00000000000000000000001 /* OverlapTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -90,6 +117,7 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2630;
+				TargetAttributes = {C00000000000000000000003 = {CreatedOnToolsVersion = 26.3; TestTargetID = A00000000000000000000005; }; };
 			};
 			buildConfigurationList = A00000000000000000000002 /* Build configuration list for PBXProject "Overlap" */;
 			compatibilityVersion = "Xcode 16.0";
@@ -109,6 +137,7 @@
 			projectRoot = "";
 			targets = (
 				A00000000000000000000005 /* Overlap */,
+				C00000000000000000000003 /* OverlapTests */,
 			);
 		};
 /* End PBXProject section */
@@ -121,6 +150,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C00000000000000000000006 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -131,6 +161,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C00000000000000000000004 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -139,6 +170,7 @@
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
 				EXCLUDED_SOURCE_FILE_NAMES = (
 					".gitkeep",
 					Info.plist,
@@ -208,6 +240,38 @@
 			};
 			name = Release;
 		};
+		C00000000000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks",);
+				PRODUCT_BUNDLE_IDENTIFIER = edu.wisc.overlap.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Overlap.app/Overlap";
+			};
+			name = Debug;
+		};
+		C00000000000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks",);
+				PRODUCT_BUNDLE_IDENTIFIER = edu.wisc.overlap.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Overlap.app/Overlap";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -229,6 +293,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		C00000000000000000000007 = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000008 /* Debug */, C00000000000000000000009 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
