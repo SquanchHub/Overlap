@@ -1,4 +1,5 @@
 import FirebaseCore
+import OverlapCore
 import SwiftUI
 
 @main
@@ -11,7 +12,17 @@ struct OverlapApp: App {
     let useFakeServices = ProcessInfo.processInfo.arguments.contains("-useFakeServices")
     if !useFakeServices { AppDelegate.configureFirebaseIfAvailable() }
     // AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t20-firestore-sessions.md.
-    let services = useFakeServices ? AppServices.fake() : AppServices.live()
+    var services = useFakeServices ? AppServices.fake() : AppServices.live()
+    #if DEBUG
+      // AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t24-ui-flows.md.
+      if useFakeServices && ProcessInfo.processInfo.arguments.contains("-uiTestSession") {
+        let fixture = Session(
+          id: "ui-test-session", name: "Study group", code: "K7MQ2X", hostId: "ui-test-host",
+          participantIds: ["ui-test-host"],
+          grid: .standard(startDay: .now, timeZone: .current), createdAt: .now)
+        services = .fake(database: FakeSessionDatabase(sessions: [fixture]))
+      }
+    #endif
     self.services = services
     _backend = StateObject(wrappedValue: SessionStore(authService: services.auth))
   }
