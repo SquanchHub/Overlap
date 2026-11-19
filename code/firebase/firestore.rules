@@ -86,6 +86,25 @@ service cloud.firestore {
       );
 
       allow delete: if false;
+
+      // Each participant's confirmed free slots in this session (T-21). See design.md §4.2.
+      // AI assistance: see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-availability.md.
+      match /availability/{userId} {
+        // Participants can read everyone's availability in the session, including list queries.
+        allow read: if signedIn() && me() in sessionDoc(sessionId).participantIds;
+        // Only your own document, only while you're a participant, and only these fields.
+        allow create, update: if signedIn()
+          && me() == userId
+          && me() in sessionDoc(sessionId).participantIds
+          && request.resource.data.keys().hasOnly(['userId', 'slots', 'confirmedAt', 'source'])
+          && request.resource.data.keys().hasAll(['userId', 'slots', 'confirmedAt', 'source'])
+          && request.resource.data.userId == me()
+          && request.resource.data.slots is list
+          && request.resource.data.slots.size() <= 1344   // 14 days × 96 fifteen-minute slots
+          && request.resource.data.confirmedAt is timestamp
+          && request.resource.data.source in ['manual', 'calendar'];
+        allow delete: if false;
+      }
     }
   }
 }
