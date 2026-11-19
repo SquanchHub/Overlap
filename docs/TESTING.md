@@ -15,6 +15,7 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 
 | AC | Method | Test Name or Manual Steps | Last Result | Date |
 |----|--------|---------------------------|-------------|------|
+| AC-05 to AC-08 (T-20 service contracts only) | Unit (Swift Testing) | `FakeSessionServiceTests`: shared-client streams, idempotent membership, private reads, sign-out cleanup, code collisions, capacity, host finalization, validation, and connectivity | Pass: 9 new tests; 60 app-logic tests total. No live session adapter or UI acceptance test in this increment. | 2026-11-18 |
 | *AC-01 (example)* | *Unit* | *`AddTaskViewModelTest.savesTrimmedTitleOnce`* | *Pass* | *[date]* |
 | *AC-03 (example)* | *Manual* | *Save two tasks, force-stop the app, enable airplane mode, relaunch; confirm both tasks appear.* | *Pass* | *[date]* |
 | None (T-15 calendar, "UI for calendar") | Unit (Swift Testing) | `CalendarDateTests`, `CalendarMonthTests`, `MonthGridTests`, `CalendarSlotsTests` in `OverlapCore`: month lengths, weekdays, grids 2020 to 2030, DST days, slot rules | Pass (36 tests, macOS) | 2026-11-04 |

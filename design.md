@@ -1086,6 +1086,26 @@ public enum AvailabilityComparison {
 
 ### 5.4 Service protocols (app target)
 
+**T-20 implementation increments (Nov 18):** One MR covers each issue #14 checklist item.
+`SessionService.sessions(for:)` takes the signed-in UID explicitly, matching Home's account-scoped
+subscription; an adapter rejects other UIDs. `AppServices` initially holds `auth`, `sessions`, and
+`connectivity`, the dependencies used by T-20. T-21/T-22 extend it with availability/drafts and
+notification/calendar services as those implementations land, rather than shipping placeholder
+implementations that appear to save real data. The existing Calendar factory stays in place. The SwiftUI `services` environment value remains
+optional until the root injects it; missing injection never selects fake storage.
+The fake session database is shared by injected fake services and supports live streams, membership,
+code collisions, host-only finalization, and cancellation. Fake mode is selected explicitly by
+`-useFakeServices`; production without Firebase returns an unavailable error.
+
+T-20's route delivers a real session to a focused session entry screen. T-21/T-22 supply the full
+availability grid and Home/list replacement; until those land, the entry screen must state that
+availability entry is unavailable rather than save into the old phone-only PlanningSession store.
+View models never start tasks in initializers. Start/Join operations expose loading/error state,
+check connectivity, suppress repeated submissions, and preserve the same created result on retry.
+T-24 adds native unit/UI test targets and a shared scheme in separate review increments.
+Dependent MRs initially target their preceding branch; retarget them to main after dependencies
+merge. Teammates approve and merge; this session does not approve or merge its own MRs.
+
 ```swift
 protocol AuthService: Sendable {
     var currentUserID: String? { get }
@@ -1097,7 +1117,7 @@ protocol AuthService: Sendable {
 }
 
 protocol SessionService: Sendable {
-    func sessionsForCurrentUser() -> AsyncThrowingStream<[Session], Error>
+    func sessions(for userID: String) -> AsyncThrowingStream<[Session], Error>
     func session(id: String) -> AsyncThrowingStream<Session, Error>
     func createSession(name: String, grid: GridSpec) async throws -> Session
     func joinSession(code: String) async throws -> Session    // code is already normalized; throws SessionError
@@ -1136,7 +1156,10 @@ protocol NotificationService: Sendable {
     func sessionUpdated(_ session: Session, currentUserID: String)  // option B schedules here; option A does nothing
 }
 
-enum SessionError: Error { case notFound, offline, full, codeGenerationFailed }
+enum SessionError: Error, Equatable, Sendable {
+    case notFound, offline, full, codeGenerationFailed
+    case unauthenticated, unavailable, invalidInput, noAccess, malformedData
+}
 ```
 
 **Exception: `DayMarksStore` (T-15).** The calendar screen reads and writes marks through one protocol that lives in `OverlapCore` (`Logic/DayMarksStore.swift`), not in the app target:
