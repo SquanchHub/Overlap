@@ -6,7 +6,7 @@
 | Student | Kush Siddarth Arora |
 | Assistant | Codex (GPT-6) |
 | Tasks | T-20 / #14 checklist item 3 |
-| Branches and MRs | `feature/T-20-start-session`; dependent on draft MR !49; review pending |
+| Branches and MRs | `feature/T-20-start-session`; draft MR !51; MR !49 merged; review pending |
 
 ## What the Assistant Did
 
@@ -25,10 +25,11 @@
 
 - `swift test --package-path code`: 64 tests passed, including four new Start view-model tests.
 - iOS simulator Debug build, strict formatting of changed Swift files, catalog JSON parsing, and `git diff --check` passed.
+- After integrating main, all 112 Core tests and 56 rules emulator tests passed.
 - Sharing uses SwiftUI ShareLink; actual share-target interaction, live Firebase creation, and manual AC checks have not been verified.
 
 ## Follow-Ups
 
-- Review/merge !49 first and retarget this MR to main afterward.
+- Integrated current main (`db8382b`), including merged !49 and !48, without conflicts; retargeted !51 to main.
 - Open Availability and the real session route follow in checklist item 5; this screen does not send users into the old local-only grid.
 - T-19/T-23 must deploy the reviewed rules before live sessions can work.
