@@ -69,7 +69,10 @@ T-24 checkbox 1 is on `fix/T-24-unit-test-target`: the hosted unit bundle compil
 production app, with Debug testability enabled. A temporary ignored scheme verifies this target;
 the shared scheme remains a separate review increment.
 T-24 checkbox 2 is on `fix/T-24-ui-test-target`: the native UI target builds, with an explicit
-`-useFakeServices` launch smoke test.
+`-useFakeServices` launch smoke test (draft MR !59).
+T-24 checkbox 3 is on `fix/T-24-shared-test-scheme`: the committed Overlap scheme includes both
+targets and selects fake services only for tests. Debug builds use the selected active architecture
+to keep the app aligned with its Swift package dependencies.
 
 ## Next
 

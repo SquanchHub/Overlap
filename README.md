@@ -67,8 +67,8 @@ The iOS app can't be built or run on Windows. You can build and test `OverlapCor
 ## Checks
 
 Run these commands from the `code/` folder. The simulator build and Swift package tests are available.
-The native `OverlapTests` and `OverlapUITests` targets are present. The shared Test action is
-a separate T-24 review increment; use the portable app-logic command below until that scheme lands.
+The shared `Overlap` scheme runs `OverlapTests` and `OverlapUITests` through `xcodebuild test`.
+Its Test action selects fake services; normal Run launches use the configured Firebase backend.
 
 | Check | Command | Runs On |
 |-------|---------|---------|

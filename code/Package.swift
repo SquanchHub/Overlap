@@ -1,5 +1,5 @@
 // swift-tools-version: 6.0
-// Production calendar logic tests; the iOS app is built by Overlap.xcodeproj.
+// Production app logic tests; the iOS app is built by Overlap.xcodeproj.
 // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-slot-selection.md and
 // docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md.
 import PackageDescription
