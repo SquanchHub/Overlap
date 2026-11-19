@@ -26,7 +26,7 @@
 
 - All 70 portable app-logic tests passed, including six new Join tests.
 - iOS simulator Debug build passed.
-- Changed-file formatting, catalog validation, and diff checks will be finalized before push.
+- Strict formatting of changed Swift files, catalog JSON parsing, and `git diff --check` passed.
 - Rules compilation/deployment succeeded; published release updated 2026-11-19 00:46 UTC (November 18 locally).
 - The live checks used the JavaScript SDK, not the Swift adapter. Swift SDK end-to-end checks, two-device/offline behavior, and UI acceptance checks remain pending.
 

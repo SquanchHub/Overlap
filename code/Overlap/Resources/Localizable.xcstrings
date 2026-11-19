@@ -1,6 +1,138 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "join.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join session"
+          }
+        }
+      }
+    },
+    "join.codeLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session code"
+          }
+        }
+      }
+    },
+    "join.codePlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K7MQ2X"
+          }
+        }
+      }
+    },
+    "join.instructions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the code your host shared, or open their invite link to fill it in."
+          }
+        }
+      }
+    },
+    "join.submit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join session"
+          }
+        }
+      }
+    },
+    "join.joining": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joining session…"
+          }
+        }
+      }
+    },
+    "join.success": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ve joined this session"
+          }
+        }
+      }
+    },
+    "join.notFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No session found with that code."
+          }
+        }
+      }
+    },
+    "join.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re offline. Connect to join a session."
+          }
+        }
+      }
+    },
+    "join.full": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session is full."
+          }
+        }
+      }
+    },
+    "join.signInAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please sign in again to join a session."
+          }
+        }
+      }
+    },
+    "join.failure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t join the session. Check your connection and try again."
+          }
+        }
+      }
+    },
     "start.title": {
       "extractionState": "manual",
       "localizations": {

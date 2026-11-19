@@ -66,7 +66,12 @@ struct RootView: View {
               } else {
                 Text("start.failure")
               }
-            case .join(let code): JoinSessionView(initialCode: code, path: $path, tab: $tab)
+            case .join(let code):
+              if let services {
+                JoinSessionView(services: services, userID: backend.userID, initialCode: code)
+              } else {
+                Text("join.failure")
+              }
             case .times(let id): AvailabilityView(sessionID: id, path: $path)
             case .best(let id): BestTimesView(sessionID: id, path: $path)
             case .confirm(let id, let slot): ConfirmView(sessionID: id, slot: slot, path: $path)
