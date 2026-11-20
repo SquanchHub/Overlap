@@ -1,4 +1,5 @@
 // swift-tools-version: 6.0
+// AI assistance: docs/ai-assistance/2026-11-19-kush-arora-t24-portable-integration.md.
 // Production app logic tests; the iOS app is built by Overlap.xcodeproj.
 // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-slot-selection.md and
 // docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md.
@@ -52,15 +53,18 @@ let package = Package(
         "Views/Home/.gitkeep",
         "Views/Home/HomeView.swift",
         "Views/Home/SessionsView.swift",
+        "Views/Home/SignedInTabs.swift",
+        "Views/Home/UpcomingSessionRow.swift",
+        "Views/Home/UpcomingSessionsList.swift",
+        "Views/Session/SessionCell.swift",
+        "Views/Session/SessionDayListView.swift",
+        "Views/Session/SessionGridView.swift",
+        "Views/Session/SessionView.swift",
         "Views/JoinSession/.gitkeep",
         "Views/JoinSession/JoinSessionView.swift",
         "Views/Login/.gitkeep",
         "Views/Login/LoginView.swift",
         "Views/Session/.gitkeep",
-        "Views/Session/AvailabilityView.swift",
-        "Views/Session/SessionEntryView.swift",
-        "Views/Session/BestTimesView.swift",
-        "Views/Session/ConfirmView.swift",
         "Views/Shared/Components.swift",
         "Views/StartSession/.gitkeep",
         "Views/StartSession/StartSessionView.swift",
@@ -83,6 +87,9 @@ let package = Package(
         "Services/Fake/InMemoryDraftStore.swift",
         "Services/Device/UserDefaultsDraftStore.swift",
         "ViewModels/SessionViewModel.swift",
+        "ViewModels/HomeViewModel.swift",
+        "Views/Home/HomeRowText.swift",
+        "Views/Session/SessionGridFormatter.swift",
 
         "Services/Firebase/CalendarSyncState.swift",
         "Services/Firebase/ListenerBox.swift",
@@ -91,7 +98,6 @@ let package = Package(
         "ViewModels/StartSessionViewModel.swift",
         "ViewModels/JoinSessionViewModel.swift",
         "ViewModels/InviteRoutingState.swift",
-        "ViewModels/SessionEntryViewModel.swift",
         "ViewModels/CalendarViewModel.swift",
         "ViewModels/CompareViewModel.swift",
         "Views/Calendar/SlotRow.swift",

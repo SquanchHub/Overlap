@@ -76,6 +76,10 @@ Zachary's MR !46; GitLab runner execution is not claimed. New MRs target main an
 prerequisites. Teammates review and merge them. Two-device UI and offline force-quit acceptance
 checks remain pending T-22; no completion of those checks is claimed here.
 
+T-24 integration follow-up after Vincent's T-22 merge (`a4a52e1`): repair the portable
+test manifest for removed and newly added sources. All 112 portable app tests pass;
+native grid UI verification follows separately. Submitted on `fix/T-24-portable-integration`.
+
 ## Next
 
 Not active yet. Move a task to Active Tasks only when its owner starts it.
