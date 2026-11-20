@@ -1300,6 +1300,9 @@ GitLab CI runs the checks from the [README](./README.md#checks) on every merge r
 | Custom URL scheme for invite links | Universal links (`https://…`) | Universal links need a paid developer account and a hosted website. The invite always includes the code as plain text. **(proposed)** |
 | M2 availability as one `availability/{uid}` document per account, keyed by date (T-17) | Session subcollections now; one document per day | Sessions are out of scope for M2. One document per account means one listener for your own marks and one list query for Compare. |
 | Root availability is private after T-19 | Original M2 collection-wide reads | Preserves the merged privacy policy. The older Compare query is blocked until sharing and its queries are implemented consistently. |
+
+The personal Calendar saved notice says "Saved to your account." It does not promise that
+other accounts can compare these private marks; sharing through a session uses its separate grid.
 | Fall back to fake availability when Firebase isn't configured (T-17) | Crash or show an error | Matches T-14's startup rule (no `GoogleService-Info.plist` means no Firebase), and keeps the Compare screen usable in UI tests with `-useFakeServices`. |
 | Don't migrate M1 mock sessions to Firestore (M3) **(proposed)** | Upload each phone's saved `PlanningSession`s on first launch | They're demo data on one phone, with mock participants who have no accounts. Migrating would need a second data model for one release. |
 | Keep the Calendar tab and `availability/{uid}` separate from session availability through M3 **(proposed)** | Copy Calendar marks into each session; drop the Calendar tab | Sessions are the M3 priority. Pre-filling a session from the Calendar tab can be added later, the way calendar import (AC-17) is. |
