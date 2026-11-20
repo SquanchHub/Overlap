@@ -1,6 +1,7 @@
 import XCTest
 
-// AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t24-ui-flows.md.
+// AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t24-ui-flows.md
+// and docs/ai-assistance/2026-11-19-kush-arora-t24-test-integration.md.
 final class SessionFlowUITests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = false
@@ -212,5 +213,28 @@ final class SessionFlowUITests: XCTestCase {
     XCTAssertEqual(status.label, "Saved")
     XCTAssertEqual(app.staticTexts["session.responded"].label, "1 of 2 responded")
     XCTAssertFalse(app.buttons["session.confirm"].exists)
+
+    // Recreate the screen through Home to verify the confirmed selection loads again.
+    tap(app.buttons["session.home"], in: app)
+    tap(app.buttons["home.row.ui-test-session"], in: app)
+    // Confirmed sessions reopen in Group mode; return to My Times to edit.
+    tap(app.segmentedControls["session.mode"].buttons["My Times"], in: app)
+    let restored = app.buttons["session.cell.0"]
+    XCTAssertTrue(restored.waitForExistence(timeout: 15))
+    XCTAssertTrue(restored.isSelected)
+    XCTAssertEqual(status.label, "Saved")
+    XCTAssertFalse(app.buttons["session.confirm"].isEnabled)
+
+    // Removing the last mark must also be confirmable; an empty response is valid.
+    tap(restored, in: app)
+    XCTAssertFalse(restored.isSelected)
+    XCTAssertEqual(status.label, "Unconfirmed changes")
+    tap(app.buttons["session.confirm"], in: app)
+    let cleared = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "label ENDSWITH %@", ", 0 of 2 free"),
+      object: app.descendants(matching: .any)["session.cell.0"])
+    XCTAssertEqual(XCTWaiter.wait(for: [cleared], timeout: 10), .completed)
+    XCTAssertEqual(status.label, "Saved")
+    XCTAssertEqual(app.staticTexts["session.responded"].label, "1 of 2 responded")
   }
 }

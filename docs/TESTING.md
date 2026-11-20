@@ -16,7 +16,7 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 | AC | Method | Test Name or Manual Steps | Last Result | Date |
 |----|--------|---------------------------|-------------|------|
 | AC-05 to AC-08 (T-20 verification) | Native SDK / ViewModels | Delayed create/join responses check repeated taps and account switches; opt-in native Firebase test covers two accounts, creation, normalized/idempotent join, privacy, lists and shared availability | 99 portable tests pass; live native check passes, temporary accounts/records removed. Normal native regression passes 99 tests, with the live test skipped by default. | 2026-11-18 |
-| T-24 / #18 checkbox 5 (partial) | XCUITest | Signup to Home; Start/code/open; malformed, unknown and valid Join; pending invite before signup and explicit Join | Pass: all five native UI tests, including launch smoke, on iPhone 17 / iOS 26.3; zero failures. Toggle/confirm remains pending Vincent's T-22 grid. | 2026-11-18 |
+| T-24 / #18 integrated UI coverage | XCUITest / native regression | Signup, Start/code/Home, invalid/valid Join, pending invite through signup, toggle on/off, confirm and Group counts, reopen saved marks, confirm an empty response | All six UI cases verified: five passed in the integrated run; the extended grid case passed its corrected targeted rerun. Native: 112 passed, one opt-in live test skipped. Portable app: 112 passed; Core: 112 passed. Final changes await MR review/merge. | 2026-11-19 |
 | T-24 / #18 checkbox 4 | Existing tests / build | Native app tests, portable app logic and Core; exclude Info.plist from copied resources | Pass: 95 native app tests, 95 portable app tests and 112 Core tests; Info.plist copied-resource warning absent. Existing formatting warnings remain in unchanged Swift files. | 2026-11-18 |
 | T-24 / #18 checkbox 3 | Native shared scheme | Canonical `xcodebuild test` with both targets; Debug active architecture aligns package and app builds | Pass: 95 native unit tests and one UI launch smoke test; complete result bundle reports zero failures on iPhone 17 / iOS 26.3. | 2026-11-18 |
 | T-24 / #18 checkbox 2 | Native UI build | OverlapUITests launch smoke test explicitly passes `-useFakeServices` | Native UI target builds; launch smoke test passes on iPhone 17 / iOS 26.3 with zero failures. | 2026-11-18 |
@@ -270,5 +270,32 @@ or live-backend check is separate from this command.
 
 The pipeline remains Zachary's T-23 work / MR !46; this handover does not edit its CI configuration
 or credentials. The existing repository-wide formatting findings are still a separate T-23
-requirement, as design.md §5.6 already records. Vincent's T-22 toggle/confirm UI flow remains
-pending, so the UI coverage checklist is not fully complete.
+requirement, as design.md §5.6 already records. The handover in !64 is merged. Integrated grid
+coverage is now verified as recorded below; the final integration MRs still need teammate review.
+
+
+### T-24 final integration after T-22 (2026-11-19)
+
+Tested main `a4a52e1` with the portable manifest repair (!66) and the extended grid UI test.
+The merged T-22 removal of `SessionEntryViewModel` and addition of Home/formatter tests broke the
+portable target's explicit source list. Updating the manifest restores all **112 portable app
+tests** without manifest warnings; **112 Core tests** also pass.
+
+The shared native scheme executed **112 passing unit tests**, with the live Firebase test skipped
+by default, and five passing UI cases (launch, signup, Start/Home, Join/Home and pending invite).
+The new grid reload assertion initially assumed My Times, but confirmed sessions intentionally
+reopen in Group. After explicitly selecting My Times, the affected grid test passed its targeted
+rerun with zero failures: toggle on/off, Confirm, 1 of 2 free/responded, reopen saved selection,
+disabled unchanged Confirm, remove the last mark, then Confirm to 0 of 2 free while still 1 of 2
+responded. The other five UI tests were unchanged after their passing run.
+
+Local result bundles: `/tmp/overlap-t24-final.xcresult` retains the initial grid test assumption
+failure; `/tmp/overlap-t24-grid-recheck.xcresult` records the corrected grid pass. These are local
+artifacts, not repository files. Verification used iPhone 17 / iOS 26.3 with fake services; it does
+not prove relaunch persistence or live two-device behavior. Existing backend verification above
+remains separate. No live records or rules were changed in this session.
+
+Strict formatting of changed Swift files and whitespace checks pass. The required recursive
+format check still reports existing diagnostics in unchanged files (650 output lines locally);
+it is not a clean repository-wide formatting result. T-23 retains that work and runner validation.
+The final integration MRs require teammate review and merge before T-24 is marked done.

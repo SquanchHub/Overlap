@@ -1095,15 +1095,16 @@ public enum AvailabilityComparison {
 | ViewModels | Draft loads only after both first snapshots; confirm writes the draft and clears it; draft survives a new ViewModel; remote confirm updates the draft only when there are no unconfirmed changes; import replaces a non-empty draft only after confirmation; host-only pick; past slots can't be picked |
 | UI (XCUITest) | Sign up → Home; start → code shown; join with valid and invalid codes; toggle and confirm |
 
-**T-24 UI fixtures and scope (Nov 18):** Interaction tests use `-useFakeServices` and
+**T-24 UI fixtures and scope (updated Nov 19):** Interaction tests use `-useFakeServices` and
 `-uiTestSession` together to seed one in-memory session (`K7MQ2X`) for joining. The fixture is
 created only in Debug, never in the live container, and never persisted. Each test launches signed
 out and creates a fresh fake account through the existing login's explicit create-account mode.
 The suite covers sign-up to Home, Start/code/open, malformed and missing join codes, valid joining,
 and an invite received before authentication that waits for an explicit Join tap. It uses existing
-screen labels where legacy screens do not yet expose their design identifiers. Toggle/confirm
-coverage stays pending until Vincent's T-22 shared grid lands; this increment does not implement
-his Home list or grid.
+screen labels where legacy screens do not yet expose their design identifiers. With T-22 merged,
+the grid test covers toggling on/off, confirming into Group counts, reopening the saved selection
+from Home, and confirming an empty selection. These deterministic tests use in-memory services;
+they do not establish persistence across a process restart or live two-device synchronization.
 
 **Native Firebase verification (T-20):** Regular unit/UI tests always use fake services. An
 explicit `OVERLAP_FIREBASE_LIVE_CHECKS=1` Test-action environment variable enables the native
