@@ -322,9 +322,9 @@ The cell identifier is `session.cell.<slotIndex>`. My Times cells also carry the
 |------|--------|
 | Concept | The icon depicts individuals being able to use a calendar together each with different times and colors, this fits the theme of mutual colaboration which is the point of the app|
 | Colors | The primary colors would be white for the background, black for text/calendar structure, and blue and green for users, highlighting, or other miscellaneous purposes. |
-| Source files | `docs/assets/icon/Team_Calendar_Icon.png` (1024 × 1024) |
+| Source files | `docs/assets/icon/Team_Calendar_Icon.png` (1254 × 1254); existing 1024 × 1024 export: `docs/assets/icon/XCodeIcon.png` |
 | 512 × 512 PNG | `docs/assets/icon/icon.png` |
-| Generated resources | `code/Overlap/Resources/Assets.xcassets/AppIcon.appiconset` (single 1024 × 1024 image; Xcode generates the other sizes) |
+| Generated resources | `code/Overlap/Resources/Assets.xcassets/AppIcon.appiconset` (opaque 1024 × 1024 export on white; Xcode generates device sizes). `AppLogo.imageset` uses the original transparent export on sign-in. Both retain the documented blue/green calendar artwork. |
 
 ### 2.5 Calendar (proposed)
 

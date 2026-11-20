@@ -1,5 +1,6 @@
 import SwiftUI
 
+// AI assistance: docs/ai-assistance/2026-11-20-kush-arora-app-logo.md.
 struct LoginView: View {
   @EnvironmentObject private var backend: SessionStore
   var onCreate: () -> Void
@@ -12,7 +13,7 @@ struct LoginView: View {
   var body: some View {
     Page {
       VStack(spacing: 16) {
-        Image(systemName: "square.on.square").font(.system(size: 44, weight: .medium))
+        Image("AppLogo").resizable().scaledToFit().frame(width: 76, height: 76)
           .accessibilityHidden(true)
         Text("Overlap").font(.largeTitle.bold())
         Text("Find a time that works for everyone.").foregroundStyle(.secondary)
