@@ -4,7 +4,8 @@ import Testing
 
 @testable import Overlap
 
-// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
+// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md
+// and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md.
 
 /// T-22: text shown by the Session screen's grid and day list (design.md §2.2, §2.3).
 struct SessionGridFormatterTests {
@@ -34,6 +35,16 @@ struct SessionGridFormatterTests {
     // Slot 2 of day 1: Tuesday, 9:00 AM.
     let slot = grid.slotIndex(day: 1, slotOfDay: 2)
     #expect(plain(formatter.slotDescription(slot)) == "Tuesday, November 24, 9:00 AM")
+  }
+
+  @Test func shortDescriptionForRecommendedTimes() {
+    // T-26: slot 2 of day 1 is Tuesday, 9:00 AM; slot 1 of day 6 is Sunday, 8:30 AM.
+    #expect(
+      plain(formatter.shortDescription(grid.slotIndex(day: 1, slotOfDay: 2)))
+        == "Tue, Nov 24, 9:00 AM")
+    #expect(
+      plain(formatter.shortDescription(grid.slotIndex(day: 6, slotOfDay: 1)))
+        == "Sun, Nov 29, 8:30 AM")
   }
 
   @Test func timeZoneNoteOnlyWhenTheDeviceDiffers() {

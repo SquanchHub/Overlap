@@ -2,13 +2,14 @@ import Foundation
 import Observation
 import OverlapCore
 
-// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md.
+// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md
+// and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md.
 
 /// State for the shared Session screen (T-21; the screen itself is T-22): your draft and
-/// confirmed times, and the group's live counts. See design.md §3.
+/// confirmed times, the group's live counts, and recommended times (T-26). See design.md §3.
 ///
-/// Not here yet: recommendations (T-26), calendar import (T-25), and picking the final time
-/// (T-27). design.md §3 lists them; their tasks add them to this ViewModel.
+/// Not here yet: calendar import (T-25) and picking the final time (T-27). design.md §3 lists
+/// them; their tasks add them to this ViewModel.
 @MainActor
 @Observable
 final class SessionViewModel {
@@ -28,6 +29,9 @@ final class SessionViewModel {
   /// Your slots from your own availability document; nil until your first Confirm.
   private(set) var confirmed: Set<Int>?
   private(set) var group = GroupAvailability(counts: [], respondedCount: 0, participantCount: 0)
+  /// Up to three upcoming slots, most free participants first; empty until two people have
+  /// confirmed (AC-13). Recomputed with `group`.
+  private(set) var recommendations: [Recommendation] = []
   private(set) var isOnline: Bool
   private(set) var errorMessage: String?
   private(set) var ownHasPendingWrites = false
@@ -50,15 +54,21 @@ final class SessionViewModel {
   }
 
   @ObservationIgnored private let services: AppServices
+  @ObservationIgnored private let now: @Sendable () -> Date
   @ObservationIgnored private var availabilities: [Availability] = []
   @ObservationIgnored private var hasSession = false
   @ObservationIgnored private var hasAvailability = false
 
   /// Stores only its arguments; listening starts in `start()` (design.md §1).
-  init(sessionID: String, userID: String, services: AppServices) {
+  /// `now` is the clock used to skip past slots in recommendations; tests pass a fixed one.
+  init(
+    sessionID: String, userID: String, services: AppServices,
+    now: @escaping @Sendable () -> Date = { Date() }
+  ) {
     self.sessionID = sessionID
     self.userID = userID
     self.services = services
+    self.now = now
     isOnline = services.connectivity.isOnline
   }
 
@@ -164,6 +174,7 @@ final class SessionViewModel {
     guard let session else { return }
     group = GroupAvailability.combine(
       availabilities, participantIds: session.participantIds, grid: session.grid)
+    recommendations = Recommender.recommend(group, grid: session.grid, now: now())
   }
 
   // MARK: Errors

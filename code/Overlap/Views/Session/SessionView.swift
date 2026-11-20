@@ -1,13 +1,16 @@
 import OverlapCore
 import SwiftUI
 
-// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
+// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md
+// and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md (recommendations).
 
 /// The shared Session screen for hosts and participants (T-22, design.md §2.2): mark and
-/// confirm your times in **My Times**, and see everyone's live counts in **Group**.
+/// confirm your times in **My Times**, and see everyone's live counts and the recommended
+/// times (T-26) in **Group**.
 ///
-/// Not here yet, each added by its own task: recommendations (T-26), calendar import (T-25),
-/// and the final-time banner and picking (T-27). A final time set elsewhere is still outlined.
+/// Not here yet, each added by its own task: calendar import (T-25), and the final-time banner
+/// and picking, including the **Pick** button on recommendations (T-27). A final time set
+/// elsewhere is still outlined.
 struct SessionView: View {
   @State private var model: SessionViewModel
   @Binding var path: [Route]
@@ -93,7 +96,7 @@ struct SessionView: View {
       }
     }
     .padding(.top, 8)
-    .safeAreaInset(edge: .bottom) { bottomBar }
+    .safeAreaInset(edge: .bottom) { bottomBar(formatter: formatter) }
   }
 
   private func header(_ session: Session, formatter: SessionGridFormatter) -> some View {
@@ -154,8 +157,9 @@ struct SessionView: View {
       .accessibilityIdentifier("session.offline")
   }
 
-  private var bottomBar: some View {
+  private func bottomBar(formatter: SessionGridFormatter) -> some View {
     VStack(spacing: 10) {
+      if model.mode == .group { recommendations(formatter: formatter) }
       Text(statusText).font(.subheadline).foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("session.status")
@@ -170,6 +174,38 @@ struct SessionView: View {
     .padding(16)
     .background(Palette.background)
     .overlay(alignment: .top) { Divider() }
+  }
+
+  /// Up to three recommended times in Group mode (T-26, AC-13; design.md §2.2), kept in the
+  /// bottom bar so they stay visible while the grid scrolls.
+  private func recommendations(formatter: SessionGridFormatter) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text("session.recommendations").font(.headline).accessibilityAddTraits(.isHeader)
+      if model.group.respondedCount < 2 {
+        Note(text: String(localized: "session.rec.needTwo"), symbol: "person.2")
+          .accessibilityIdentifier("session.rec.needTwo")
+      } else if model.recommendations.isEmpty {
+        Note(text: String(localized: "session.rec.none"), symbol: "calendar.badge.exclamationmark")
+          .accessibilityIdentifier("session.rec.none")
+      } else {
+        let total = model.group.participantCount
+        ForEach(Array(model.recommendations.enumerated()), id: \.element.slot) { index, item in
+          Text(
+            "session.rec.row \(formatter.shortDescription(item.slot)) \(item.freeCount) \(total)"
+          )
+          .font(.subheadline.monospacedDigit())
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .accessibilityLabel(
+            Text(
+              "session.rec.a11y \(formatter.slotDescription(item.slot)) \(item.freeCount) \(total)")
+          )
+          .accessibilityIdentifier("session.rec.\(index)")
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("session.recommendations")
   }
 
   private var statusText: LocalizedStringKey {

@@ -264,6 +264,7 @@ From top to bottom:
    - If fewer than two participants have confirmed: "Recommendations appear once at least two people have confirmed."
    - If two or more have confirmed but there are no results (every free slot is in the past): "No upcoming times work for anyone yet."
    - The host sees a **Pick** button on each row (`session.rec.<n>.pick`).
+   - **As built (T-26):** the section is titled "Best times" and sits in the bottom bar in Group mode, above the status line, so it stays visible while the grid scrolls. A row reads "Tue, Nov 24, 3:00 PM · 4/5 free"; VoiceOver reads the full day and time ("Tuesday, November 24, 3:00 PM, 4 of 5 free"). The **Pick** button comes with T-27.
 6. **Bottom bar** (My Times mode):
    - **Import from Calendar** (`session.import`), for AC-17.
    - **Confirm** (`session.confirm`), for AC-09. It is enabled when the draft differs from the last confirmed selection, or when the user has never confirmed (confirming an empty selection is allowed and means "I'm not free at any of these times").
@@ -388,7 +389,9 @@ Each screen has one ViewModel, created by its view with the services from the en
 
 **`SessionViewModel` behavior:**
 
-> **Built in T-21 (Nov 18):** listening, loading, toggling, confirming, live group counts, sync status, and errors, with ViewModel tests in `code/OverlapTests/SessionViewModelTests.swift`. Not built yet, each added by its own task: `recommendations` (T-26), calendar import and `.calendar` as the confirm source (T-25), and picking the final time (T-27). `Mode` is nested as `SessionViewModel.Mode`.
+> **Built in T-21 (Nov 18):** listening, loading, toggling, confirming, live group counts, sync status, and errors, with ViewModel tests in `code/OverlapTests/SessionViewModelTests.swift`. **T-26 (Nov 19)** added `recommendations`. Not built yet, each added by its own task: calendar import and `.calendar` as the confirm source (T-25), and picking the final time (T-27). `Mode` is nested as `SessionViewModel.Mode`.
+>
+> `init` takes an optional `now: @Sendable () -> Date` (default: the current time), used only to skip past slots in recommendations, so tests can fix the clock. Recommendations are recomputed with every session or availability update, not on a timer, so a slot that starts while the screen is open stays listed until the next update.
 - **Listening.** `start()` subscribes to `sessions.session(id:)`, `availability.availability(sessionID:)`, and `connectivity.updates()`. On every update, it recomputes `group` with `GroupAvailability.combine` and `recommendations` with `Recommender.recommend` (from `OverlapCore`).
 - **Loading.** `loadState` stays `.loading` until both the first session value and the first availability snapshot have arrived. Then:
   - `confirmed` is set from the user's own availability document, if there is one.
@@ -909,7 +912,7 @@ public enum Recommender {
 
 **`recommend` rules (AC-13):**
 - Return `[]` if `respondedCount < 2`.
-- Skip slots with `freeCount == 0`, and slots whose start is before `now` (a slot that has already started counts as past).
+- Skip slots with `freeCount == 0`, and slots whose start is before `now` (a slot that has already started counts as past). **As built (T-26):** a slot starting exactly at `now` counts as started, the same rule as `SessionGridFormatter.hasStarted`, so a recommendation is never a slot the host can't pick. An invalid grid, or `counts` that don't match `grid.slotCount`, gives `[]`.
 - Sort by `freeCount` descending, then by `slot` ascending (earliest first).
 - Return at most `limit` results.
 - Each recommendation is one slot (the event length is `slotMinutes`); see [§7](#7-answers-to-specs-open-questions-proposed).
