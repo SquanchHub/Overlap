@@ -161,7 +161,12 @@ final class SessionFlowUITests: XCTestCase {
     }
     XCTAssertFalse(app.staticTexts["session.final"].exists)
     tap(slot, in: app)
-    tap(app.buttons["Set Final Time"], in: app)
+    // SwiftUI exposes nested buttons for a tagged alert action on iOS 26.
+    let confirmations = app.alerts.buttons.matching(identifier: "session.final.set")
+    XCTAssertTrue(confirmations.firstMatch.waitForExistence(timeout: 10))
+    let confirm = confirmations.allElementsBoundByIndex.last!
+    XCTAssertTrue(confirm.isHittable)
+    confirm.tap()
     let banner = app.staticTexts["session.final"]
     XCTAssertTrue(banner.waitForExistence(timeout: 10))
     XCTAssertTrue(banner.label.contains("8:00"))
