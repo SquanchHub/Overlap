@@ -1167,6 +1167,61 @@
           }
         }
       }
+    },
+    "session.recommendations": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best times"
+          }
+        }
+      }
+    },
+    "session.rec.row %@ %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld/%3$lld free"
+          }
+        }
+      }
+    },
+    "session.rec.a11y %@ %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld of %3$lld free"
+          }
+        }
+      }
+    },
+    "session.rec.needTwo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommendations appear once at least two people have confirmed."
+          }
+        }
+      }
+    },
+    "session.rec.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No upcoming times work for anyone yet."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

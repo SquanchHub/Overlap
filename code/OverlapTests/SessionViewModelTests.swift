@@ -4,9 +4,10 @@ import Testing
 
 @testable import Overlap
 
-// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md.
+// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md
+// and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md.
 
-/// T-21: the Session screen's state, with the in-memory fakes from T-20 and T-21.
+/// T-21 and T-26: the Session screen's state, with the in-memory fakes from T-20 and T-21.
 /// See design.md §3 and the ViewModels row of §5.3.
 @MainActor
 struct SessionViewModelTests {
@@ -278,6 +279,55 @@ struct SessionViewModelTests {
     await waitUntil { second.loadState == .loaded }
     #expect(second.draft == [4])
     #expect(second.mode == .mine)
+  }
+
+  // MARK: Recommendations (T-26)
+
+  /// AC-13: up to three times appear once two people have confirmed, most free first, and
+  /// they follow later confirms live.
+  @Test func recommendationsAppearOnceTwoPeopleConfirmAndUpdateLive() async throws {
+    let world = World(grid: grid)
+    let beforeGrid = grid.interval(of: 0).start.addingTimeInterval(-3600)
+    let viewModel = SessionViewModel(
+      sessionID: "s1", userID: "host", services: services("host", world), now: { beforeGrid })
+    let task = started(viewModel)
+    defer { task.cancel() }
+    await waitUntil { viewModel.loadState == .loaded }
+    #expect(viewModel.recommendations.isEmpty)
+
+    try confirmDirectly("guest", [5, 6, 9], world)
+    await waitUntil { viewModel.group.respondedCount == 1 }
+    #expect(viewModel.recommendations.isEmpty)  // only one person has confirmed
+
+    try confirmDirectly("third", [9, 6], world)
+    await waitUntil { viewModel.group.respondedCount == 2 }
+    #expect(
+      viewModel.recommendations == [
+        Recommendation(slot: 6, freeCount: 2),
+        Recommendation(slot: 9, freeCount: 2),
+        Recommendation(slot: 5, freeCount: 1),
+      ])
+
+    viewModel.mode = .mine
+    viewModel.cellTapped(slot: 9)
+    viewModel.confirmTapped()
+    await waitUntil { viewModel.group.respondedCount == 3 }
+    #expect(viewModel.recommendations.first == Recommendation(slot: 9, freeCount: 3))
+  }
+
+  @Test func recommendationsSkipTimesThatHaveStarted() async throws {
+    let world = World(grid: grid)
+    try confirmDirectly("guest", [3, 4, 20], world)
+    try confirmDirectly("third", [3, 4], world)
+    let atSlot4 = grid.interval(of: 4).start
+    let viewModel = SessionViewModel(
+      sessionID: "s1", userID: "host", services: services("host", world), now: { atSlot4 })
+    let task = started(viewModel)
+    defer { task.cancel() }
+    await waitUntil { viewModel.loadState == .loaded }
+
+    // Slot 3 is over and slot 4 starts now, so only slot 20 is still upcoming.
+    #expect(viewModel.recommendations == [Recommendation(slot: 20, freeCount: 1)])
   }
 
   // MARK: Errors
