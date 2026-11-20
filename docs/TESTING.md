@@ -357,7 +357,7 @@ under ksarora@wisc.edu. Configuration, credentials and generated results are not
 Compare collection query remains denied by the private-read rules; shared-session Group is the
 working comparison flow. MR !68 corrects the Calendar notice so it no longer promises private-mark
 comparison. Calendar import (T-25), recommendations (T-26), final-time/notification UI (T-27) and
-actual reminder scheduling are not implemented; the current reminders toggle only saves a preference.
+actual reminder scheduling are not implemented; the current reminders toggle only saves a preference. (Recommendations, T-26, were merged after this review in !71; see the AC-13 row above.)
 
 Physical devices, two simultaneously open phone UIs, actual invitation delivery, VoiceOver,
 largest-text layouts and app relaunch while the entire device is offline still need hands-on
