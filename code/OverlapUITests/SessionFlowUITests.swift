@@ -2,6 +2,7 @@ import XCTest
 
 // AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t24-ui-flows.md
 // and docs/ai-assistance/2026-11-19-kush-arora-t24-test-integration.md.
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-final-time-banner.md.
 final class SessionFlowUITests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = false
@@ -134,6 +135,45 @@ final class SessionFlowUITests: XCTestCase {
     ).firstMatch
     XCTAssertTrue(row.waitForExistence(timeout: 15))
     XCTAssertTrue(row.label.contains("Host"))
+  }
+
+  @MainActor
+  func testHostConfirmsFinalTimeAndSeesItOnHome() {
+    let app = launch()
+    signUp(in: app)
+    tap(homeStart(in: app), in: app)
+    let name = app.textFields["start.name"]
+    XCTAssertTrue(name.waitForExistence(timeout: 15))
+    name.tap()
+    name.typeText("Final time check")
+    tap(app.buttons["start.create"], in: app)
+    tap(app.buttons["start.open"], in: app)
+    tap(app.segmentedControls["session.mode"].buttons["Group"], in: app)
+    // Tomorrow's first half-hour remains in the future regardless of today's clock.
+    let slot = app.buttons["session.cell.28"]
+    tap(slot, in: app)
+    // Compact popovers omit the Cancel row on iOS 26; tapping outside cancels.
+    if app.buttons["Cancel"].exists {
+      tap(app.buttons["Cancel"], in: app)
+    } else {
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.2)).tap()
+    }
+    XCTAssertFalse(app.staticTexts["session.final"].exists)
+    tap(slot, in: app)
+    tap(app.buttons["Set Final Time"], in: app)
+    let banner = app.staticTexts["session.final"]
+    XCTAssertTrue(banner.waitForExistence(timeout: 10))
+    XCTAssertTrue(banner.label.contains("8:00"))
+    tap(app.buttons["session.home"], in: app)
+    let row = app.buttons.matching(
+      NSPredicate(
+        format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "home.row.", "Final time check"
+      )
+    ).firstMatch
+    XCTAssertTrue(row.waitForExistence(timeout: 15))
+    XCTAssertTrue(row.label.contains("8:00"))
+    tap(row, in: app)
+    XCTAssertTrue(app.staticTexts["session.final"].waitForExistence(timeout: 10))
   }
 
   @MainActor

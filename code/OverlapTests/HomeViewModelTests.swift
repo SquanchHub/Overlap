@@ -6,6 +6,8 @@ import Testing
 
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
 
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-final-time-banner.md.
+
 /// T-22: Home's Upcoming Events come from the session service, not from the phone (design.md
 /// §2.2 Home, §3, §4.9).
 @MainActor
@@ -94,6 +96,23 @@ struct HomeViewModelTests {
     await waitUntil { viewModel.errorMessage != nil }
     #expect(!viewModel.isLoading)
     #expect(viewModel.sessions.isEmpty)
+  }
+
+  @Test func finalTimeChangesReachHomeForAnotherParticipant() async throws {
+    let item = session("shared", start: "2026-11-23", members: ["host", "guest"])
+    let database = FakeSessionDatabase(sessions: [item])
+    let services = AppServices.fake(
+      auth: FakeAuthService(currentUserID: "guest"), database: database)
+    let viewModel = HomeViewModel(userID: "guest", services: services, now: { now })
+    let task = Task { await viewModel.start() }
+    defer { task.cancel() }
+    await waitUntil { !viewModel.isLoading }
+    #expect(viewModel.sessions.first?.finalSlot == nil)
+    try database.finalize(id: item.id, slot: 30, userID: "host")
+    await waitUntil { viewModel.sessions.first?.finalSlot == 30 }
+    #expect(HomeRowText(session: viewModel.sessions[0]).finalTime != nil)
+    try database.finalize(id: item.id, slot: 31, userID: "host")
+    await waitUntil { viewModel.sessions.first?.finalSlot == 31 }
   }
 
   // MARK: Row text

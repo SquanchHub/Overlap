@@ -5,6 +5,8 @@ import SwiftUI
 // and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md (recommendations).
 // T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-pick-time.md.
 
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-final-time-banner.md.
+
 /// The shared Session screen for hosts and participants (T-22, design.md §2.2): mark and
 /// confirm your times in **My Times**, and see everyone's live counts and the recommended
 /// times (T-26) in **Group**.
@@ -57,7 +59,7 @@ struct SessionView: View {
     guard let slot = model.pendingFinalSlot, let formatter,
       formatter.grid.isValid, (0..<formatter.grid.slotCount).contains(slot)
     else { return "" }
-    return formatter.slotDescription(slot)
+    return formatter.slotRangeDescription(slot) ?? ""
   }
 
   @ViewBuilder private var content: some View {
@@ -93,6 +95,9 @@ struct SessionView: View {
       ?? SessionGridFormatter(grid: session.grid)
     return VStack(alignment: .leading, spacing: 12) {
       header(session, formatter: formatter).padding(.horizontal, 16)
+      if let slot = session.finalSlot, let time = formatter.slotRangeDescription(slot) {
+        finalTimeBanner(time: time).padding(.horizontal, 16)
+      }
       Picker("session.mode", selection: $model.mode) {
         Text("session.mode.mine").tag(SessionViewModel.Mode.mine)
         Text("session.mode.group").tag(SessionViewModel.Mode.group)
@@ -115,6 +120,20 @@ struct SessionView: View {
     }
     .padding(.top, 8)
     .safeAreaInset(edge: .bottom) { bottomBar(formatter: formatter) }
+  }
+
+  private func finalTimeBanner(time: String) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Label("session.final.time \(time)", systemImage: "checkmark.circle.fill")
+        .font(.headline)
+        .accessibilityIdentifier("session.final")
+      if model.isHost {
+        Text("session.final.changeHint").font(.caption).foregroundStyle(.secondary)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(12)
+    .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
   }
 
   private func header(_ session: Session, formatter: SessionGridFormatter) -> some View {

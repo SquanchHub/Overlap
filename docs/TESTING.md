@@ -368,3 +368,9 @@ pipeline enables Core and nonblocking formatting; its rules, iOS and deployment 
 ## T-27 basic host selection (Nov 19)
 
 Host-only Group cells and recommendation Pick actions open a confirmation dialog. Cancellation does not write. Confirmation rechecks authentication, slot bounds and the clock before using the existing session service. Rejected writes show an error and can be retried. Four new ViewModel tests cover these paths, including updates seen by another participant. All 119 portable tests and the iPhone 17 / iOS 26.3 simulator build passed. Native interaction and live Firebase checks are recorded in the following display/editor increments; physical devices have not been verified. Notifications remain pending the team decision.
+
+## T-27 shared final-time display (Nov 19)
+
+The Session banner displays the final interval in the session time zone for every participant. The host can pick another slot. Existing Home rows already display the chosen start time. Tests cover malformed slot values and Home's listener receiving another user's finalization and later changes. All 121 portable tests passed. `SessionFlowUITests.testHostConfirmsFinalTimeAndSeesItOnHome` covers dialog cancellation, confirmation and reopening from Home; native interaction results follow in this section.
+
+Native interaction first run: the iOS 26 compact confirmation popover omits the Cancel row. Updated the test to tap outside in that presentation; the combined editor increment reruns this path. All 119 Core tests passed.

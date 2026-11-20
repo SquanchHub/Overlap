@@ -1288,6 +1288,28 @@
           }
         }
       }
+    },
+    "session.final.changeHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another time in Group to change it."
+          }
+        }
+      }
+    },
+    "session.final.time %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final time: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

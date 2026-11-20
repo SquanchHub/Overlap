@@ -4,6 +4,8 @@ import OverlapCore
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md
 // and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md (`shortDescription`).
 
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-final-time-banner.md.
+
 /// Text for the Session screen's grid and day list (T-22, design.md §2.2 and §2.3).
 /// Every date is shown in the session's time zone, not the device's.
 ///
@@ -61,6 +63,13 @@ struct SessionGridFormatter {
     let start = grid.interval(of: slot).start
     let date = start.formatted(style.weekday(.abbreviated).month(.abbreviated).day())
     return "\(date), \(start.formatted(style.hour().minute()))"
+  }
+
+  /// Validated date and full interval for the banner and confirmation dialog.
+  func slotRangeDescription(_ slot: Int) -> String? {
+    guard grid.isValid, (0..<grid.slotCount).contains(slot) else { return nil }
+    let interval = grid.interval(of: slot)
+    return "\(shortDescription(slot)) – \(interval.end.formatted(style.hour().minute()))"
   }
 
   /// "Central Time (Chicago)" when the session's time zone differs from the device's; else nil.
