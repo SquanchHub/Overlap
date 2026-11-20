@@ -10,7 +10,8 @@
 
 ## What the Assistant Did
 
-- Fast-forwarded the original main checkout to merged !66/!67 (`f27c38c`), preserving its two pre-existing unstaged Xcode project/string-catalog edits. Used a separate worktree for verification.
+- Fast-forwarded the original main checkout to merged !66/!67 (`f27c38c`), then `33d1937` after teammates merged CI/M4 planning. Preserved its two pre-existing unstaged Xcode project/string-catalog edits. Used a separate worktree for verification.
+- Resolved the MR !70 planning conflict by retaining the new M4 plan/completed-task ownership and adding this verification follow-up, current live evidence and accurate CI status. The intervening main changes did not alter app/test/Core/rules source, so passing runtime results still apply.
 - Reauthenticated Firebase CLI as ksarora@wisc.edu, verified administrator cleanup permissions, and read the published Firestore rules back to confirm they exactly match main. No rules deployment occurred.
 - Added an explicit opt-in production-backend UI test covering temporary accounts, share-sheet Copy, Start/Join, confirmed counts, sign-in rejection, Home/Sessions navigation, the current Friends empty state, Calendar and session relaunch persistence.
 - Expanded the existing opt-in native Firebase check to exercise Calendar day merge/clear, offline Calendar and session queues, server acknowledgements and combined counts.

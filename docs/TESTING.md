@@ -15,7 +15,7 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 
 | AC | Method | Test Name or Manual Steps | Last Result | Date |
 |----|--------|---------------------------|-------------|------|
-| M3 live app flow (T-24 follow-up) | XCUITest with production Firebase | Signup host/guest, Start/code/share-sheet Copy, normalized Join, both confirmations and group counts, guest relaunch, wrong-password rejection and host sign-in, Home/Sessions, Calendar save and relaunch, sign-out | Pass: live UI case, zero failures. Administrator reads verified two real accounts, both confirmed slot 0 and the Calendar mark on the server before cleanup. | 2026-11-19 |
+| AC-01, AC-02, AC-05 to AC-12 (live app flow) | XCUITest with production Firebase | Signup host/guest, Start/code/share-sheet Copy, normalized Join, both confirmations and group counts, guest relaunch, wrong-password rejection and host sign-in, Home/Sessions, Calendar save and relaunch, sign-out | Pass: live UI case, zero failures. Administrator reads verified two real accounts, both confirmed slot 0 and the Calendar mark on the server before cleanup. | 2026-11-19 |
 | M3 native Firebase and offline queues | Swift SDK integration | Calendar day merge/clear, disabled-network Calendar/session writes, reconnect acknowledgements and combined counts, plus existing auth/session privacy/list/join checks | Pass: expanded native integration case. Offline simulated with Firestore.disableNetwork(), not physical airplane mode. | 2026-11-19 |
 | M3 full default regression | Native / portable / emulator | Shared Overlap scheme with both test targets; portable app/Core; current rules | Pass: 112 native unit + 6 UI; 2 opt-in live tests skipped. Portable app 112; Core 112; rules emulator 56. | 2026-11-19 |
 | AC-05 to AC-08 (T-20 verification) | Native SDK / ViewModels | Delayed create/join responses check repeated taps and account switches; opt-in native Firebase test covers two accounts, creation, normalized/idempotent join, privacy, lists and shared availability | 99 portable tests pass; live native check passes, temporary accounts/records removed. Normal native regression passes 99 tests, with the live test skipped by default. | 2026-11-18 |
@@ -42,7 +42,7 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 | AC-09 to AC-11 (T-21 Session screen state) | Unit (Swift Testing) | `SessionViewModelTests`: loading waits for both first snapshots; draft from the draft store, then confirmed slots, then empty; toggling saves the draft and is ignored in group mode or out of range; Confirm writes the sorted slots, clears the draft, and switches to group mode; other participants' confirms update the counts live; your other device's confirm replaces the draft only without unconfirmed changes; non-participants get no access; offline confirm shows saved locally, then saved; the draft survives a new ViewModel; rejected or signed-out confirms keep the selection and show an error. `SessionAvailabilityServiceTests`: fake service access rules, pending writes, input checks, listener cleanup, and both draft stores | Pass (20 new tests, with the 9 `FakeSessionServiceTests`, in a Linux check package with a Firestore stand-in, Swift 6.3). Planting two ViewModel bugs made 3 tests fail. Not yet run on macOS (`swift test --package-path code`) or in Xcode; `FirestoreAvailabilityService` compiled only against the stand-in. | 2026-11-18 |
 | AC-12 (T-19 session list) | Unit (Swift Testing) | `SessionListTests` in `OverlapCore`: upcoming session filtering by last day interval, exact boundary removal, sorting by start date and creation timestamp | Pass (2 original tests; malformed-grid regression added below) | 2026-11-12 |
 | None (T-14 startup) | Manual (simulator smoke test) | iPhone 17 Pro: launch without `GoogleService-Info.plist`; login screen renders and process remains running | Pass | 2026-11-05 |
-| AC-01, AC-02, AC-03 (live Firebase) | Manual | With the team's private configuration, create/sign-in to an account and inspect the corresponding `users/{uid}` profile; repeat across devices | Not run: private Firebase configuration absent | 2026-11-05 |
+| AC-01, AC-02, AC-03 (live Firebase) | Manual | With the team's private configuration, create/sign-in to an account and inspect the corresponding `users/{uid}` profile; repeat across devices | Historical: configuration absent Nov 5. AC-01/AC-02 now pass in the Nov 19 live UI run; two-device AC-03 remains unverified. | 2026-11-05 |
 | None (T-15 calendar) | Manual | iPhone 18 Pro simulator, Calendar tab: November 2026 title, today selected with underline and dot, past hours read "Past" with a clock and are disabled, notice shows | Pass | 2026-11-04 |
 | None (T-15 calendar) | Manual | Toggle a row; Select all then Clear; tapping a day doesn't mark it; marks survive changing days and months; forward to February 2028 shows Feb 29 as Tuesday; December to January; time zone change and midnight with the app open | Not run: needs taps on a device or simulator | — |
 | T-16 / #10 checkbox 3 | App-logic regression tests | Route individual slot selections through CalendarDay; regression tests cover repeated taps, ignored past or unlisted minutes, and focusing a day without changing marks. Add a portable test harness for production calendar and Compare logic. | Pass (11 tests, macOS); live backend and manual device checks not run | 2026-11-06 |
@@ -309,7 +309,9 @@ The final integration MRs require teammate review and merge before T-24 is marke
 Original main was fast-forwarded to `f27c38c`, containing !66 and !67. Its existing two local
 Xcode/catalog edits were preserved, and verification used an isolated worktree with local ignored
 Firebase configuration. The published Firestore rules were read back and exactly matched main;
-no deployment was needed. All 56 emulator rules tests passed again.
+no deployment was needed. All 56 emulator rules tests passed again. During verification, main
+advanced to `33d1937` with CI and planning changes only; no app, test, Core or rules source changed.
+Those changes were integrated while preserving the team's M4 plan and completed-task ownership.
 
 The full default native run passed **112 unit and six UI tests**, zero failures. The native live
 case and new UI live case skipped by default (120 discovered, 118 passed, two skipped). Portable
@@ -359,4 +361,5 @@ actual reminder scheduling are not implemented; the current reminders toggle onl
 Physical devices, two simultaneously open phone UIs, actual invitation delivery, VoiceOver,
 largest-text layouts and app relaunch while the entire device is offline still need hands-on
 verification. SDK network-disabled queue tests and online force-quit/relaunch tests do not establish
-those separate behaviors. CI runner execution and existing global formatting findings remain T-23.
+those separate behaviors. CI runner execution and existing global formatting findings remain T-23. The newly merged starter
+pipeline enables Core and nonblocking formatting; its rules, iOS and deployment jobs are commented out.

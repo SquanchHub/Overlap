@@ -1324,7 +1324,7 @@ These are defaults so implementation can start. Move each one into [spec.md](./s
 |--------------------|------------------|
 | Do invitees need an account? | Yes, a full account. A guest join can be added later without changing the data model, using Firebase anonymous auth. |
 | Grid size and range | 30-minute slots, 8:00 AM to 10:00 PM, 7 days from a start date the host picks. `GridSpec` already supports 15 or 60 minutes, other hours, and 1 to 14 days, if the team wants these choices in the UI later. |
-| Which calendars can be imported? | Whatever is on the iPhone through EventKit. That includes Google and Microsoft accounts the user has added in iOS Settings. |
+| Which calendars can be imported? | Whatever is on the iPhone through EventKit (T-25a). That includes Google and Microsoft accounts the user has added in iOS Settings. Connecting Google Calendar and Outlook directly, for people who haven't added those accounts to iOS, is an M4 stretch goal (T-25b, T-25c, decided Nov 19). Those connections read busy times only and keep sign-in tokens in the Keychain, never in Firestore; their design is added here before either starts. |
 | What happens after the final time passes? | The session drops off Upcoming Events once its last day has passed. Data is kept; no history screen for now. |
 | Participant limit | 200 per session, enforced by the security rules. |
 | Event length for recommendations | One slot (30 minutes). Ranking blocks of several adjacent slots is a possible M4 improvement. |
