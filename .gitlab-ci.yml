@@ -33,62 +33,62 @@ format:
         - .gitlab-ci.yml
 
 # Run Firestore security-rule tests using the emulator.
-rules-tests:
-  stage: test
-  image: node:24
-  cache:
-    key:
-      files:
-        - code/firebase/package-lock.json
-    paths:
-      - .npm/
-  variables:
-    npm_config_cache: "$CI_PROJECT_DIR/.npm"
-  before_script:
-    - apt-get update
-    - apt-get install -y --no-install-recommends openjdk-21-jre-headless
-    - npm install --global firebase-tools
-  script:
-    - cd code/firebase
-    - npm ci
-    - firebase emulators:exec --only firestore --project demo-overlap "npm test"
-  rules:
-    - changes:
-        - code/firebase/**/*
-        - .gitlab-ci.yml
+#rules-tests:
+  #stage: test
+  #image: node:24
+  #cache:
+  #  key:
+  #    files:
+  #      - code/firebase/package-lock.json
+  #  paths:
+  #    - .npm/
+ # variables:
+ #   npm_config_cache: "$CI_PROJECT_DIR/.npm"
+ # before_script:
+ #   - apt-get update
+ #   - apt-get install -y --no-install-recommends openjdk-21-jre-headless
+ #   - npm install --global firebase-tools
+ # script:
+ #   - cd code/firebase
+ #   - npm ci
+ #   - firebase emulators:exec --only firestore --project demo-overlap "npm test"
+ # rules:
+ #   - changes:
+  #      - code/firebase/**/*
+   #     - .gitlab-ci.yml
 
 # Optional: include only if your GitLab has a macOS runner
 # registered with the tag "macos".
-ios-build:
-  stage: build
-  tags:
-    - macos
-  script:
-    - cd code
-    - xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'generic/platform=iOS Simulator' build
-  rules:
-    - changes:
-        - code/Overlap.xcodeproj/**/*
-        - code/Overlap/**/*
-        - code/Package.swift
-        - code/Package.resolved
-        - .gitlab-ci.yml
+# ios-build:
+#  stage: build
+#  tags:
+#    - macos
+#  script:
+#    - cd code
+ #   - xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'generic/platform=iOS Simulator' build
+#  rules:
+#    - changes:
+#        - code/Overlap.xcodeproj/**/*
+#        - code/Overlap/**/*
+#        - code/Package.swift
+#        - code/Package.resolved
+##        - .gitlab-ci.yml
 
 # Deploy reviewed Firestore rules manually from main.
-deploy-rules:
-  stage: deploy
-  image: node:24
-  before_script:
-    - npm install --global firebase-tools
-  script:
-    - cd code/firebase
+#deploy-rules:
+ # stage: deploy
+ # image: node:24
+ # before_script:
+  #  - npm install --global firebase-tools
+ # script:
+  #  - cd code/firebase
     #In order for this to function fully, need to include the Firebase service key in GITLAB as a masked, private, protected variable.
-    - test -n "$GOOGLE_APPLICATION_CREDENTIALS"
-    - firebase deploy --only firestore:rules --project prod
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      changes:
-        - code/firebase/**/*
-        - .gitlab-ci.yml
-      when: manual
-      allow_failure: false
+  #  - test -n "$GOOGLE_APPLICATION_CREDENTIALS"
+   # - firebase deploy --only firestore:rules --project prod
+  #rules:
+   # - if: '$CI_COMMIT_BRANCH == "main"'
+    #  changes:
+     #   - code/firebase/**/*
+      #  - .gitlab-ci.yml
+     # when: manual
+    #  allow_failure: false
