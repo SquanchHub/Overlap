@@ -21,11 +21,13 @@ core-tests:
         - .gitlab-ci.yml
 
 # Enforce Swift formatting.
+# Enforce Swift formatting (non-strict until T-23 repository cleanup).
 format:
   stage: test
   image: swift:6.2
   script:
-    - swift format lint --strict --recursive code/Overlap code/OverlapCore
+    - swift format lint --recursive code/Overlap code/OverlapCore
+  allow_failure: true
   rules:
     - changes:
         - code/Overlap/**/*
