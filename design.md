@@ -450,7 +450,7 @@ public struct Availability: Codable, Equatable, Sendable {
 
 ### 4.2 Security rules (`code/firebase/firestore.rules`)
 
-> **Current implementation (T-19, merged Nov 12):** `users`, private root `availability`, `sessions`, and `sessionCodes` have rules. T-21 added the `sessions/{sessionId}/availability/{userId}` subcollection rules (branch `feature/T-21-session-availability`), so the block below now matches the rules file; T-21 also requires all four fields (`hasAll`), not only allows them. Neither is deployed until T-23's job or a project administrator deploys them. The T-19 commit reports deployment to `overlap-b7f52`; client probes do not inspect the deployed rules source. T-23 still owns the reviewed manual deployment job ([§5.6](#56-continuous-integration-and-deployment-t-23-m3)).
+> **Current implementation (T-19, merged Nov 12):** `users`, private root `availability`, `sessions`, and `sessionCodes` have rules. T-21 added the `sessions/{sessionId}/availability/{userId}` subcollection rules (branch `feature/T-21-session-availability`), so the block below now matches the rules file; T-21 also requires all four fields (`hasAll`), not only allows them. A project administrator deployed the reviewed rules on Nov 18 with Kush's approval. On Nov 19, the published `overlap-b7f52` ruleset was read back and exactly matched main; all 56 emulator tests also passed. T-23 still owns the reviewed manual deployment job ([§5.6](#56-continuous-integration-and-deployment-t-23-m3)).
 >
 > **The `availability/{uid}` block in [§4.8](#48-calendar-availability-t-17-m2) stays in M3**, next to the session rules. It isn't repeated in the block below.
 
@@ -1105,6 +1105,15 @@ screen labels where legacy screens do not yet expose their design identifiers. W
 the grid test covers toggling on/off, confirming into Group counts, reopening the saved selection
 from Home, and confirming an empty selection. These deterministic tests use in-memory services;
 they do not establish persistence across a process restart or live two-device synchronization.
+
+**Live UI verification (T-24):** A separate `OVERLAP_FIREBASE_UI_CHECKS=1` opt-in enables
+an XCUITest using the production service container and local Firebase configuration. It records
+unique disposable account emails in the test runner's Documents directory before signup. The
+operator verifies administrator cleanup access before running, then deletes only these accounts
+and their verification session/profile/Calendar records and verifies their absence. Ordinary UI
+runs skip this test; no live flag or credentials are committed to the shared scheme. The flow
+checks signup/sign-in errors, session creation/sharing/joining, confirmed group counts and
+relaunch persistence. Calendar marks remain private; Compare's collection query is still denied.
 
 **Native Firebase verification (T-20):** Regular unit/UI tests always use fake services. An
 explicit `OVERLAP_FIREBASE_LIVE_CHECKS=1` Test-action environment variable enables the native

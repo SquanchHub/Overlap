@@ -27,17 +27,24 @@ Keep this list short. Each team member should have no more than two active tasks
 
 | ID | Task | Implements (user stories: criteria) | Owner | Issue / Branch |
 |----|------|------------|-------|----------------|
+| T-24 follow-up | Verify merged main with default tests and explicit live Firebase UI/native checks; record Calendar/session offline queues, relaunch behavior, cleanup and remaining product gaps. Original T-24 checklist remains done below. | AC-01, AC-02, AC-05 to AC-12 | Kush Arora | MR !70, `fix/T-24-app-verification`; verified, awaiting review/merge |
 | T-19 | Session models and session security rules. Add `Session`, `GridSpec`, `SessionCode`, `InviteLink`, and `SessionList` to `OverlapCore`, with the tests in design.md §5.3. Add the `sessions` and `sessionCodes` rules from design.md §4.2, with emulator tests. Deploy the rules to the real Firebase project (`overlap-b7f52`), and record the live AC-01 and AC-02 check that T-14 left open. | US-02, US-07: AC-05, AC-07, AC-08 (models and rules); AC-01, AC-02 (live check) | Zachary Fitzpatrick | Issue: to be created; `feature/T-19-session-models-rules` |
 | T-22 | Session screen, Home, and offline. Build the shared Session screen (`SessionView`, grid, day list, cells) on `SessionViewModel`, with **My Times** and **Group** modes, replacing `AvailabilityView` and the mock `BestTimesView`. `HomeViewModel` lists upcoming sessions from Firestore through `SessionList.upcoming`. Turn on Firestore's persistent cache, add `ConnectivityMonitor` and the offline banners, and remove the phone-only session storage from `SessionStore`. Verify AC-03 on two devices and AC-12 after a force-quit. | US-01, US-05, US-07: AC-03, AC-04, AC-09 to AC-12 (screens) | Vincent Zhou | Issue: to be created; `feature/T-22-session-screen-home` |
 | T-23 | CI/CD pipeline. Add `.gitlab-ci.yml` with the jobs in design.md §5.6: `OverlapCore` tests and `swift format lint` on Linux, and the Firestore rules tests on the emulator (Node 24, committed `package-lock.json`). Add an iOS simulator build job if a macOS runner is available. Add a manual job on `main` that deploys the Firestore rules to `overlap-b7f52` from a masked CI/CD variable. Point `.firebaserc` at the real project for deploys; tests keep `demo-overlap`. Update the README Checks and the Definition of Done. | All user stories (checks on every merge request) | Zachary Fitzpatrick | Issue: to be created; `chore/T-23-ci-pipeline` |
 
 **M3 status (Nov 19):** T-20, T-21, and T-24 are done (see Done). Still open before the Nov 20 checkpoint:
 
-- **T-19:** the session models and rules are merged (!43, !45), and the reviewed rules were deployed to `overlap-b7f52` on Nov 18 after all 56 emulator tests passed. The live AC-01 and AC-02 check that T-14 left open is still marked "Not run" in TESTING.md.
-- **T-22:** the shared Session screen and the Firebase Home list are merged (!65). The two-device AC-03 check and the AC-12 check after a force-quit remain.
-- **T-23:** there is no `.gitlab-ci.yml` on `main` yet.
+- **T-19:** the session models and rules are merged (!43, !45), and the reviewed rules were deployed to `overlap-b7f52` on Nov 18 after all 56 emulator tests passed. The live AC-01 and AC-02 checks now pass through the production-backed UI run recorded in TESTING.md; final T-19 close-out remains with its owner.
+- **T-22:** the shared Session screen and the Firebase Home list are merged (!65). The live app's online force-quit/relaunch check now passes on the simulator (AC-12). Two-device AC-03 and relaunch with the entire device offline still need hands-on checks.
+- **T-23:** starter `.gitlab-ci.yml` is merged in `33d1937`: Core tests and nonblocking formatting are enabled; rules, iOS and deployment jobs remain commented out. Runner execution is not claimed by this verification.
 
 The Nov 12 Firebase review, the Nov 18 rule deployment and live checks, and the native test results are recorded in [TESTING.md](./docs/TESTING.md). Root calendars stay owner-only; T-28 decides what happens to Compare.
+
+Kush's requested verification follow-up: default native 112 unit + six UI tests, portable app 112,
+Core 112, emulator 56 and 14 live backend checks passed. Expanded native offline queues and the
+production-backed UI/relaunch flow passed. All disposable data was removed and verified absent.
+See docs/TESTING.md. MR !68 corrects the Calendar saved notice; MR !70 contains the verification
+coverage/report. Existing M4 tasks and owner assignments below are retained.
 
 ## Next (M4, due Dec 4)
 
