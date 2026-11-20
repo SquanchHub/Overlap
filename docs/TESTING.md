@@ -374,3 +374,11 @@ Host-only Group cells and recommendation Pick actions open a confirmation dialog
 The Session banner displays the final interval in the session time zone for every participant. The host can pick another slot. Existing Home rows already display the chosen start time. Tests cover malformed slot values and Home's listener receiving another user's finalization and later changes. All 121 portable tests passed. `SessionFlowUITests.testHostConfirmsFinalTimeAndSeesItOnHome` covers dialog cancellation, confirmation and reopening from Home; native interaction results follow in this section.
 
 Native interaction first run: the iOS 26 compact confirmation popover omits the Cancel row. Updated the test to tap outside in that presentation; the combined editor increment reruns this path. All 119 Core tests passed.
+
+## T-27 Apple event editor (Nov 19)
+
+Add to Calendar is available to every participant when the shared session contains a valid final slot. It opens `EKEventEditViewController` with an immutable snapshot of the meeting title, slot start/end and session time zone. It does not request read permission, read existing events or save without the user's action. Calendar import remains T-25.
+
+All 123 portable app logic tests passed, including bounds checks and a custom 60-minute session in Asia/Kolkata. The native test compiles the production EventKit bridge and exercises the new final-time flow. Native execution results are recorded below.
+
+Manual follow-up after review/merge: with two signed-in devices in one session, have the host choose and change a future Group slot or recommendation. Check the participant's banner and Home row. On either device, open Add to Calendar, inspect the start/end and time zone, cancel, then reopen and save if desired. Automated tests cancel to avoid creating personal calendar events. Notification delivery remains unimplemented pending the team's option A/B decision, so AC-15 is only partially complete.
