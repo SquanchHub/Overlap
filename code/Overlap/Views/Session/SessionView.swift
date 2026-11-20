@@ -7,6 +7,8 @@ import SwiftUI
 
 // T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-final-time-banner.md.
 
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-add-to-calendar.md.
+
 /// The shared Session screen for hosts and participants (T-22, design.md §2.2): mark and
 /// confirm your times in **My Times**, and see everyone's live counts and the recommended
 /// times (T-26) in **Group**.
@@ -19,6 +21,7 @@ struct SessionView: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   /// Built once per grid; its labels are reused on every redraw.
   @State private var formatter: SessionGridFormatter?
+  @State private var calendarEvent: SessionCalendarEvent?
   private let services: AppServices
 
   init(services: AppServices, userID: String, sessionID: String, path: Binding<[Route]>) {
@@ -42,12 +45,14 @@ struct SessionView: View {
       .onChange(of: model.session?.grid, initial: true) { _, grid in
         formatter = grid.map { SessionGridFormatter(grid: $0) }
       }
-      .confirmationDialog(
+      .sheet(item: $calendarEvent) { event in
+        SessionEventEditor(event: event)
+      }
+      .alert(
         Text("session.final.question \(pendingTimeDescription)"),
         isPresented: Binding(
           get: { model.pendingFinalSlot != nil },
-          set: { if !$0 { model.cancelFinalSlot() } }),
-        titleVisibility: .visible
+          set: { if !$0 { model.cancelFinalSlot() } })
       ) {
         Button("session.final.set") { model.confirmFinalSlot() }
           .accessibilityIdentifier("session.final.set")
@@ -96,7 +101,7 @@ struct SessionView: View {
     return VStack(alignment: .leading, spacing: 12) {
       header(session, formatter: formatter).padding(.horizontal, 16)
       if let slot = session.finalSlot, let time = formatter.slotRangeDescription(slot) {
-        finalTimeBanner(time: time).padding(.horizontal, 16)
+        finalTimeBanner(time: time, session: session).padding(.horizontal, 16)
       }
       Picker("session.mode", selection: $model.mode) {
         Text("session.mode.mine").tag(SessionViewModel.Mode.mine)
@@ -122,11 +127,16 @@ struct SessionView: View {
     .safeAreaInset(edge: .bottom) { bottomBar(formatter: formatter) }
   }
 
-  private func finalTimeBanner(time: String) -> some View {
+  private func finalTimeBanner(time: String, session: Session) -> some View {
     VStack(alignment: .leading, spacing: 6) {
       Label("session.final.time \(time)", systemImage: "checkmark.circle.fill")
         .font(.headline)
         .accessibilityIdentifier("session.final")
+      Button("session.addToCalendar") {
+        calendarEvent = SessionCalendarEvent(session: session)
+      }
+      .frame(minHeight: 44)
+      .accessibilityIdentifier("session.addToCalendar")
       if model.isHost {
         Text("session.final.changeHint").font(.caption).foregroundStyle(.secondary)
       }

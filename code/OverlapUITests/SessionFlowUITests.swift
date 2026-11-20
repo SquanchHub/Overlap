@@ -3,6 +3,7 @@ import XCTest
 // AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t24-ui-flows.md
 // and docs/ai-assistance/2026-11-19-kush-arora-t24-test-integration.md.
 // T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-final-time-banner.md.
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-add-to-calendar.md.
 final class SessionFlowUITests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = false
@@ -160,7 +161,12 @@ final class SessionFlowUITests: XCTestCase {
     }
     XCTAssertFalse(app.staticTexts["session.final"].exists)
     tap(slot, in: app)
-    tap(app.buttons["Set Final Time"], in: app)
+    // SwiftUI exposes nested buttons for a tagged alert action on iOS 26.
+    let confirmations = app.alerts.buttons.matching(identifier: "session.final.set")
+    XCTAssertTrue(confirmations.firstMatch.waitForExistence(timeout: 10))
+    let confirm = confirmations.allElementsBoundByIndex.last!
+    XCTAssertTrue(confirm.isHittable)
+    confirm.tap()
     let banner = app.staticTexts["session.final"]
     XCTAssertTrue(banner.waitForExistence(timeout: 10))
     XCTAssertTrue(banner.label.contains("8:00"))
@@ -173,6 +179,13 @@ final class SessionFlowUITests: XCTestCase {
     XCTAssertTrue(row.waitForExistence(timeout: 15))
     XCTAssertTrue(row.label.contains("8:00"))
     tap(row, in: app)
+    XCTAssertTrue(app.staticTexts["session.final"].waitForExistence(timeout: 10))
+    tap(app.buttons["session.addToCalendar"], in: app)
+    XCTAssertTrue(app.navigationBars["New Event"].waitForExistence(timeout: 15))
+    XCTAssertTrue(
+      app.textFields.matching(NSPredicate(format: "value == %@", "Final time check")).firstMatch
+        .exists)
+    tap(app.buttons["Cancel"], in: app)
     XCTAssertTrue(app.staticTexts["session.final"].waitForExistence(timeout: 10))
   }
 

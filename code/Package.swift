@@ -1,5 +1,6 @@
 // swift-tools-version: 6.0
 // AI assistance: docs/ai-assistance/2026-11-19-kush-arora-t24-portable-integration.md.
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-add-to-calendar.md.
 // Production app logic tests; the iOS app is built by Overlap.xcodeproj.
 // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-slot-selection.md and
 // docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md.
@@ -60,6 +61,7 @@ let package = Package(
         "Views/Session/SessionDayListView.swift",
         "Views/Session/SessionGridView.swift",
         "Views/Session/SessionView.swift",
+        "Views/Session/SessionEventEditor.swift",
         "Views/JoinSession/.gitkeep",
         "Views/JoinSession/JoinSessionView.swift",
         "Views/Login/.gitkeep",
@@ -90,6 +92,7 @@ let package = Package(
         "ViewModels/HomeViewModel.swift",
         "Views/Home/HomeRowText.swift",
         "Views/Session/SessionGridFormatter.swift",
+        "Views/Session/SessionCalendarEvent.swift",
 
         "Services/Firebase/CalendarSyncState.swift",
         "Services/Firebase/ListenerBox.swift",

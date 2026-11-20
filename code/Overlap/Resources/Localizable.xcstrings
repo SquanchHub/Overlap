@@ -1310,6 +1310,28 @@
           }
         }
       }
+    },
+    "session.addToCalendar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Calendar"
+          }
+        }
+      }
+    },
+    "session.calendar.notes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheduled with Overlap"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
