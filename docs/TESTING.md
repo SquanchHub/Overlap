@@ -364,3 +364,7 @@ largest-text layouts and app relaunch while the entire device is offline still n
 verification. SDK network-disabled queue tests and online force-quit/relaunch tests do not establish
 those separate behaviors. CI runner execution and existing global formatting findings remain T-23. The newly merged starter
 pipeline enables Core and nonblocking formatting; its rules, iOS and deployment jobs are commented out.
+
+## T-27 basic host selection (Nov 19)
+
+Host-only Group cells and recommendation Pick actions open a confirmation dialog. Cancellation does not write. Confirmation rechecks authentication, slot bounds and the clock before using the existing session service. Rejected writes show an error and can be retried. Four new ViewModel tests cover these paths, including updates seen by another participant. All 119 portable tests and the iPhone 17 / iOS 26.3 simulator build passed. Native interaction and live Firebase checks are recorded in the following display/editor increments; physical devices have not been verified. Notifications remain pending the team decision.

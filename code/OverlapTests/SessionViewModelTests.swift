@@ -7,6 +7,8 @@ import Testing
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md
 // and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md.
 
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-pick-time.md.
+
 /// T-21 and T-26: the Session screen's state, with the in-memory fakes from T-20 and T-21.
 /// See design.md §3 and the ViewModels row of §5.3.
 @MainActor
@@ -54,6 +56,104 @@ struct SessionViewModelTests {
   private func confirmDirectly(_ uid: String, _ slots: Set<Int>, _ world: World) throws {
     try services(uid, world).availability.confirm(
       sessionID: "s1", slots: slots, source: .manual, onError: { _ in })
+  }
+
+  @Test func hostPickWaitsForConfirmationAndUpdatesOtherParticipants() async {
+    let world = World(grid: grid)
+    let date = grid.interval(of: 0).start.addingTimeInterval(-60)
+    let host = SessionViewModel(
+      sessionID: "s1", userID: "host", services: services("host", world), now: { date })
+    let guest = SessionViewModel(
+      sessionID: "s1", userID: "guest", services: services("guest", world), now: { date })
+    let a = started(host)
+    let b = started(guest)
+    defer {
+      a.cancel()
+      b.cancel()
+    }
+    await waitUntil { host.loadState == .loaded && guest.loadState == .loaded }
+    host.mode = .group
+    host.cellTapped(slot: 0)
+    #expect(host.pendingFinalSlot == 0)
+    #expect(host.session?.finalSlot == nil)
+    #expect(host.draft.isEmpty)
+    host.cancelFinalSlot()
+    host.confirmFinalSlot()
+    #expect(host.session?.finalSlot == nil)
+    host.pickTapped(slot: 0)
+    host.confirmFinalSlot()
+    await waitUntil { guest.session?.finalSlot == 0 }
+    #expect(host.pendingFinalSlot == nil)
+    host.pickTapped(slot: 2)
+    host.confirmFinalSlot()
+    await waitUntil { guest.session?.finalSlot == 2 }
+  }
+
+  @Test func guestsPastAndOutOfRangeSlotsCannotBePicked() async {
+    let world = World(grid: grid)
+    let date = grid.interval(of: 0).start
+    let host = SessionViewModel(
+      sessionID: "s1", userID: "host", services: services("host", world), now: { date })
+    let guest = SessionViewModel(
+      sessionID: "s1", userID: "guest", services: services("guest", world), now: { date })
+    let a = started(host)
+    let b = started(guest)
+    defer {
+      a.cancel()
+      b.cancel()
+    }
+    await waitUntil { host.loadState == .loaded && guest.loadState == .loaded }
+    for slot in [-1, 0, grid.slotCount] { host.pickTapped(slot: slot) }
+    guest.pickTapped(slot: 1)
+    #expect(host.pendingFinalSlot == nil)
+    #expect(guest.pendingFinalSlot == nil)
+    #expect(!guest.canPick(slot: 1))
+    #expect(host.canPick(slot: 1))
+  }
+
+  @Test func finalConfirmationRechecksAccountAndClock() async throws {
+    let world = World(grid: grid)
+    let clock = FinalSelectionClock(grid.interval(of: 0).start.addingTimeInterval(-60))
+    let auth = FakeAuthService(currentUserID: "host")
+    let base = AppServices.fake(
+      auth: auth, database: world.sessions, availabilityDatabase: world.availability)
+    let model = SessionViewModel(
+      sessionID: "s1", userID: "host", services: base, now: { clock.read() })
+    let task = started(model)
+    defer { task.cancel() }
+    await waitUntil { model.loadState == .loaded }
+    model.pickTapped(slot: 0)
+    clock.set(grid.interval(of: 0).start)
+    model.confirmFinalSlot()
+    #expect(model.session?.finalSlot == nil)
+    model.pickTapped(slot: 1)
+    try auth.signOut()
+    model.confirmFinalSlot()
+    #expect(model.pendingFinalSlot == nil)
+    #expect(model.session?.finalSlot == nil)
+  }
+
+  @Test func rejectedFinalWriteShowsAnErrorAndCanBeRetried() async {
+    let world = World(grid: grid)
+    let date = grid.interval(of: 0).start.addingTimeInterval(-60)
+    let base = services("host", world)
+    let writes = FinalWriteService(base: base.sessions)
+    let custom = AppServices(
+      auth: base.auth, sessions: writes, connectivity: base.connectivity,
+      availability: base.availability, drafts: base.drafts)
+    let model = SessionViewModel(sessionID: "s1", userID: "host", services: custom, now: { date })
+    let task = started(model)
+    defer { task.cancel() }
+    await waitUntil { model.loadState == .loaded }
+    model.pickTapped(slot: 0)
+    model.confirmFinalSlot()
+    await waitUntil { model.errorMessage != nil }
+    #expect(model.session?.finalSlot == nil)
+    writes.allowWrites()
+    model.pickTapped(slot: 0)
+    model.confirmFinalSlot()
+    await waitUntil { model.session?.finalSlot == 0 }
+    #expect(model.errorMessage == nil)
   }
 
   // MARK: Loading
@@ -395,5 +495,39 @@ private final class ManualAvailabilityService: AvailabilityService, @unchecked S
     onError: @escaping @Sendable @MainActor (Error) -> Void
   ) throws {
     if let rejection { Task { @MainActor in onError(rejection) } }
+  }
+}
+
+// Controlled clock and service rejection exercise dialog races and retry behavior.
+private final class FinalSelectionClock: @unchecked Sendable {
+  private let lock = NSLock()
+  private var date: Date
+  init(_ date: Date) { self.date = date }
+  func read() -> Date { lock.withLock { date } }
+  func set(_ value: Date) { lock.withLock { date = value } }
+}
+
+private final class FinalWriteService: SessionService, @unchecked Sendable {
+  private let base: any SessionService
+  private let lock = NSLock()
+  private var reject = true
+  init(base: any SessionService) { self.base = base }
+  func allowWrites() { lock.withLock { reject = false } }
+  func sessions(for userID: String) -> AsyncThrowingStream<[Session], Error> {
+    base.sessions(for: userID)
+  }
+  func session(id: String) -> AsyncThrowingStream<Session, Error> { base.session(id: id) }
+  func createSession(name: String, grid: GridSpec) async throws -> Session {
+    try await base.createSession(name: name, grid: grid)
+  }
+  func joinSession(code: String) async throws -> Session { try await base.joinSession(code: code) }
+  func setFinalSlot(
+    sessionID: String, slot: Int, onError: @escaping @Sendable @MainActor (Error) -> Void
+  ) {
+    if lock.withLock({ reject }) {
+      Task { @MainActor in onError(SessionError.unavailable) }
+    } else {
+      base.setFinalSlot(sessionID: sessionID, slot: slot, onError: onError)
+    }
   }
 }
