@@ -69,8 +69,19 @@ his toggle/confirm UI test. The remaining integration work is on
 `fix/T-24-portable-integration` (!66) and `fix/T-24-grid-ui-coverage` (based on !66):
 repair the portable manifest, verify the integrated suite, and extend the grid test to cover
 reopening saved marks and confirming an empty selection. Teammates review and merge these MRs;
-T-24 remains active until then. CI configuration and runner execution remain Zachary's T-23 work.
+!66 and !67 are now merged in `f27c38c`. The six original T-24 checklist increments
+are merged; the requested live verification follow-up below remains active. CI configuration
+and runner execution remain Zachary's T-23 work.
 Two-device UI and offline force-quit acceptance checks remain T-22 verification responsibilities.
+
+T-24 verification follow-up requested by Kush (Nov 19): verify merged main with the
+full native fake-service suite and an explicit opt-in live Firebase UI run using disposable
+accounts, including authentication, sessions, Calendar persistence and app relaunch. Record
+limits and known unimplemented features; keep fixes and evidence in reviewed MRs.
+Default native 112 unit + six UI, portable 112, Core 112, emulator 56 and 14 live backend
+checks pass. Expanded native offline queues and live production UI/relaunch checks pass; all
+temporary data was removed and verified absent. Evidence is in docs/TESTING.md; Calendar copy
+correction is separate !68. Verification changes await teammate review on this branch.
 
 ## Next
 

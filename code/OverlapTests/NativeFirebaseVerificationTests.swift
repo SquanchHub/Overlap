@@ -1,4 +1,5 @@
 #if os(iOS)
+  @preconcurrency import FirebaseFirestore
   import Foundation
   import OverlapCore
   import Testing
@@ -6,6 +7,7 @@
   @testable import Overlap
 
   // AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t20-verification.md.
+  // Follow-up: docs/ai-assistance/2026-11-19-kush-arora-t24-live-verification.md.
   // Explicit opt-in only. The manifest lets the operator remove these temporary accounts/records.
   @MainActor
   struct NativeFirebaseVerificationTests {
@@ -16,6 +18,14 @@
     }
 
     private enum Failure: Error { case timedOut, streamEnded, pendingCleanup }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+      for _ in 0..<300 {
+        if condition() { return }
+        try await Task.sleep(for: .milliseconds(100))
+      }
+      throw Failure.timedOut
+    }
 
     private func first<Value: Sendable>(
       in stream: AsyncThrowingStream<Value, Error>,
@@ -114,6 +124,57 @@
       _ = try await first(in: services.availability.availability(sessionID: created.id)) {
         $0.availabilities.contains { $0.userId == guestID && $0.slots == [0, 1, 27] }
       }
+
+      // Exercise the production Calendar adapter, including queued offline changes.
+      let db = Firestore.firestore()
+      let day = CalendarDate(.now, in: .current).adding(days: 1)
+      let calendar = FirestoreDayMarksStore(userID: hostID, email: hostEmail)
+      manifest.documentPaths.append("availability/\(hostID)")
+      try saveManifest()
+      calendar.setMarks([540, 600], on: day)
+      try await waitUntil { calendar.syncStatus == .saved }
+      let document = db.collection("availability").document(hostID)
+      let saved = try await document.getDocument(source: .server)
+      #expect((saved.data()?["days"] as? [String: [Int]])?[day.isoString] == [540, 600])
+      try await db.disableNetwork()
+      calendar.setMarks([660], on: day.adding(days: 1))
+      #expect(calendar.marks(on: day.adding(days: 1)) == [660])
+      try await waitUntil { calendar.syncStatus == .savedOnDevice }
+      try await db.enableNetwork()
+      try await waitUntil { calendar.syncStatus == .saved }
+      let restored = try await document.getDocument(source: .server)
+      let days = restored.data()?["days"] as? [String: [Int]]
+      #expect(days?[day.isoString] == [540, 600])
+      #expect(days?[day.adding(days: 1).isoString] == [660])
+      calendar.setMarks([], on: day)
+      try await waitUntil { calendar.syncStatus == .saved }
+      let cleared = try await document.getDocument(source: .server)
+      let remaining = cleared.data()?["days"] as? [String: [Int]]
+      #expect(remaining?[day.isoString] == nil)
+      #expect(remaining?[day.adding(days: 1).isoString] == [660])
+
+      // A queued session confirm must acknowledge after reconnection and combine correctly.
+      manifest.documentPaths.append("sessions/\(created.id)/availability/\(hostID)")
+      try saveManifest()
+      try await db.disableNetwork()
+      try services.availability.confirm(sessionID: created.id, slots: [0, 1], source: .manual) {
+        writeError = String(describing: $0)
+      }
+      _ = try await first(in: services.availability.availability(sessionID: created.id)) {
+        $0.ownHasPendingWrites
+      }
+      try await db.enableNetwork()
+      let combined = try await first(in: services.availability.availability(sessionID: created.id))
+      {
+        !$0.ownHasPendingWrites
+          && $0.availabilities.contains { $0.userId == hostID && $0.slots == [0, 1] }
+      }
+      #expect(writeError == nil)
+      let group = GroupAvailability.combine(
+        combined.availabilities, participantIds: [hostID, guestID], grid: created.grid)
+      #expect(group.counts[0] == 2)
+      #expect(group.counts[27] == 1)
+      #expect(group.respondedCount == 2)
     }
   }
 #endif
