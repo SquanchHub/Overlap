@@ -7,6 +7,8 @@ import Testing
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md
 // and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md.
 
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-final-time-banner.md.
+
 /// T-22: text shown by the Session screen's grid and day list (design.md §2.2, §2.3).
 struct SessionGridFormatterTests {
   private let grid = GridSpec(timeZoneID: "America/Chicago", startDate: "2026-11-23")
@@ -45,6 +47,15 @@ struct SessionGridFormatterTests {
     #expect(
       plain(formatter.shortDescription(grid.slotIndex(day: 6, slotOfDay: 1)))
         == "Sun, Nov 29, 8:30 AM")
+  }
+
+  @Test func finalTimeIncludesBothEndsAndRejectsInvalidSlots() {
+    let slot = grid.slotIndex(day: 1, slotOfDay: 2)
+    #expect(plain(formatter.slotRangeDescription(slot) ?? "") == "Tue, Nov 24, 9:00 AM – 9:30 AM")
+    #expect(formatter.slotRangeDescription(-1) == nil)
+    #expect(formatter.slotRangeDescription(grid.slotCount) == nil)
+    let invalid = SessionGridFormatter(grid: GridSpec(timeZoneID: "bad", startDate: "bad"))
+    #expect(invalid.slotRangeDescription(0) == nil)
   }
 
   @Test func timeZoneNoteOnlyWhenTheDeviceDiffers() {
