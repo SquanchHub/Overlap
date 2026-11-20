@@ -28,7 +28,6 @@ Keep this list short. Each team member should have no more than two active tasks
 | ID | Task | Implements (user stories: criteria) | Owner | Issue / Branch |
 |----|------|------------|-------|----------------|
 | T-19 | Session models and session security rules. Add `Session`, `GridSpec`, `SessionCode`, `InviteLink`, and `SessionList` to `OverlapCore`, with the tests in design.md §5.3. Add the `sessions` and `sessionCodes` rules from design.md §4.2, with emulator tests. Deploy the rules to the real Firebase project (`overlap-b7f52`), and record the live AC-01 and AC-02 check that T-14 left open. | US-02, US-07: AC-05, AC-07, AC-08 (models and rules); AC-01, AC-02 (live check) | Zachary Fitzpatrick | Issue: to be created; `feature/T-19-session-models-rules` |
-| T-20 | Session service, Start Session, and Join Session. Add the `SessionService` protocol, `AppServices`, and fake services, then `FirestoreSessionService`: create a session and its code in one transaction, join by code, listen to one session, and list the user's sessions. Build `StartSessionViewModel` and `JoinSessionViewModel` (design.md §3): Start Session shows the code and a **Send Invite** share sheet; Join Session shows the errors in design.md §2.2. Invite links (`overlap://join?code=`) open Join, including after sign-in. | US-02: AC-05, AC-06, AC-07, AC-08 | Kush Arora | Issue: #14; `feature/T-20-start-join` |
 | T-21 | Session availability and live group counts. Add `Availability`, `GroupAvailability`, `HeatLevel`, and `SyncStatus` to `OverlapCore`. Add the `sessions/{id}/availability/{uid}` rules with tests. Build `AvailabilityService` (Firestore and fake), `DraftStore`, and `SessionViewModel` (design.md §3), with ViewModel tests: Confirm saves the draft, and other participants' confirms update the counts live. | US-01, US-05: AC-09, AC-10, AC-11 | Arsalan Ahmad | Issue: to be created. Part 1 (Core types and session availability rules, with tests) merged from `feature/T-21-session-availability`. Part 2 (`AvailabilityService` Firestore and fake, `DraftStore`, `SessionViewModel`, with tests) merged via `a3fda50`; native app tests pass on a Mac, and the native Firebase check verifies shared availability. |
 | T-22 | Session screen, Home, and offline. Build the shared Session screen (`SessionView`, grid, day list, cells) on `SessionViewModel`, with **My Times** and **Group** modes, replacing `AvailabilityView` and the mock `BestTimesView`. `HomeViewModel` lists upcoming sessions from Firestore through `SessionList.upcoming`. Turn on Firestore's persistent cache, add `ConnectivityMonitor` and the offline banners, and remove the phone-only session storage from `SessionStore`. Verify AC-03 on two devices and AC-12 after a force-quit. | US-01, US-05, US-07: AC-03, AC-04, AC-09 to AC-12 (screens) | Vincent Zhou | Issue: to be created; `feature/T-22-session-screen-home` |
 | T-23 | CI/CD pipeline. Add `.gitlab-ci.yml` with the jobs in design.md §5.6: `OverlapCore` tests and `swift format lint` on Linux, and the Firestore rules tests on the emulator (Node 24, committed `package-lock.json`). Add an iOS simulator build job if a macOS runner is available. Add a manual job on `main` that deploys the Firestore rules to `overlap-b7f52` from a masked CI/CD variable. Point `.firebaserc` at the real project for deploys; tests keep `demo-overlap`. Update the README Checks and the Definition of Done. | All user stories (checks on every merge request) | Zachary Fitzpatrick | Issue: to be created; `chore/T-23-ci-pipeline` |
@@ -50,7 +49,7 @@ Core session models. Rule validation and deployment review do not mark the remai
 T-20 / #14 increments were submitted separately and are now merged: service contracts/fakes
 (!47), Firestore sessions (!49), Start (!51), Join (!54), reviewed routing integration (!57), and
 native verification (!62). The routing integration recovers the reviewed !55 work into main.
-Main `cafa1d2` includes these increments and the T-24 native test foundations.
+Main includes these increments and the T-24 native test foundations; T-20 is recorded as done below.
 
 With explicit student approval, reviewed main rules (`db8382b`) were deployed Nov 18 after all
 56 emulator tests passed; published source matched exactly. Twelve live backend-contract checks
@@ -61,24 +60,17 @@ documents were removed and verified absent. See docs/TESTING.md for limits and r
 T-24 / #18 checkboxes 1–4 are merged: hosted native unit tests (!58), the UI target (!59), the shared
 Overlap scheme (!60), and existing-test/resource cleanup (!61). Debug testability and active
 architecture are configured; Info.plist is a build input rather than a copied app resource.
-The normal shared scheme passes 99 native app tests with the live Firebase test skipped by default
-(100 discovered). Portable app tests pass 99 tests; Core passes 112 tests.
+The integrated shared scheme passes 112 native app tests with the live Firebase test skipped by default
+(113 discovered). Portable app tests pass 112 tests; Core passes 112 tests.
 
-T-24 checkbox 5 is submitted in !63 (`fix/T-24-session-ui-flows`): all five UI tests pass, including
-launch smoke, signup, Start/code/open/back Home, invalid/valid Join, and a pending invite through
-signup that requires explicit joining. Test-only fixture data requires Debug and explicit fake/UI
-launch flags. Kush explicitly left Vincent's grid/Home work to him; toggle/confirm UI coverage
-remains pending T-22, and this checkbox stays open.
-
-T-24 checkbox 6 is on `docs/T-24-test-command`, based on !63: the root-level native test command,
-runner selection and result artifacts are documented for T-23. CI configuration remains
-Zachary's MR !46; GitLab runner execution is not claimed. New MRs target main and identify review
-prerequisites. Teammates review and merge them. Two-device UI and offline force-quit acceptance
-checks remain pending T-22; no completion of those checks is claimed here.
-
-T-24 integration follow-up after Vincent's T-22 merge (`a4a52e1`): repair the portable
-test manifest for removed and newly added sources. All 112 portable app tests pass;
-native grid UI verification follows separately. Submitted on `fix/T-24-portable-integration`.
+T-24 / #18: !63 (session UI flows) and !64 (native test command handover) are merged.
+Vincent's shared Session screen and Firebase Home list are merged in `a4a52e1`, including
+his toggle/confirm UI test. The remaining integration work is on
+`fix/T-24-portable-integration` (!66) and `fix/T-24-grid-ui-coverage` (based on !66):
+repair the portable manifest, verify the integrated suite, and extend the grid test to cover
+reopening saved marks and confirming an empty selection. Teammates review and merge these MRs;
+T-24 remains active until then. CI configuration and runner execution remain Zachary's T-23 work.
+Two-device UI and offline force-quit acceptance checks remain T-22 verification responsibilities.
 
 ## Next
 
@@ -98,8 +90,6 @@ blocked by the root-calendar access policy, separately from those implementation
 
 | ID | Blocked By | What Is Needed, From Whom |
 |----|------------|---------------------------|
-| T-21, T-22 | T-20 checkbox 1 | Service protocols, `AppServices`, and fakes merged by Nov 10, from Kush Arora. Until then, code against the protocol shapes in design.md §5.4. |
-| T-22 (screen) | T-21 `SessionViewModel` | Build the Session screen against the ViewModel's state list in design.md §3 with a fake, then switch when T-21 merges. |
 | T-23 (deploy job) | Firebase access | A Firebase service account key for project `overlap-b7f52`, stored as a masked, protected GitLab CI/CD variable, from whoever owns the Firebase project (Zachary Fitzpatrick). |
 | T-23 (iOS build job) | Course runners | Whether the course GitLab offers a macOS runner. Ask course staff; if not, the iOS build stays a manual check in the README. |
 | Calendar Compare (T-21 review) | Root calendars are owner-only | Agree on sharing/access and implement permitted queries. Do not broaden all account reads to bypass this restriction. |
@@ -120,6 +110,7 @@ Move tasks here when they are merged. Record AI assistance for each task as requ
 
 | ID | Task | Completed | Merge Request | AI Assistance |
 |----|------|-----------|---------------|---------------|
+| T-20 | Session services, Start/Join screens, invite routing, ViewModel and native Firebase verification (AC-05 to AC-08) | Nov 19, 2026 | #14; !47, !49, !51, !54, !57, !62; reviewed and merged | Kush Arora: [contracts](./docs/ai-assistance/2026-11-18-kush-arora-t20-service-contracts.md), [verification](./docs/ai-assistance/2026-11-18-kush-arora-t20-verification.md), and the per-increment entries in docs/ai-assistance |
 | T-14 | Create the Firebase project and integrate Firebase Authentication and account data | Nov 5, 2026 | `FirebaseAuth`, !25. Live AC-01 and AC-02 check carried into T-19. | Zachary Fitzpatrick: see [Firebase dependencies](./docs/ai-assistance/2026-11-01-zachary-fitzpatrick-firebase-dependencies.md). Kush Arora: see [merge resolution](./docs/ai-assistance/2026-11-05-kush-arora-firebase-merge-resolution.md) |
 | T-15 | Core calendar interface with correct years, months, and weekdays | Nov 5, 2026 | `feature/T-15-calendar-interface`, `feature/T-15-core` (with `feature/T-15-calendar-screen`, `feature/T-15-month-grid`, `feature/T-15-core-link`) | Claude Code (Claude Opus 5.5); see [design plan](./docs/ai-assistance/2026-11-01-vincent-zhou-t15-design-plan.md) and [implementation](./docs/ai-assistance/2026-11-04-vincent-zhou-t15-implementation.md) |
 | T-16 | Calendar day object and availability data structure, saved locally and rebuilt on reopen | Nov 6, 2026 | #10; !32, !33, then the stacked `feature/T-16-*` branches through `feature/T-16-calendar-backend-integration` | Kush Arora: one entry per checkbox in [docs/ai-assistance](./docs/ai-assistance/README.md), from [day model](./docs/ai-assistance/2026-11-06-kush-arora-t16-day-model.md) to [backend integration](./docs/ai-assistance/2026-11-06-kush-arora-t16-calendar-backend-integration.md) |
