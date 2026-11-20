@@ -22,6 +22,7 @@
 - Reproduced portable test compilation failures after the merge (new Home/formatter types missing).
 - After the manifest repair, all 112 portable app tests passed across 20 suites.
 - Strict Swift formatting for the changed manifest passed.
+- Follow-up removed the deleted Models.swift exclusion and excluded the expanded asset catalog, clearing the remaining manifest warnings; reran the portable suite.
 - Native/UI verification is a separate follow-up; no new live Firebase verification or deployment in this increment.
 
 ## Follow-Ups

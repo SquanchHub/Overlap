@@ -16,9 +16,9 @@ let package = Package(
       path: "Overlap",
       exclude: [
         "AppDelegate.swift",
-        "Models.swift",
         "OverlapApp.swift",
         "Resources/.gitkeep",
+        "Resources/Assets.xcassets",
         "Resources/Info.plist",
         "Resources/Localizable.xcstrings",
         "Services/AvailabilityServices.swift",
