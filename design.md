@@ -276,6 +276,8 @@ From top to bottom:
 7. **Offline banner** (`session.offline`): "You're offline. Your changes are saved on this phone."
 8. **Calendar note** (`session.calendarNote`): if calendar access was denied, show "Calendar access is off. You can still mark your times by hand." as plain text, not an alert (AC-17 requires no error).
 
+**T-27 basic increment (Nov 19):** T-26 is merged. Implement host selection and shared display against the existing session service, with the system event editor as an independent increment. Notification implementation waits for the team choice in §4.5; calendar import remains T-25. Revalidate host identity, grid bounds and the current clock when the dialog is confirmed. Firebase listeners drive the displayed final time, including rollback after a rejected write.
+
 **Picking a final time (host only, AC-15):** either tap **Pick** on a recommendation, or tap a cell in Group mode. Both set `pendingFinalSlot` and open a `confirmationDialog`: "Set the final time to Tue Oct 28, 3:00–3:30 PM?", with **Set Final Time** and **Cancel**.
 - The host can change the final time later the same way.
 - Slots that have already started (`interval.start < now`) can't be picked; they are drawn dimmed in Group mode.

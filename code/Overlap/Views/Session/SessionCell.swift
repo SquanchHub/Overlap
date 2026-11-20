@@ -2,6 +2,7 @@ import OverlapCore
 import SwiftUI
 
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-pick-time.md.
 
 /// What one slot shows, shared by the grid and the day list (design.md §2.3).
 struct SessionCellState: Equatable {
@@ -11,6 +12,7 @@ struct SessionCellState: Equatable {
   var participantCount: Int
   var isFinal: Bool
   var hasStarted: Bool
+  var canPick: Bool = false
 
   var fill: Color {
     switch mode {
@@ -47,8 +49,12 @@ struct SessionCell: View {
         .accessibilityLabel(Text(verbatim: "\(description), \(state.status)"))
         .accessibilityAddTraits(state.isSelected ? .isSelected : [])
         .accessibilityHint(Text("session.cell.toggleHint"))
+    } else if state.canPick {
+      Button(action: action) { face }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: "\(description), \(state.status)"))
+        .accessibilityHint(Text("session.final.pickHint"))
     } else {
-      // Picking the final time from a Group cell arrives with T-27; until then it is display only.
       face
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(description), \(state.status)"))

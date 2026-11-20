@@ -2,6 +2,7 @@ import OverlapCore
 import SwiftUI
 
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-pick-time.md.
 
 /// The slots of a session at accessibility text sizes: a row of day buttons, then one
 /// full-width row per slot of that day, so text is never clipped (design.md §2.3, AC-16).
@@ -64,7 +65,7 @@ struct SessionDayListView: View {
           .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color("SlotBorder")) }
           .foregroundStyle(.primary)
           Group {
-            if cell.mode == .mine {
+            if cell.mode == .mine || cell.canPick {
               Button {
                 onTap(slot)
               } label: {
@@ -72,7 +73,10 @@ struct SessionDayListView: View {
               }
               .buttonStyle(.plain)
               .accessibilityAddTraits(cell.isSelected ? .isSelected : [])
-              .accessibilityHint(Text("session.cell.toggleHint"))
+              .accessibilityHint(
+                Text(
+                  LocalizedStringKey(
+                    cell.mode == .mine ? "session.cell.toggleHint" : "session.final.pickHint")))
             } else {
               content.accessibilityElement(children: .combine)
             }

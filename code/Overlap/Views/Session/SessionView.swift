@@ -3,14 +3,14 @@ import SwiftUI
 
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md
 // and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md (recommendations).
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-pick-time.md.
 
 /// The shared Session screen for hosts and participants (T-22, design.md §2.2): mark and
 /// confirm your times in **My Times**, and see everyone's live counts and the recommended
 /// times (T-26) in **Group**.
 ///
-/// Not here yet, each added by its own task: calendar import (T-25), and the final-time banner
-/// and picking, including the **Pick** button on recommendations (T-27). A final time set
-/// elsewhere is still outlined.
+/// Hosts can pick and confirm a final time from Group mode (T-27).
+/// Calendar import and participant notifications remain separate increments.
 struct SessionView: View {
   @State private var model: SessionViewModel
   @Binding var path: [Route]
@@ -40,6 +40,24 @@ struct SessionView: View {
       .onChange(of: model.session?.grid, initial: true) { _, grid in
         formatter = grid.map { SessionGridFormatter(grid: $0) }
       }
+      .confirmationDialog(
+        Text("session.final.question \(pendingTimeDescription)"),
+        isPresented: Binding(
+          get: { model.pendingFinalSlot != nil },
+          set: { if !$0 { model.cancelFinalSlot() } }),
+        titleVisibility: .visible
+      ) {
+        Button("session.final.set") { model.confirmFinalSlot() }
+          .accessibilityIdentifier("session.final.set")
+        Button("session.final.cancel", role: .cancel) { model.cancelFinalSlot() }
+      }
+  }
+
+  private var pendingTimeDescription: String {
+    guard let slot = model.pendingFinalSlot, let formatter,
+      formatter.grid.isValid, (0..<formatter.grid.slotCount).contains(slot)
+    else { return "" }
+    return formatter.slotDescription(slot)
   }
 
   @ViewBuilder private var content: some View {
@@ -190,16 +208,25 @@ struct SessionView: View {
       } else {
         let total = model.group.participantCount
         ForEach(Array(model.recommendations.enumerated()), id: \.element.slot) { index, item in
-          Text(
-            "session.rec.row \(formatter.shortDescription(item.slot)) \(item.freeCount) \(total)"
-          )
-          .font(.subheadline.monospacedDigit())
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .accessibilityLabel(
+          HStack(spacing: 12) {
             Text(
-              "session.rec.a11y \(formatter.slotDescription(item.slot)) \(item.freeCount) \(total)")
-          )
-          .accessibilityIdentifier("session.rec.\(index)")
+              "session.rec.row \(formatter.shortDescription(item.slot)) \(item.freeCount) \(total)"
+            )
+            .font(.subheadline.monospacedDigit())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(
+              Text(
+                "session.rec.a11y \(formatter.slotDescription(item.slot)) \(item.freeCount) \(total)"
+              )
+            )
+            .accessibilityIdentifier("session.rec.\(index)")
+            if model.isHost {
+              Button("session.final.pick") { model.pickTapped(slot: item.slot) }
+                .disabled(!model.canPick(slot: item.slot))
+                .frame(minWidth: 48, minHeight: 48)
+                .accessibilityIdentifier("session.rec.\(index).pick")
+            }
+          }
         }
       }
     }
@@ -224,6 +251,6 @@ struct SessionView: View {
       mode: model.mode, isSelected: model.draft.contains(slot),
       count: model.group.counts.indices.contains(slot) ? model.group.counts[slot] : 0,
       participantCount: model.group.participantCount, isFinal: session.finalSlot == slot,
-      hasStarted: formatter.hasStarted(slot, now: .now))
+      hasStarted: formatter.hasStarted(slot, now: .now), canPick: model.canPick(slot: slot))
   }
 }

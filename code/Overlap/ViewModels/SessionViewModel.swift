@@ -4,12 +4,12 @@ import OverlapCore
 
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md
 // and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md.
+// T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-pick-time.md.
 
 /// State for the shared Session screen (T-21; the screen itself is T-22): your draft and
 /// confirmed times, the group's live counts, and recommended times (T-26). See design.md §3.
 ///
-/// Not here yet: calendar import (T-25) and picking the final time (T-27). design.md §3 lists
-/// them; their tasks add them to this ViewModel.
+/// Calendar import (T-25) and notifications remain separate tasks.
 @MainActor
 @Observable
 final class SessionViewModel {
@@ -35,6 +35,7 @@ final class SessionViewModel {
   private(set) var isOnline: Bool
   private(set) var errorMessage: String?
   private(set) var ownHasPendingWrites = false
+  private(set) var pendingFinalSlot: Int?
 
   let sessionID: String
   let userID: String
@@ -58,6 +59,7 @@ final class SessionViewModel {
   @ObservationIgnored private var availabilities: [Availability] = []
   @ObservationIgnored private var hasSession = false
   @ObservationIgnored private var hasAvailability = false
+  @ObservationIgnored private var finalWriteRevision = 0
 
   /// Stores only its arguments; listening starts in `start()` (design.md §1).
   /// `now` is the clock used to skip past slots in recommendations; tests pass a fixed one.
@@ -83,11 +85,48 @@ final class SessionViewModel {
 
   /// Toggles one slot of your draft in My Times mode, and saves the draft on this device.
   func cellTapped(slot: Int) {
+    if mode == .group {
+      pickTapped(slot: slot)
+      return
+    }
     guard loadState == .loaded, mode == .mine, let session,
       (0..<session.grid.slotCount).contains(slot)
     else { return }
     if draft.contains(slot) { draft.remove(slot) } else { draft.insert(slot) }
     services.drafts.save(draft, sessionID: sessionID, userID: userID)
+  }
+
+  func canPick(slot: Int) -> Bool {
+    guard loadState == .loaded, isHost, services.auth.currentUserID == userID,
+      let session, session.grid.isValid, (0..<session.grid.slotCount).contains(slot)
+    else { return false }
+    return session.grid.interval(of: slot).start > now()
+  }
+
+  func pickTapped(slot: Int) {
+    guard canPick(slot: slot) else { return }
+    pendingFinalSlot = slot
+  }
+
+  func cancelFinalSlot() { pendingFinalSlot = nil }
+
+  func confirmFinalSlot() {
+    guard let slot = pendingFinalSlot else { return }
+    pendingFinalSlot = nil
+    // The account, permissions or clock can change while the dialog is open.
+    guard canPick(slot: slot) else { return }
+    finalWriteRevision += 1
+    let revision = finalWriteRevision
+    errorMessage = nil
+    services.sessions.setFinalSlot(sessionID: sessionID, slot: slot) { [weak self] error in
+      guard let self, self.services.auth.currentUserID == self.userID,
+        self.finalWriteRevision == revision
+      else { return }
+      self.errorMessage =
+        (error as? SessionError) == .unauthenticated
+        ? String(localized: "session.error.signedOut")
+        : String(localized: "session.final.error")
+    }
   }
 
   /// Saves the draft as your availability without waiting for the server, then shows Group mode.
