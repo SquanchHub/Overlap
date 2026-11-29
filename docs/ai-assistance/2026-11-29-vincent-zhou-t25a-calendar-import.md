@@ -21,22 +21,22 @@
 ## What the Student Did
 
 - Asked the assistant to start on their work in plan.md, branching off `docs/plan-m3-closeout`. The assistant picked T-25a over T-29 because T-25a is feature work due by the Dec 1 freeze, and T-29 is scheduled for Dec 2.
+- Approved installing Node 24 and firebase-tools to run the rules tests.
 - Still to do: review the code, run the device checks, and open the merge requests.
 
 ## Verification
 
 - `swift test --package-path OverlapCore`: 130 tests passed, including the 11 new `BusySlots` tests.
 - `xcodebuild … -only-testing:OverlapTests test` on the iPhone 18 Pro simulator: 136 tests passed, including 4 busy-rule tests and 8 import tests.
+- Rules tests: after the student approved installing Node 24.22.3 (nvm) and firebase-tools 15.37.0 (global npm), the README command ran 64 tests in the Firestore emulator, all passing (56 existing + 8 new).
 - `swift format lint` reports no warnings on the new and changed Swift files.
 - UI tests on the iPhone 18 Pro simulator: the denied-access test and the 6 existing `SessionFlowUITests` cases passed. The import test first failed because iOS nests each alert button inside itself; the test now taps the innermost button, like the T-27 test. Two reruns then failed in the existing sign-up helper (password field focus, then the guide's Skip button) before the import steps ran. The final run passed both new tests.
 - **Not verified:**
-  - The Firestore rules tests were not run. The Firebase CLI isn't installed, and the local Node is v20, below the project's `>=24.12.0`.
   - Nothing was checked on a real device: importing with real EventKit events (including Google and Outlook accounts added in iOS Settings), the system permission prompt, or denying access in Settings.
   - No uploaded document was inspected in the live Firestore for AC-14.
 
 ## Follow-Ups
 
-- Run the rules tests with the README command once the Firebase CLI and Node 24 are installed.
 - Device checks for AC-17 (access granted and denied) and AC-14 (the uploaded document holds only the four fields), recorded in TESTING.md. These are the issue's "done when" conditions.
 - The sign-up helper in `SessionFlowUITests` is flaky on this simulator (keyboard focus and Skip hittability); worth a look in T-30.
 - Decide whether to split the branch into one MR per checkbox, as the team did for #14 and #18.
