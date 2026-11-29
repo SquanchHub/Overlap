@@ -75,7 +75,7 @@
 | AC-14 | Hide event details | When a user's availability is pre-filled from their calendar, other participants see only the busy slots: no event titles, locations, or notes. | US-04 | Should have |
 | AC-15 | Pick a time and alert participants | The host picks a final time slot. Every participant receives a notification with the event name and the chosen time, and the session on Home shows that time. | US-02, US-05 | Should have |
 | AC-16 | Large text and contrast | At the largest accessibility text size, every screen's text stays readable, nothing is cut off or overlapping, and all actions can still be reached. Text meets a 4.5:1 contrast ratio. | US-06 | Should have |
-| AC-17 | Import personal calendar | After the user grants calendar permission, their busy events for the session's week are pre-marked as unavailable on the grid. If the user denies permission, they can still mark times by hand, with no error. | US-03 | Nice to have |
+| AC-17 | Import personal calendar | After the user grants calendar permission and taps **Import from Calendar**, every slot that overlaps a busy event in their calendars is pre-marked as unavailable, and every other slot in the session's grid is pre-marked as available. Nothing is saved until they tap **Confirm**. If the user denies permission, they can still mark times by hand, with no error. | US-03 | Nice to have |
 
 ## 4. Quality Requirements
 

@@ -662,7 +662,7 @@ public struct GridSpec: Codable, Equatable, Sendable {
 3. `BusySlots.freeSlots(busy: intervals, grid:)` from `OverlapCore` returns all slots minus the ones that overlap any busy interval.
 4. If the draft isn't empty, confirm first: "Replace your current selection with your calendar?" Then set `draft` to the result and mark the source as `.calendar`. Nothing is uploaded until the user taps **Confirm**.
 
-> **Note for spec.md:** AC-17 says busy events are "pre-marked as unavailable". This design goes one step further: every slot that *isn't* busy is pre-marked as available. If the team agrees, update AC-17's wording to match.
+> **Resolved (T-25a, Nov 29):** spec.md AC-17 now says that every slot that isn't busy is pre-marked as available, matching this flow.
 
 **Pick the final time (AC-15):** the host calls `sessions.setFinalSlot(sessionID:slot:onError:)`, which runs `updateData(["finalSlot": slot, "finalizedAt": FieldValue.serverTimestamp()])` **without awaiting its completion**, like Confirm. Offline, the change is queued and sent on reconnect. If the server later rejects the write, the completion handler sets `errorMessage` through a callback on the main actor. Every device sees the change through its listeners. The Home row and the Session banner show the time, and notifications go out as described in [§4.5](#45-notifications-ac-15).
 
