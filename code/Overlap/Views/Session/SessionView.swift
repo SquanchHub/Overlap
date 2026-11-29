@@ -9,12 +9,15 @@ import SwiftUI
 
 // T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-add-to-calendar.md.
 
+// T-25a calendar import: Claude Code (Claude Opus 5.5); see
+// docs/ai-assistance/2026-11-29-vincent-zhou-t25a-calendar-import.md.
+
 /// The shared Session screen for hosts and participants (T-22, design.md §2.2): mark and
 /// confirm your times in **My Times**, and see everyone's live counts and the recommended
 /// times (T-26) in **Group**.
 ///
-/// Hosts can pick and confirm a final time from Group mode (T-27).
-/// Calendar import and participant notifications remain separate increments.
+/// Hosts can pick and confirm a final time from Group mode (T-27). **Import from Calendar**
+/// fills My Times from the device calendar (T-25a). Notifications are stretch task T-33.
 struct SessionView: View {
   @State private var model: SessionViewModel
   @Binding var path: [Route]
@@ -57,6 +60,19 @@ struct SessionView: View {
         Button("session.final.set") { model.confirmFinalSlot() }
           .accessibilityIdentifier("session.final.set")
         Button("session.final.cancel", role: .cancel) { model.cancelFinalSlot() }
+      }
+      .alert(
+        Text("session.import.replace.title"),
+        isPresented: Binding(
+          get: { model.pendingImport != nil },
+          set: { if !$0 { model.cancelImportReplace() } })
+      ) {
+        Button("session.import.replace.confirm", role: .destructive) {
+          model.confirmImportReplace()
+        }
+        .accessibilityIdentifier("session.import.replace")
+        Button("session.import.replace.cancel", role: .cancel) { model.cancelImportReplace() }
+          .accessibilityIdentifier("session.import.keep")
       }
   }
 
@@ -211,6 +227,21 @@ struct SessionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("session.status")
       if model.mode == .mine {
+        // AC-17: a plain note, not an alert, when calendar access is off.
+        if model.calendarAccessDenied {
+          Note(text: String(localized: "session.calendarNote"), symbol: "calendar.badge.minus")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("session.calendarNote")
+        }
+        Button {
+          Task { await model.importTapped() }
+        } label: {
+          Label("session.import", systemImage: "calendar.badge.plus")
+        }
+        .buttonStyle(ActionStyle(primary: false))
+        .disabled(model.isImporting)
+        .accessibilityHint(Text("session.import.hint"))
+        .accessibilityIdentifier("session.import")
         Button("session.confirm") { model.confirmTapped() }
           .buttonStyle(ActionStyle())
           .disabled(!model.canConfirm)

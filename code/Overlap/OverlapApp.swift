@@ -20,7 +20,11 @@ struct OverlapApp: App {
           id: "ui-test-session", name: "Study group", code: "K7MQ2X", hostId: "ui-test-host",
           participantIds: ["ui-test-host"],
           grid: .standard(startDay: .now, timeZone: .current), createdAt: .now)
-        services = .fake(database: FakeSessionDatabase(sessions: [fixture]))
+        // T-25a: `-fakeCalendarDenied` makes the fake calendar refuse access.
+        let calendarDenied = ProcessInfo.processInfo.arguments.contains("-fakeCalendarDenied")
+        services = .fake(
+          database: FakeSessionDatabase(sessions: [fixture]),
+          calendar: FakeCalendarService(granted: !calendarDenied))
       }
     #endif
     self.services = services
