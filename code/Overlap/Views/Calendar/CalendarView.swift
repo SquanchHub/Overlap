@@ -18,7 +18,7 @@ struct CalendarView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
         header
-        compareLink
+        // compareLink
         dayPicker
         legend
         Card { syncNote }
