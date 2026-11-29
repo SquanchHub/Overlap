@@ -23,23 +23,23 @@
 
 ## Active Tasks
 
-Keep this list short. Each team member should have no more than two active tasks.
+Every M4 task with an owner on its GitLab issue is listed here. Each team member should have no more than two tasks they are actively coding at once.
 
 | ID | Task | Implements (user stories: criteria) | Owner | Issue / Branch |
 |----|------|------------|-------|----------------|
 | T-25a | Import busy times from the iPhone calendar (EventKit) into the session draft: `BusySlots` in `OverlapCore` with tests, `CalendarService`, the **Import from Calendar** button, and the plain note when calendar access is denied. Covers Google and Outlook accounts added in iOS Settings. Only busy slots are saved, never event details; add a rules test for that. | US-03, US-04: AC-17, AC-14 | Vincent Zhou | #19 |
 | T-29 | Accessibility and UI consistency pass: every screen at the largest text size, in grayscale, and with VoiceOver; 48 pt touch targets; 4.5:1 contrast; consistent dark mode and styling. Record results in TESTING.md. | US-06: AC-16, QR-01 to QR-03 | Vincent Zhou | #25 |
-
-## Next (M4, due Dec 4)
-
-Owners are assigned on the GitLab issues. Move a task to Active Tasks when its owner starts it.
-
-| ID | Task | Implements | Owner | Issue |
-|----|------|------------|-------|-------|
 | T-28 | Friends and Compare: decide whether to rebuild them on session data participants may read, or remove or hide them for the demo. Keep root calendars owner-only. Resolves the Calendar Compare row under Blocked. | US-04 | Zachary Fitzpatrick | #24 |
 | T-30 | Testing round 2 and bug fixes: the full flow on two real devices (accounts, start, invite, join, confirm, offline, relaunch, final time); UI tests in CI if a runner is available; bugs logged as issues and fixed; TESTING.md and Known Issues updated. Includes the two hands-on checks carried over from T-22: AC-03 on two devices, and relaunch with the whole device offline (AC-12). | All must-have and should-have criteria | Zachary Fitzpatrick | #26 |
 | T-31 | Final demo and docs: demo script, demo accounts and session, README update, answers to spec.md's open questions, and plan.md closed out for Checkpoint 3 on Dec 4. | All | Arsalan Ahmad, with Zachary Fitzpatrick | #27 |
 | T-32 | App Store readiness (not submission): build with Xcode 26; app icon; iPhone-only or full iPad support; version, build, and signing settings; no fake services or placeholder screens in Release; in-app account deletion with rules and tests; `PrivacyInfo.xcprivacy`; privacy policy URL and App Privacy answers; calendar usage text; `ITSAppUsesNonExemptEncryption`; reviewer demo account and notes; listing text and screenshots. Record everything in `docs/app-store.md`. Kush Arora has a paid Apple Developer account, so signing and TestFlight steps can be done rather than only listed. | QR-01 to QR-04 (release readiness) | Kush Arora | #28 |
+
+## Next (M4 stretch, due Dec 4)
+
+Unassigned stretch tasks. Move a task to Active Tasks when someone takes it and starts it.
+
+| ID | Task | Implements | Owner | Issue |
+|----|------|------------|-------|-------|
 | T-33 | Stretch: notify participants when the host picks the final time, completing AC-15 (split off from T-27). Option A (FCM push, [design.md §4.5](./design.md#45-notifications-ac-15)) is possible with Kush Arora's paid Apple Developer account but also needs the Firebase Blaze plan; option B (local notifications) is the fallback. Starts only after the must-do M4 tasks are merged. | US-02, US-05: AC-15 (notification part) | Unassigned | To be created |
 | T-25b | Stretch: connect Google Calendar directly. Google sign-in, the free/busy request, and tokens kept in the Keychain only. The Google Cloud app stays in Testing mode with team and TA accounts as test users; document the setup in the README. Hidden in Release builds until Google verifies the scope. Starts after T-25a. | US-03: AC-17 | Unassigned | #20 |
 | T-25c | Stretch: connect Outlook directly. Microsoft Entra app registration, MSAL sign-in, and `calendarView` with `Calendars.ReadBasic`, keeping only start and end times; tokens in the Keychain only. Starts after T-25a. | US-03: AC-17 | Unassigned | #21 |
