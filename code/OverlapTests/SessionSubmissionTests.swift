@@ -61,7 +61,8 @@ struct SessionSubmissionTests {
   private func delayed(_ base: AppServices, gate: ResponseGate) -> AppServices {
     AppServices(
       auth: base.auth, sessions: DelayedService(base: base.sessions, gate: gate),
-      connectivity: base.connectivity, availability: base.availability, drafts: base.drafts)
+      connectivity: base.connectivity, availability: base.availability, drafts: base.drafts,
+      calendar: base.calendar)
   }
 
   @Test func createSuppressesConcurrentSubmissions() async throws {

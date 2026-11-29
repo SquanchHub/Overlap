@@ -4,13 +4,14 @@ import XCTest
 // and docs/ai-assistance/2026-11-19-kush-arora-t24-test-integration.md.
 // T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-final-time-banner.md.
 // T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-add-to-calendar.md.
+// T-25a: docs/ai-assistance/2026-11-29-vincent-zhou-t25a-calendar-import.md.
 final class SessionFlowUITests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = false
   }
 
   @MainActor
-  private func launch() -> XCUIApplication {
+  private func launch(_ extraArguments: [String] = []) -> XCUIApplication {
     addUIInterruptionMonitor(withDescription: "Password AutoFill") { alert in
       let notNow = alert.buttons["Not Now"]
       guard alert.buttons["Save"].exists, notNow.exists else { return false }
@@ -18,9 +19,10 @@ final class SessionFlowUITests: XCTestCase {
       return true
     }
     let app = XCUIApplication()
-    app.launchArguments = [
-      "-useFakeServices", "-uiTestSession", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-    ]
+    app.launchArguments =
+      [
+        "-useFakeServices", "-uiTestSession", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+      ] + extraArguments
     app.launch()
     XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20))
     return app
@@ -289,5 +291,70 @@ final class SessionFlowUITests: XCTestCase {
     XCTAssertEqual(XCTWaiter.wait(for: [cleared], timeout: 10), .completed)
     XCTAssertEqual(status.label, "Saved")
     XCTAssertEqual(app.staticTexts["session.responded"].label, "1 of 2 responded")
+  }
+
+  /// Taps an alert button. iOS nests a copy of each alert button inside itself; only the
+  /// innermost one is hittable, as in the T-27 final-time test.
+  @MainActor
+  private func tapAlertButton(_ identifier: String, in app: XCUIApplication) {
+    let matches = app.alerts.buttons.matching(identifier: identifier)
+    XCTAssertTrue(matches.firstMatch.waitForExistence(timeout: 10))
+    tap(matches.allElementsBoundByIndex.last!, in: app)
+  }
+
+  /// Signs up and joins the fixture session, which starts in My Times with an empty draft.
+  @MainActor
+  private func joinFixtureSession(in app: XCUIApplication) {
+    signUp(in: app)
+    let join = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Join session"))
+      .firstMatch
+    tap(join, in: app)
+    replaceCode("K7MQ2X", in: app)
+    tap(app.buttons["join.submit"], in: app)
+    XCTAssertTrue(app.staticTexts["session.status"].waitForExistence(timeout: 15))
+  }
+
+  /// T-25a (AC-17): the fake calendar is busy from 8:00 to 9:00 AM on the fixture's first day,
+  /// so an import marks slots 0 and 1 unavailable and the rest available.
+  @MainActor
+  func testImportFromCalendarAsksBeforeReplacingThenFillsTheGrid() {
+    let app = launch()
+    joinFixtureSession(in: app)
+    let busyCell = app.buttons["session.cell.0"]
+    tap(busyCell, in: app)
+    XCTAssertTrue(busyCell.isSelected)
+
+    tap(app.buttons["session.import"], in: app)
+    // The draft isn't empty, so the app asks first; keeping it changes nothing.
+    tapAlertButton("session.import.keep", in: app)
+    XCTAssertTrue(busyCell.isSelected)
+    XCTAssertFalse(app.buttons["session.cell.2"].isSelected)
+
+    tap(app.buttons["session.import"], in: app)
+    tapAlertButton("session.import.replace", in: app)
+    XCTAssertTrue(busyCell.label.hasSuffix(", not available"))
+    XCTAssertFalse(app.buttons["session.cell.1"].isSelected)
+    XCTAssertTrue(app.buttons["session.cell.2"].isSelected)
+    XCTAssertEqual(app.staticTexts["session.status"].label, "Not confirmed yet")
+    XCTAssertFalse(app.descendants(matching: .any)["session.calendarNote"].exists)
+  }
+
+  /// T-25a (AC-17): with calendar access off, a plain note appears and hand marking still works.
+  @MainActor
+  func testDeniedCalendarAccessShowsANoteAndKeepsHandMarking() {
+    let app = launch(["-fakeCalendarDenied"])
+    joinFixtureSession(in: app)
+
+    tap(app.buttons["session.import"], in: app)
+    let note = app.descendants(matching: .any)["session.calendarNote"]
+    XCTAssertTrue(note.waitForExistence(timeout: 10))
+    XCTAssertFalse(app.alerts.firstMatch.exists)
+    XCTAssertFalse(app.descendants(matching: .any)["session.error"].exists)
+
+    let cell = app.buttons["session.cell.0"]
+    tap(cell, in: app)
+    XCTAssertTrue(cell.isSelected)
+    tap(app.buttons["session.confirm"], in: app)
+    XCTAssertEqual(app.staticTexts["session.status"].label, "Saved")
   }
 }

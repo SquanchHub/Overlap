@@ -5,11 +5,12 @@ import OverlapCore
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md
 // and docs/ai-assistance/2026-11-19-arsalan-ahmad-t26-recommended-times.md.
 // T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-pick-time.md.
+// T-25a calendar import: Claude Code (Claude Opus 5.5); see
+// docs/ai-assistance/2026-11-29-vincent-zhou-t25a-calendar-import.md.
 
 /// State for the shared Session screen (T-21; the screen itself is T-22): your draft and
-/// confirmed times, the group's live counts, and recommended times (T-26). See design.md §3.
-///
-/// Calendar import (T-25) and notifications remain separate tasks.
+/// confirmed times, the group's live counts, recommended times (T-26), the final time (T-27),
+/// and calendar import (T-25a). See design.md §3.
 @MainActor
 @Observable
 final class SessionViewModel {
@@ -36,6 +37,11 @@ final class SessionViewModel {
   private(set) var errorMessage: String?
   private(set) var ownHasPendingWrites = false
   private(set) var pendingFinalSlot: Int?
+  /// True after the user turned down calendar access; the screen shows a plain note (AC-17).
+  private(set) var calendarAccessDenied = false
+  /// Free slots from an import, waiting for the user to agree to replace a non-empty draft.
+  private(set) var pendingImport: Set<Int>?
+  private(set) var isImporting = false
 
   let sessionID: String
   let userID: String
@@ -60,6 +66,8 @@ final class SessionViewModel {
   @ObservationIgnored private var hasSession = false
   @ObservationIgnored private var hasAvailability = false
   @ObservationIgnored private var finalWriteRevision = 0
+  /// Whether an import was applied since the last Confirm; makes the next Confirm `.calendar`.
+  @ObservationIgnored private var importedSinceConfirm = false
 
   /// Stores only its arguments; listening starts in `start()` (design.md §1).
   /// `now` is the clock used to skip past slots in recommendations; tests pass a fixed one.
@@ -134,9 +142,8 @@ final class SessionViewModel {
     guard canConfirm else { return }
     let slots = draft
     do {
-      // `.calendar` arrives with calendar import (T-25).
       try services.availability.confirm(
-        sessionID: sessionID, slots: slots, source: .manual
+        sessionID: sessionID, slots: slots, source: importedSinceConfirm ? .calendar : .manual
       ) { [weak self] error in
         self?.confirmFailed(slots: slots, error: error)
       }
@@ -145,11 +152,56 @@ final class SessionViewModel {
       return
     }
     services.drafts.clear(sessionID: sessionID, userID: userID)
+    importedSinceConfirm = false
     // The listener reports the cached write right away; setting it here keeps the status from
     // flashing "Unconfirmed changes" until it does.
     confirmed = slots
     errorMessage = nil
     mode = .group
+  }
+
+  // MARK: Calendar import (T-25a)
+
+  /// Reads busy times from the device calendar and turns the rest of the grid into the draft.
+  /// Asks before replacing a non-empty draft. Nothing is uploaded until Confirm, and only free
+  /// slot numbers are ever uploaded (AC-14). See design.md §4.4.
+  func importTapped() async {
+    guard loadState == .loaded, mode == .mine, !isImporting, let grid = session?.grid,
+      grid.isValid
+    else { return }
+    isImporting = true
+    defer { isImporting = false }
+    errorMessage = nil
+    guard await services.calendar.requestReadAccess() else {
+      calendarAccessDenied = true
+      return
+    }
+    calendarAccessDenied = false
+    let busy: [DateInterval]
+    do {
+      busy = try await services.calendar.busyIntervals(in: grid.fullInterval())
+    } catch {
+      errorMessage = String(localized: "session.import.error")
+      return
+    }
+    // The account can change while the calendar is read.
+    guard services.auth.currentUserID == userID else { return }
+    let free = BusySlots.freeSlots(busy: busy, grid: grid)
+    if draft.isEmpty { applyImport(free) } else { pendingImport = free }
+  }
+
+  func confirmImportReplace() {
+    guard let free = pendingImport else { return }
+    pendingImport = nil
+    applyImport(free)
+  }
+
+  func cancelImportReplace() { pendingImport = nil }
+
+  private func applyImport(_ free: Set<Int>) {
+    draft = free
+    importedSinceConfirm = true
+    services.drafts.save(draft, sessionID: sessionID, userID: userID)
   }
 
   // MARK: Listening

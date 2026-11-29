@@ -9,13 +9,16 @@ struct AppServices: Sendable {
   let connectivity: any ConnectivityMonitor
   let availability: any AvailabilityService
   let drafts: any DraftStore
+  // T-25a; AI assistance: docs/ai-assistance/2026-11-29-vincent-zhou-t25a-calendar-import.md.
+  let calendar: any CalendarService
 
   static func fake(
     auth: FakeAuthService = FakeAuthService(),
     database: FakeSessionDatabase = FakeSessionDatabase(),
     connectivity: FakeConnectivityMonitor = FakeConnectivityMonitor(),
     availabilityDatabase: FakeAvailabilityDatabase = FakeAvailabilityDatabase(),
-    drafts: any DraftStore = InMemoryDraftStore()
+    drafts: any DraftStore = InMemoryDraftStore(),
+    calendar: any CalendarService = FakeCalendarService()
   ) -> AppServices {
     AppServices(
       auth: auth,
@@ -24,6 +27,6 @@ struct AppServices: Sendable {
       availability: FakeAvailabilityService(
         auth: auth, sessions: database, database: availabilityDatabase,
         connectivity: connectivity),
-      drafts: drafts)
+      drafts: drafts, calendar: calendar)
   }
 }

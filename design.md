@@ -276,6 +276,8 @@ From top to bottom:
 7. **Offline banner** (`session.offline`): "You're offline. Your changes are saved on this phone."
 8. **Calendar note** (`session.calendarNote`): if calendar access was denied, show "Calendar access is off. You can still mark your times by hand." as plain text, not an alert (AC-17 requires no error).
 
+**As built (T-25a):** **Import from Calendar** is a secondary `ActionStyle` button above **Confirm** in the My Times bottom bar, with the calendar note just above it. The replace dialog is a system alert, "Replace your current selection with your calendar?", with **Replace** (`session.import.replace`) and **Keep My Selection** (`session.import.keep`).
+
 **T-27 basic increment (Nov 19):** T-26 is merged. Implement host selection and shared display against the existing session service, with the system event editor as an independent increment. Notification implementation waits for the team choice in §4.5; calendar import remains T-25. Revalidate host identity, grid bounds and the current clock when the dialog is confirmed. Firebase listeners drive the displayed final time, including rollback after a rejected write.
 
 **Picking a final time (host only, AC-15):** either tap **Pick** on a recommendation, or tap a cell in Group mode. Both set `pendingFinalSlot` and open a system confirmation alert (keeping an explicit Cancel action at compact sizes): "Set the final time to Tue Oct 28, 3:00–3:30 PM?", with **Set Final Time** and **Cancel**.
@@ -391,7 +393,7 @@ Each screen has one ViewModel, created by its view with the services from the en
 
 **`SessionViewModel` behavior:**
 
-> **Built in T-21 (Nov 18):** listening, loading, toggling, confirming, live group counts, sync status, and errors, with ViewModel tests in `code/OverlapTests/SessionViewModelTests.swift`. **T-26 (Nov 19)** added `recommendations`. **T-27 basic (Nov 19, pending review)** adds host picking, a shared final-time banner and the Apple event editor. Calendar import and `.calendar` as the confirm source remain T-25. `Mode` is nested as `SessionViewModel.Mode`.
+> **Built in T-21 (Nov 18):** listening, loading, toggling, confirming, live group counts, sync status, and errors, with ViewModel tests in `code/OverlapTests/SessionViewModelTests.swift`. **T-26 (Nov 19)** added `recommendations`. **T-27 basic (Nov 19, pending review)** adds host picking, a shared final-time banner and the Apple event editor. **T-25a (Nov 29)** adds calendar import and `.calendar` as the confirm source (`code/OverlapTests/SessionImportTests.swift`). `Mode` is nested as `SessionViewModel.Mode`.
 >
 > `init` takes an optional `now: @Sendable () -> Date` (default: the current time), used only to skip past slots in recommendations, so tests can fix the clock. Recommendations are recomputed with every session or availability update, not on a timer, so a slot that starts while the screen is open stays listed until the next update.
 - **Listening.** `start()` subscribes to `sessions.session(id:)`, `availability.availability(sessionID:)`, and `connectivity.updates()`. On every update, it recomputes `group` with `GroupAvailability.combine` and `recommendations` with `Recommender.recommend` (from `OverlapCore`).
@@ -409,6 +411,7 @@ Each screen has one ViewModel, created by its view with the services from the en
 - **Importing.** `importTapped()` runs the import flow ([§4.4](#44-flows)).
   - If the draft is empty, it applies the result directly.
   - Otherwise it stores the result in `pendingImport`, which shows the replace dialog. `confirmImportReplace()` applies `pendingImport`; `cancelImportReplace()` clears it.
+  - **As built (T-25a):** `importTapped()` is `async` and runs only when loaded and in My Times. `isImporting` disables the button while it runs. An applied import is saved with `drafts.save(...)` like any toggle. If reading the calendar throws, `errorMessage` is "Couldn't read your calendar. You can still mark your times by hand." (`session.import.error`) and the draft is unchanged. A later successful access request clears `calendarAccessDenied`. The "imported since the last confirm" flag lives in memory only, so after a relaunch the next Confirm is `.manual` even if the restored draft came from an import.
 - **Picking the final time.** `pickTapped(slot:)` works only for the host and for slots that haven't started; it sets `pendingFinalSlot`. `confirmFinalSlot()` calls `sessions.setFinalSlot(...)` and clears `pendingFinalSlot`.
 - **Status.** `syncStatus` comes from `SyncStatus.derive(hasConfirmed:draft:confirmed:hasPendingWrites:)`.
 
@@ -429,6 +432,7 @@ Every model below is a `Codable` struct in `OverlapCore` and is written with the
 **Meaning of the availability fields:**
 - **A document exists only after the user's first Confirm.** "Confirmed participants" (AC-10, AC-13) means participants who have an availability document.
 - **`slots` always lists the times the user is free.** Calendar import works out busy times on the device and turns them into free slots before anything is saved ([§4.4](#44-flows)). Busy times and event details are never uploaded (AC-14).
+  - **Rules check (T-25a):** `hasOnly` on the four fields rejects any extra field, such as titles, locations, notes, busy slots, or events, on create and on merge; see the "Calendar import uploads only free slots" tests. Rules can't check the type of each list element, so the app is what keeps `slots` to integers.
 
 ```swift
 // OverlapCore/Sources/OverlapCore/Models
@@ -659,10 +663,12 @@ public struct GridSpec: Codable, Equatable, Sendable {
    - are not declined by the user, according to the current user's `EKParticipant.participantStatus`.
 
    It returns only `DateInterval`s: no titles, locations, or notes ever leave the service.
+
+   **As built (T-25a):** `EventKitCalendarService` in `Services/Device`. The keep-or-skip rule is the static `isBusy(isAllDay:availability:status:currentUserStatus:)`, unit-tested in `EventKitCalendarServiceTests`. Availability `.notSupported` (calendars without free/busy) counts as busy. Events whose end isn't after their start are skipped. `busyIntervals` throws `CalendarAccessError.denied` without full access. `FakeCalendarService` grants access and has one busy hour at the start of the requested interval; Debug UI tests pass `-fakeCalendarDenied` with `-uiTestSession` to make it refuse. The usage text is `NSCalendarsFullAccessUsageDescription` in `Overlap/Resources/Info.plist`.
 3. `BusySlots.freeSlots(busy: intervals, grid:)` from `OverlapCore` returns all slots minus the ones that overlap any busy interval.
 4. If the draft isn't empty, confirm first: "Replace your current selection with your calendar?" Then set `draft` to the result and mark the source as `.calendar`. Nothing is uploaded until the user taps **Confirm**.
 
-> **Note for spec.md:** AC-17 says busy events are "pre-marked as unavailable". This design goes one step further: every slot that *isn't* busy is pre-marked as available. If the team agrees, update AC-17's wording to match.
+> **Resolved (T-25a, Nov 29):** spec.md AC-17 now says that every slot that isn't busy is pre-marked as available, matching this flow.
 
 **Pick the final time (AC-15):** the host calls `sessions.setFinalSlot(sessionID:slot:onError:)`, which runs `updateData(["finalSlot": slot, "finalizedAt": FieldValue.serverTimestamp()])` **without awaiting its completion**, like Confirm. Offline, the change is queued and sent on reconnect. If the server later rejects the write, the completion handler sets `errorMessage` through a callback on the main actor. Every device sees the change through its listeners. The Home row and the Session banner show the time, and notifications go out as described in [§4.5](#45-notifications-ac-15).
 
@@ -675,7 +681,7 @@ On iOS 17 and later, Apple's event editor runs outside the app and needs **no ca
 
 ### 4.5 Notifications (AC-15)
 
-The app uses a `NotificationService` protocol, so either option below can be swapped in without touching ViewModels. **The team must choose one before M4** (see [§6](#6-design-decisions)).
+The app uses a `NotificationService` protocol, so either option below can be swapped in without touching ViewModels. Notifications are stretch task T-33; the team chooses an option when it starts (see [§6](#6-design-decisions)).
 
 - **Option A (recommended): push through FCM.**
   - **Server side:** a Cloud Function `onSessionFinalized` (2nd gen, TypeScript, `onDocumentUpdated("sessions/{sessionId}")`) runs when `finalSlot` changes to a non-null value. It reads `users/{uid}.fcmTokens` for every participant except the host. It sends one message with title "<event name> is scheduled" and body "Tue, Oct 28, 3:00 PM", formatted with `Intl.DateTimeFormat` in `grid.timeZoneID`. It removes tokens that come back as unregistered.
@@ -1322,7 +1328,7 @@ other accounts can compare these private marks; sharing through a session uses i
 | Keep the Calendar tab and `availability/{uid}` separate from session availability through M3 **(proposed)** | Copy Calendar marks into each session; drop the Calendar tab | Sessions are the M3 priority. Pre-filling a session from the Calendar tab can be added later, the way calendar import (AC-17) is. |
 | GitLab CI on Linux for Core, format, and rules; iOS build only on a macOS runner (T-23) **(proposed)** | Run everything by hand; a hosted macOS CI service | The course GitLab provides Linux runners. The Linux jobs cover the code Windows teammates write. A paid macOS service isn't needed for a class project. |
 | Deploy Firestore rules from a manual pipeline job (T-23) | Deploy from a laptop with `firebase deploy`; deploy automatically on every merge | A manual job on `main` deploys only reviewed rules that passed their tests, and records who deployed and when. Automatic deploys could change live rules in the middle of a demo. |
-| Push notifications for AC-15 **(open)** | (A) FCM push via Cloud Function; (B) local notifications | A meets AC-15 but needs a paid Apple Developer account ($99/yr, or university program access) and the Firebase Blaze plan. B is free but only notifies while the app is open. **Team decision needed before M4.** |
+| Push notifications for AC-15 **(open)** | (A) FCM push via Cloud Function; (B) local notifications | A meets AC-15 but needs a paid Apple Developer account ($99/yr, or university program access) and the Firebase Blaze plan. B is free but only notifies while the app is open. **Nov 29: deferred to stretch task T-33.** Kush Arora's paid account makes A possible; it still needs Blaze. The choice is made when T-33 starts. |
 
 ## 7. Answers to spec's open questions (proposed)
 
