@@ -491,3 +491,46 @@ describe('Session availability (T-21)', () => {
     await assertFails(deleteDoc(doc(user1Db, 'sessions', 'sess1', 'availability', 'user1')));
   });
 });
+
+// T-25a (AC-14): calendar import may upload only free slot numbers, never event details.
+// AI assistance: Claude Code (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t25a-calendar-import.md.
+describe('Calendar import uploads only free slots (T-25a, AC-14)', () => {
+  function calendarAvailability(overrides: Record<string, unknown> = {}) {
+    return { userId: 'user2', slots: [2, 3, 4], confirmedAt: new Date(), source: 'calendar', ...overrides };
+  }
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await context.firestore().doc('sessions/sess1').set({
+        ...validSessionData('sess1', 'user1', 'K7MQ2X'),
+        participantIds: ['user1', 'user2'],
+      });
+    });
+  });
+
+  test('a calendar import with only the four availability fields is accepted', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertSucceeds(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      calendarAvailability()));
+  });
+
+  test.each([
+    ['event titles', { titles: ['Dentist'] }],
+    ['a location', { location: 'Room 1240' }],
+    ['notes', { notes: 'Bring forms' }],
+    ['busy slots', { busySlots: [0, 1] }],
+    ['busy intervals', { busy: [{ start: new Date(), end: new Date() }] }],
+    ['whole events', { events: [{ title: 'Dentist', start: new Date(), end: new Date() }] }],
+  ])('a calendar import that also uploads %s is rejected', async (_name, extra) => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertFails(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      calendarAvailability(extra)));
+  });
+
+  test('event details cannot be added later with a merge', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    const ref = doc(user2Db, 'sessions', 'sess1', 'availability', 'user2');
+    await assertSucceeds(setDoc(ref, calendarAvailability()));
+    await assertFails(setDoc(ref, { titles: ['Dentist'] }, { merge: true }));
+  });
+});
