@@ -11,7 +11,21 @@ service cloud.firestore {
     }
 
     match /availability/{userId} {
-      allow read, write: if signedIn() && me() == userId;
+      // Keep T-19's private reads, and retain the Calendar document contract.
+      // AI assistance: see docs/ai-assistance/2026-11-12-kush-arora-main-firebase-consistency.md.
+      allow read: if signedIn() && me() == userId;
+      allow create, update: if signedIn()
+        && me() == userId
+        && request.resource.data.keys().hasOnly(['userId', 'email', 'timeZoneID', 'days', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['userId', 'email', 'timeZoneID', 'days', 'updatedAt'])
+        && request.resource.data.userId == me()
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.timeZoneID is string
+        && request.resource.data.timeZoneID.size() <= 64
+        && request.resource.data.days is map
+        && request.resource.data.days.size() <= 400
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && me() == userId;
     }
 
     match /sessionCodes/{code} {
@@ -29,7 +43,8 @@ service cloud.firestore {
 
       function validGrid(g) {
         return g.keys().hasOnly(['timeZoneID', 'startDate', 'dayCount', 'dayStartMinute', 'dayEndMinute', 'slotMinutes'])
-          && g.timeZoneID is string && g.startDate is string
+          && g.timeZoneID is string && g.timeZoneID.size() > 0 && g.timeZoneID.size() <= 64
+          && g.startDate is string && g.startDate.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
           && g.dayCount is int && g.dayCount >= 1 && g.dayCount <= 14
           && g.slotMinutes in [15, 30, 60]
           && g.dayStartMinute is int && g.dayEndMinute is int
@@ -46,7 +61,8 @@ service cloud.firestore {
         && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 60
         && request.resource.data.code is string
-        && request.resource.data.code.size() == 6
+        && request.resource.data.code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$')
+        && getAfter(/databases/$(db)/documents/sessionCodes/$(request.resource.data.code)).data.sessionId == sessionId
         && request.resource.data.createdAt is timestamp
         && validGrid(request.resource.data.grid);
 
@@ -70,6 +86,25 @@ service cloud.firestore {
       );
 
       allow delete: if false;
+
+      // Each participant's confirmed free slots in this session (T-21). See design.md §4.2.
+      // AI assistance: see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-availability.md.
+      match /availability/{userId} {
+        // Participants can read everyone's availability in the session, including list queries.
+        allow read: if signedIn() && me() in sessionDoc(sessionId).participantIds;
+        // Only your own document, only while you're a participant, and only these fields.
+        allow create, update: if signedIn()
+          && me() == userId
+          && me() in sessionDoc(sessionId).participantIds
+          && request.resource.data.keys().hasOnly(['userId', 'slots', 'confirmedAt', 'source'])
+          && request.resource.data.keys().hasAll(['userId', 'slots', 'confirmedAt', 'source'])
+          && request.resource.data.userId == me()
+          && request.resource.data.slots is list
+          && request.resource.data.slots.size() <= 1344   // 14 days × 96 fifteen-minute slots
+          && request.resource.data.confirmedAt is timestamp
+          && request.resource.data.source in ['manual', 'calendar'];
+        allow delete: if false;
+      }
     }
   }
 }

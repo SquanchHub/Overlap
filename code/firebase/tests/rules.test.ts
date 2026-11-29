@@ -1,11 +1,11 @@
 import { describe, test, beforeAll, beforeEach, afterAll, expect } from 'vitest';
 import {
   initializeTestEnvironment,
-  assertSucceeded,
+  assertSucceeds,
   assertFails,
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, getDocs, updateDoc, deleteDoc, collection, query, where, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, arrayUnion, collection, query, where, runTransaction, serverTimestamp } from 'firebase/firestore';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
@@ -23,6 +23,14 @@ const validGrid = {
   dayEndMinute: 1320,
   slotMinutes: 30,
 };
+
+// AI assistance: see docs/ai-assistance/2026-11-12-kush-arora-main-firebase-consistency.md.
+function calendarMarks(days: Record<string, unknown>) {
+  return {
+    userId: 'user1', email: 'user1@wisc.edu', timeZoneID: 'America/Chicago',
+    days, updatedAt: serverTimestamp(),
+  };
+}
 
 function validSessionData(id: string, hostId: string, code = 'K7MQ2X') {
   return {
@@ -57,27 +65,27 @@ afterAll(async () => {
 
 describe('User Accounts and Availability Rules', () => {
   test('Users can read and write their own user profile', async () => {
-    const user1Db = testEnv.authenticatedContext('user1').firestore();
+    const user1Db = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
     const user2Db = testEnv.authenticatedContext('user2').firestore();
 
-    await assertSucceeded(updateDoc(doc(user1Db, 'users', 'user1'), { email: 'user1@wisc.edu' }));
+    await assertSucceeds(setDoc(doc(user1Db, 'users', 'user1'), { email: 'user1@wisc.edu', createdAt: serverTimestamp() }));
     await assertFails(getDoc(doc(user2Db, 'users', 'user1')));
   });
 
   test('Users can read and write their own root availability', async () => {
-    const user1Db = testEnv.authenticatedContext('user1').firestore();
+    const user1Db = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
     const user2Db = testEnv.authenticatedContext('user2').firestore();
 
-    await assertSucceeded(updateDoc(doc(user1Db, 'availability', 'user1'), { slots: [1, 2, 3] }));
+    await assertSucceeds(setDoc(doc(user1Db, 'availability', 'user1'), calendarMarks({ '2026-11-16': [540, 600] })));
     await assertFails(getDoc(doc(user2Db, 'availability', 'user1')));
   });
 });
 
 describe('Session Creation and Code Transactions', () => {
   test('A host can atomically create a valid session and matching code document', async () => {
-    const hostDb = testEnv.authenticatedContext('user1').firestore();
+    const hostDb = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
 
-    await assertSucceeded(
+    await assertSucceeds(
       runTransaction(hostDb, async (transaction) => {
         const sessionRef = doc(hostDb, 'sessions', 'sess1');
         const codeRef = doc(hostDb, 'sessionCodes', 'K7MQ2X');
@@ -88,7 +96,7 @@ describe('Session Creation and Code Transactions', () => {
   });
 
   test('Creation fails if the code document points to a different session', async () => {
-    const hostDb = testEnv.authenticatedContext('user1').firestore();
+    const hostDb = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
 
     await assertFails(
       runTransaction(hostDb, async (transaction) => {
@@ -101,7 +109,7 @@ describe('Session Creation and Code Transactions', () => {
   });
 
   test('Creation fails if code document ID does not match session code', async () => {
-    const hostDb = testEnv.authenticatedContext('user1').firestore();
+    const hostDb = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
 
     await assertFails(
       runTransaction(hostDb, async (transaction) => {
@@ -114,7 +122,7 @@ describe('Session Creation and Code Transactions', () => {
   });
 
   test('Creation fails when session host is not the authenticated user', async () => {
-    const hostDb = testEnv.authenticatedContext('user1').firestore();
+    const hostDb = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
 
     await assertFails(
       runTransaction(hostDb, async (transaction) => {
@@ -127,7 +135,7 @@ describe('Session Creation and Code Transactions', () => {
   });
 
   test('Creation fails with invalid grid or participant list', async () => {
-    const hostDb = testEnv.authenticatedContext('user1').firestore();
+    const hostDb = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
 
     await assertFails(
       runTransaction(hostDb, async (transaction) => {
@@ -149,7 +157,7 @@ describe('Session Creation and Code Transactions', () => {
       await db.doc('sessionCodes/K7MQ2X').set({ sessionId: 'sess1' });
     });
 
-    const userDb = testEnv.authenticatedContext('user1').firestore();
+    const userDb = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
     await assertFails(updateDoc(doc(userDb, 'sessionCodes', 'K7MQ2X'), { sessionId: 'sess2' }));
     await assertFails(deleteDoc(doc(userDb, 'sessionCodes', 'K7MQ2X')));
   });
@@ -165,18 +173,18 @@ describe('Session Access and Joining', () => {
   });
 
   test('Host and participants can read session; non-participants and signed-out users cannot', async () => {
-    const hostDb = testEnv.authenticatedContext('user1').firestore();
+    const hostDb = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
     const nonPartDb = testEnv.authenticatedContext('user3').firestore();
     const unauthDb = testEnv.unauthenticatedContext().firestore();
 
-    await assertSucceeded(getDoc(doc(hostDb, 'sessions', 'sess1')));
+    await assertSucceeds(getDoc(doc(hostDb, 'sessions', 'sess1')));
     await assertFails(getDoc(doc(nonPartDb, 'sessions', 'sess1')));
     await assertFails(getDoc(doc(unauthDb, 'sessions', 'sess1')));
   });
 
   test('A joiner can add only themselves to participantIds', async () => {
     const user2Db = testEnv.authenticatedContext('user2').firestore();
-    await assertSucceeded(updateDoc(doc(user2Db, 'sessions', 'sess1'), { participantIds: ['user1', 'user2'] }));
+    await assertSucceeds(updateDoc(doc(user2Db, 'sessions', 'sess1'), { participantIds: ['user1', 'user2'] }));
 
     // Non-participant trying to add user3
     const user3Db = testEnv.authenticatedContext('user3').firestore();
@@ -195,7 +203,7 @@ describe('Session Access and Joining', () => {
   });
 
   test('Session deletion is denied', async () => {
-    const hostDb = testEnv.authenticatedContext('user1').firestore();
+    const hostDb = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
     await assertFails(deleteDoc(doc(hostDb, 'sessions', 'sess1')));
   });
 });
@@ -212,8 +220,8 @@ describe('Final Slot Authorization', () => {
   });
 
   test('Host can set in-range finalSlot with server timestamp', async () => {
-    const hostDb = testEnv.authenticatedContext('user1').firestore();
-    await assertSucceeded(
+    const hostDb = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
+    await assertSucceeds(
       updateDoc(doc(hostDb, 'sessions', 'sess1'), {
         finalSlot: 10,
         finalizedAt: serverTimestamp(),
@@ -232,7 +240,7 @@ describe('Final Slot Authorization', () => {
   });
 
   test('Out-of-range, negative, or non-server timestamp values are rejected', async () => {
-    const hostDb = testEnv.authenticatedContext('user1').firestore();
+    const hostDb = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
 
     // Out of range slot (> 196)
     await assertFails(
@@ -270,21 +278,259 @@ describe('Home Query and Code Enumeration', () => {
   });
 
   test('Query with array-contains participantIds succeeds for authenticated user', async () => {
-    const user1Db = testEnv.authenticatedContext('user1').firestore();
+    const user1Db = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
     const q = query(collection(user1Db, 'sessions'), where('participantIds', 'array-contains', 'user1'));
-    await assertSucceeded(getDocs(q));
+    await assertSucceeds(getDocs(q));
   });
 
   test('Listing sessionCodes fails', async () => {
-    const user1Db = testEnv.authenticatedContext('user1').firestore();
+    const user1Db = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
     await assertFails(getDocs(collection(user1Db, 'sessionCodes')));
   });
 
   test('Getting a known code document succeeds for signed-in user and fails for signed-out user', async () => {
-    const user1Db = testEnv.authenticatedContext('user1').firestore();
+    const user1Db = testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
     const unauthDb = testEnv.unauthenticatedContext().firestore();
 
-    await assertSucceeded(getDoc(doc(user1Db, 'sessionCodes', 'K7MQ2X')));
+    await assertSucceeds(getDoc(doc(user1Db, 'sessionCodes', 'K7MQ2X')));
     await assertFails(getDoc(doc(unauthDb, 'sessionCodes', 'K7MQ2X')));
+  });
+});
+
+// Calendar records retain their existing shape and privacy when session rules are added.
+describe('Calendar storage compatibility', () => {
+  const owner = () => testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore();
+
+  test('day merges and clears preserve other dates', async () => {
+    const ref = doc(owner(), 'availability', 'user1');
+    await assertSucceeds(setDoc(ref, calendarMarks({ '2026-11-16': [540, 600] })));
+    await assertSucceeds(setDoc(ref, calendarMarks({ '2026-11-17': [840] }), { merge: true }));
+    let snapshot = await getDoc(ref);
+    expect(snapshot.data()?.days).toEqual({ '2026-11-16': [540, 600], '2026-11-17': [840] });
+    await assertSucceeds(setDoc(ref, calendarMarks({ '2026-11-16': deleteField() }), { merge: true }));
+    snapshot = await getDoc(ref);
+    expect(snapshot.data()?.days).toEqual({ '2026-11-17': [840] });
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  test('other users cannot write or delete calendar records', async () => {
+    await setDoc(doc(owner(), 'availability', 'user1'), calendarMarks({}));
+    const other = testEnv.authenticatedContext('user2').firestore();
+    await assertFails(setDoc(doc(other, 'availability', 'user1'), calendarMarks({})));
+    await assertFails(deleteDoc(doc(other, 'availability', 'user1')));
+  });
+
+  test('signed-out reads and collection-wide comparison stay denied', async () => {
+    await setDoc(doc(owner(), 'availability', 'user1'), calendarMarks({}));
+    const guest = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(guest, 'availability', 'user1')));
+    await assertFails(getDocs(collection(owner(), 'availability')));
+  });
+
+  test.each([
+    ['legacy slots-only shape', { slots: [1, 2, 3] }],
+    ['spoofed owner', { ...calendarMarks({}), userId: 'user2' }],
+    ['spoofed email', { ...calendarMarks({}), email: 'other@wisc.edu' }],
+    ['non-map days', { ...calendarMarks({}), days: [540] }],
+    ['extra fields', { ...calendarMarks({}), eventTitle: 'private event title' }],
+    ['client timestamp', { ...calendarMarks({}), updatedAt: new Date(0) }],
+    ['oversized time zone', { ...calendarMarks({}), timeZoneID: 'x'.repeat(65) }],
+  ])('rejects %s', async (_name, fields) => {
+    await assertFails(setDoc(doc(owner(), 'availability', 'user1'), fields));
+  });
+
+  test('missing required metadata is rejected', async () => {
+    const { timeZoneID: _omitted, ...fields } = calendarMarks({});
+    await assertFails(setDoc(doc(owner(), 'availability', 'user1'), fields));
+  });
+
+  test('a malformed update cannot corrupt a valid saved calendar', async () => {
+    const ref = doc(owner(), 'availability', 'user1');
+    await setDoc(ref, calendarMarks({ '2026-11-16': [540] }));
+    await assertFails(updateDoc(ref, { days: 'invalid', updatedAt: serverTimestamp() }));
+    expect((await getDoc(ref)).data()?.days).toEqual({ '2026-11-16': [540] });
+  });
+});
+
+describe('Atomic session and grid consistency', () => {
+  test('a session cannot be created without its matching code document', async () => {
+    const db = testEnv.authenticatedContext('user1').firestore();
+    await assertFails(setDoc(doc(db, 'sessions', 'orphan'), validSessionData('orphan', 'user1')));
+  });
+
+  test.each([
+    ['unsupported duration', { ...validGrid, slotMinutes: 0 }],
+    ['non-divisible duration', { ...validGrid, dayEndMinute: 1300 }],
+    ['too many days', { ...validGrid, dayCount: 15 }],
+    ['empty time zone', { ...validGrid, timeZoneID: '' }],
+    ['oversized time zone', { ...validGrid, timeZoneID: 'x'.repeat(65) }],
+    ['malformed civil date', { ...validGrid, startDate: 'next monday' }],
+  ])('rejects %s', async (_name, grid) => {
+    const db = testEnv.authenticatedContext('user1').firestore();
+    await assertFails(runTransaction(db, async (transaction) => {
+      transaction.set(doc(db, 'sessions', 'sess1'), { ...validSessionData('sess1', 'user1'), grid });
+      transaction.set(doc(db, 'sessionCodes', 'K7MQ2X'), { sessionId: 'sess1' });
+    }));
+  });
+
+  test('code characters must match the Core model alphabet', async () => {
+    const db = testEnv.authenticatedContext('user1').firestore();
+    await assertFails(runTransaction(db, async (transaction) => {
+      transaction.set(doc(db, 'sessions', 'sess1'), validSessionData('sess1', 'user1', 'O0O0O0'));
+      transaction.set(doc(db, 'sessionCodes', 'O0O0O0'), { sessionId: 'sess1' });
+    }));
+  });
+
+  test('the 201st participant is denied and an existing member can rejoin', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const members = ['user1', ...Array.from({ length: 199 }, (_, i) => `member${i}`)];
+      await context.firestore().doc('sessions/full').set({ ...validSessionData('full', 'user1'), participantIds: members });
+    });
+    const newcomer = testEnv.authenticatedContext('newcomer').firestore();
+    await assertFails(updateDoc(doc(newcomer, 'sessions', 'full'), { participantIds: arrayUnion('newcomer') }));
+    const host = testEnv.authenticatedContext('user1').firestore();
+    await assertSucceeds(updateDoc(doc(host, 'sessions', 'full'), { participantIds: arrayUnion('user1') }));
+  });
+});
+
+// AI assistance: see docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-availability.md.
+describe('Session availability (T-21)', () => {
+  function sessionAvailability(userId: string, overrides: Record<string, unknown> = {}) {
+    return { userId, slots: [0, 1, 2], confirmedAt: new Date(), source: 'manual', ...overrides };
+  }
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await db.doc('sessions/sess1').set({
+        ...validSessionData('sess1', 'user1', 'K7MQ2X'),
+        participantIds: ['user1', 'user2'],
+      });
+      await db.doc('sessions/sess1/availability/user1').set(sessionAvailability('user1'));
+    });
+  });
+
+  test('a participant can create and re-confirm their own availability', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    const ref = doc(user2Db, 'sessions', 'sess1', 'availability', 'user2');
+    await assertSucceeds(setDoc(ref, sessionAvailability('user2')));
+    await assertSucceeds(setDoc(ref, sessionAvailability('user2', { slots: [5], source: 'calendar' })));
+  });
+
+  test('an empty confirm is allowed', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertSucceeds(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      sessionAvailability('user2', { slots: [] })));
+  });
+
+  test('participants can get and list everyone\'s availability in the session', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertSucceeds(getDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user1')));
+    await assertSucceeds(getDocs(collection(user2Db, 'sessions', 'sess1', 'availability')));
+  });
+
+  test('non-participants and signed-out users cannot read it', async () => {
+    const user3Db = testEnv.authenticatedContext('user3').firestore();
+    const guestDb = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(user3Db, 'sessions', 'sess1', 'availability', 'user1')));
+    await assertFails(getDocs(collection(user3Db, 'sessions', 'sess1', 'availability')));
+    await assertFails(getDoc(doc(guestDb, 'sessions', 'sess1', 'availability', 'user1')));
+  });
+
+  test('a participant cannot write another participant\'s availability', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    const ref = doc(user2Db, 'sessions', 'sess1', 'availability', 'user1');
+    await assertFails(setDoc(ref, sessionAvailability('user1')));
+    await assertFails(setDoc(ref, sessionAvailability('user2')));
+  });
+
+  test('the userId field must match the signed-in user', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertFails(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      sessionAvailability('user1')));
+  });
+
+  test('non-participants cannot write, even their own document', async () => {
+    const user3Db = testEnv.authenticatedContext('user3').firestore();
+    await assertFails(setDoc(doc(user3Db, 'sessions', 'sess1', 'availability', 'user3'),
+      sessionAvailability('user3')));
+  });
+
+  test('availability for a session that does not exist is denied', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertFails(setDoc(doc(user2Db, 'sessions', 'missing', 'availability', 'user2'),
+      sessionAvailability('user2')));
+  });
+
+  test.each([
+    ['an extra field', { note: 'hi' }],
+    ['slots that are not a list', { slots: 'all of them' }],
+    ['more than 1344 slots', { slots: Array.from({ length: 1345 }, (_, i) => i) }],
+    ['a confirmedAt that is not a timestamp', { confirmedAt: '2026-11-18' }],
+    ['an unknown source', { source: 'guess' }],
+  ])('rejects %s', async (_name, overrides) => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertFails(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      sessionAvailability('user2', overrides)));
+  });
+
+  test('rejects a missing field', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    const { source: _omitted, ...missing } = sessionAvailability('user2');
+    await assertFails(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'), missing));
+  });
+
+  test('accepts the largest allowed grid (1344 slots)', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertSucceeds(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      sessionAvailability('user2', { slots: Array.from({ length: 1344 }, (_, i) => i) })));
+  });
+
+  test('nobody can delete availability, including its owner', async () => {
+    const user1Db = testEnv.authenticatedContext('user1').firestore();
+    await assertFails(deleteDoc(doc(user1Db, 'sessions', 'sess1', 'availability', 'user1')));
+  });
+});
+
+// T-25a (AC-14): calendar import may upload only free slot numbers, never event details.
+// AI assistance: Claude Code (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t25a-calendar-import.md.
+describe('Calendar import uploads only free slots (T-25a, AC-14)', () => {
+  function calendarAvailability(overrides: Record<string, unknown> = {}) {
+    return { userId: 'user2', slots: [2, 3, 4], confirmedAt: new Date(), source: 'calendar', ...overrides };
+  }
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await context.firestore().doc('sessions/sess1').set({
+        ...validSessionData('sess1', 'user1', 'K7MQ2X'),
+        participantIds: ['user1', 'user2'],
+      });
+    });
+  });
+
+  test('a calendar import with only the four availability fields is accepted', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertSucceeds(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      calendarAvailability()));
+  });
+
+  test.each([
+    ['event titles', { titles: ['Dentist'] }],
+    ['a location', { location: 'Room 1240' }],
+    ['notes', { notes: 'Bring forms' }],
+    ['busy slots', { busySlots: [0, 1] }],
+    ['busy intervals', { busy: [{ start: new Date(), end: new Date() }] }],
+    ['whole events', { events: [{ title: 'Dentist', start: new Date(), end: new Date() }] }],
+  ])('a calendar import that also uploads %s is rejected', async (_name, extra) => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    await assertFails(setDoc(doc(user2Db, 'sessions', 'sess1', 'availability', 'user2'),
+      calendarAvailability(extra)));
+  });
+
+  test('event details cannot be added later with a merge', async () => {
+    const user2Db = testEnv.authenticatedContext('user2').firestore();
+    const ref = doc(user2Db, 'sessions', 'sess1', 'availability', 'user2');
+    await assertSucceeds(setDoc(ref, calendarAvailability()));
+    await assertFails(setDoc(ref, { titles: ['Dentist'] }, { merge: true }));
   });
 });

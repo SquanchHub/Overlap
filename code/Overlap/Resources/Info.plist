@@ -7,5 +7,7 @@
         <key>CFBundleURLName</key><string>edu.wisc.overlap</string>
         <key>CFBundleURLSchemes</key><array><string>overlap</string></array>
     </dict></array>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Overlap reads when you're busy so it can mark those times for you. Only free times are saved; event titles, locations, and notes stay on your iPhone.</string>
 </dict>
 </plist>

@@ -35,7 +35,7 @@ code/                 App source code
   firebase/           Firestore rules, rules tests, Cloud Functions
 ```
 
-The `code/` layout is planned and will be filled in as the project is built. See [design.md](./design.md#5-tech-stack) for why the code is split this way.
+The app and shared calendar/session models are in `code/`. Some M3 service and test-target work remains active in plan.md. See [design.md](./design.md#5-tech-stack) for why the code is split this way.
 
 ## Setup
 
@@ -66,15 +66,20 @@ The iOS app can't be built or run on Windows. You can build and test `OverlapCor
 
 ## Checks
 
-Run these commands from the `code/` folder. *These are planned and will be confirmed once the Xcode project (T-01) is merged.*
+Run these commands from the `code/` folder. The simulator build and Swift package tests are available.
+The shared `Overlap` scheme runs `OverlapTests` and `OverlapUITests` through `xcodebuild test`.
+Its Test action selects fake services; normal Run launches use the configured Firebase backend.
 
 | Check | Command | Runs On |
 |-------|---------|---------|
 | Build | `xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'generic/platform=iOS Simulator' build` | macOS |
-| Unit tests (app) | `xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'platform=iOS Simulator,name=<iPhone simulator name>' test` (list names with `xcrun simctl list devices available`) | macOS |
+| App and UI tests | `xcodebuild -project Overlap.xcodeproj -scheme Overlap -destination 'platform=iOS Simulator,name=<iPhone simulator name>' test` (list names with `xcrun simctl list devices available`) | macOS |
 | Unit tests (`OverlapCore`) | `swift test --package-path OverlapCore` | macOS, Windows |
 | Firestore rules tests | `cd firebase && npm install && firebase emulators:exec --only firestore --project demo-overlap "npm test"` | macOS, Windows |
 | Format | `swift format lint --recursive Overlap OverlapCore` | macOS, Windows |
+
+The root-level native test command and runner requirements for T-23 are in the
+[CI handover](./docs/TESTING.md#t-24-handover-to-t-23-native-test-command).
 
 To confirm the app meets its requirements, check the acceptance criteria in [spec.md](./spec.md). Record results in [docs/TESTING.md](./docs/TESTING.md).
 

@@ -7,6 +7,8 @@ xcuserdata/
 DerivedData/
 build/
 *.xcscmblueprint
+*.xcresult/
+test-results/
 
 # Swift Package Manager
 .build/

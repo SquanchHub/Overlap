@@ -52,7 +52,7 @@ flowchart LR
 
 **Authentication startup (T-14):** Configure the default Firebase app once, before constructing the authentication service or `SessionStore`. The application delegate must not configure it again. `-useFakeServices` explicitly selects local authentication for tests. If the untracked `GoogleService-Info.plist` is absent, the app can open the sign-in screen, but real sign-in and sign-up return an unavailable error; they must not crash or silently create local accounts. Auth state streams emit the current user and release their listeners when cancelled.
 
-When an authenticated Firebase user has local sessions created by the earlier email-based account store, replace that user's matching host and participant IDs with the authenticated UID and save the updated sessions. Other participants' IDs and availability remain unchanged.
+~~When an authenticated Firebase user has local sessions created by the earlier email-based account store, replace that user's matching host and participant IDs with the authenticated UID.~~ Removed in T-22 with the phone-only sessions ([§4.9](#49-replacing-the-m1-mock-sessions-m3)).
 
 ```swift
 extension EnvironmentValues {
@@ -168,7 +168,7 @@ There is one form for both actions. On success, the root view switches to Home o
 | Row | `home.row.<sessionId>` | Pushes `.session(id:)` |
 | Empty state | `home.empty` | Text: "No upcoming events yet. Start or join a session to find a time." |
 | Offline banner | `home.offline` | Shown when `isOnline == false` (see [§4.6](#46-offline-and-persistence-ac-12-qr-04)) |
-| **Sign Out** | `home.signOut` | Toolbar button |
+| **Sign Out** | `home.signOut` | Toolbar button. **As built (T-22):** Sign Out stays on the Account screen (Home's person button), as in M1; Home has no toolbar button. |
 
 Each row shows:
 - the event name;
@@ -179,6 +179,8 @@ Each row shows:
 **Filtering and sorting** use `SessionList.upcoming(_:now:)` from `OverlapCore`:
 - **Upcoming** means `now` is before the end of `grid.lastDayInterval()`. Older sessions stay in Firestore but aren't listed (see [§7](#7-answers-to-specs-open-questions-proposed)).
 - **Sort order:** by `grid.startDate` ascending, then by `createdAt` ascending.
+
+**As built (T-22, Nov 19):** `SignedInTabs` owns one `HomeViewModel`, shared by Home (first three rows, **See all**) and the Sessions tab (every row), so there is one Firestore listener. `HomeViewModel` also exposes `isLoading` and `errorMessage` ("Couldn't load your sessions. Check your connection and try again.", `home.error`); a failed list doesn't hide Start or Join. Row dates come from `HomeRowText`, in the session's time zone. The notifications call above arrives with the notifications task (AC-15); it isn't built yet. The Friends tab shows only its empty state, because its list came from the phone-only sessions.
 
 `HomeViewModel` also passes every session it receives to `notifications.sessionUpdated(_:currentUserID:)`, so notification option B covers all of the user's sessions, not only the one on screen.
 
@@ -240,12 +242,17 @@ On success, it navigates to the Session screen (AC-07). The flow is described in
 
 **Other errors** (for example a failed final-time update) show `errorMessage` as text under the header (`session.error`).
 
+- **If loading fails for another reason** (offline with nothing cached, Firebase unavailable), `loadState` is `.failed` and `errorMessage` says "Couldn't load this session. Check your connection and try again." (T-21)
+- **If the server rejects a Confirm,** the attempted selection stays as the draft (and is saved on the phone), and `errorMessage` says "Couldn't save your times. Your selection is kept on this phone; try Confirm again." (T-21)
+- **If the user is signed out,** `errorMessage` says "You're signed out. Sign in again to continue." The strings are `session.error.*` keys in `Localizable.xcstrings`.
+
 From top to bottom:
 
 1. **Header.**
    - The event name, and "Host" if the current user is the host.
    - "N of M responded". N is the number of participants who have confirmed at least once; M is the number of participants.
    - If the session's time zone differs from the device's, a note: "Times are shown in Central Time (Chicago)". It uses the `TimeZone` localized name and the city from the IANA identifier.
+   - The session code and a **Send Invite** share link (`session.code`, `session.invite`), so anyone in the session can invite more people after leaving Start Session. A **Home** toolbar button (`session.home`) clears the path. (T-22)
 2. **Final-time banner** (`session.final`), shown only when `finalSlot` is set:
    - "Final time: Tue Oct 28, 3:00–3:30 PM"
    - an **Add to Calendar** button (`session.addToCalendar`), which opens Apple's event editor prefilled ([§4.4](#44-flows));
@@ -257,10 +264,11 @@ From top to bottom:
    - If fewer than two participants have confirmed: "Recommendations appear once at least two people have confirmed."
    - If two or more have confirmed but there are no results (every free slot is in the past): "No upcoming times work for anyone yet."
    - The host sees a **Pick** button on each row (`session.rec.<n>.pick`).
+   - **As built (T-26):** the section is titled "Best times" and sits in the bottom bar in Group mode, above the status line, so it stays visible while the grid scrolls. A row reads "Tue, Nov 24, 3:00 PM · 4/5 free"; VoiceOver reads the full day and time ("Tuesday, November 24, 3:00 PM, 4 of 5 free"). The **Pick** button is implemented in the T-27 basic increment.
 6. **Bottom bar** (My Times mode):
    - **Import from Calendar** (`session.import`), for AC-17.
    - **Confirm** (`session.confirm`), for AC-09. It is enabled when the draft differs from the last confirmed selection, or when the user has never confirmed (confirming an empty selection is allowed and means "I'm not free at any of these times").
-   - A status line (`session.status`), from `SyncStatus.derive` in `OverlapCore`. The first rule that matches wins:
+   - A status line (`session.status`), from `SyncStatus.derive` in `OverlapCore`. It stays visible in Group mode too, so "Saved on this phone…" is still shown after Confirm switches modes (T-22). The first rule that matches wins:
      1. No availability document yet → "Not confirmed yet"
      2. Draft differs from the confirmed slots → "Unconfirmed changes"
      3. Own document `hasPendingWrites` → "Saved on this phone. It will sync when you're back online."
@@ -268,7 +276,11 @@ From top to bottom:
 7. **Offline banner** (`session.offline`): "You're offline. Your changes are saved on this phone."
 8. **Calendar note** (`session.calendarNote`): if calendar access was denied, show "Calendar access is off. You can still mark your times by hand." as plain text, not an alert (AC-17 requires no error).
 
-**Picking a final time (host only, AC-15):** either tap **Pick** on a recommendation, or tap a cell in Group mode. Both set `pendingFinalSlot` and open a `confirmationDialog`: "Set the final time to Tue Oct 28, 3:00–3:30 PM?", with **Set Final Time** and **Cancel**.
+**As built (T-25a):** **Import from Calendar** is a secondary `ActionStyle` button above **Confirm** in the My Times bottom bar, with the calendar note just above it. The replace dialog is a system alert, "Replace your current selection with your calendar?", with **Replace** (`session.import.replace`) and **Keep My Selection** (`session.import.keep`).
+
+**T-27 basic increment (Nov 19):** T-26 is merged. Implement host selection and shared display against the existing session service, with the system event editor as an independent increment. Notification implementation waits for the team choice in §4.5; calendar import remains T-25. Revalidate host identity, grid bounds and the current clock when the dialog is confirmed. Firebase listeners drive the displayed final time, including rollback after a rejected write.
+
+**Picking a final time (host only, AC-15):** either tap **Pick** on a recommendation, or tap a cell in Group mode. Both set `pendingFinalSlot` and open a system confirmation alert (keeping an explicit Cancel action at compact sizes): "Set the final time to Tue Oct 28, 3:00–3:30 PM?", with **Set Final Time** and **Cancel**.
 - The host can change the final time later the same way.
 - Slots that have already started (`interval.start < now`) can't be picked; they are drawn dimmed in Group mode.
 - Non-hosts' Group cells aren't tappable.
@@ -278,6 +290,7 @@ From top to bottom:
 **Layout (standard text sizes):**
 - A `ScrollView([.horizontal, .vertical])` containing a SwiftUI `Grid` with `horizontalSpacing: 8` and `verticalSpacing: 8`.
 - The first row is day headers ("Tue" over "28"). The first column is time labels ("8:00 AM"), shown for every slot.
+  - **As built (T-22):** the time column is pinned outside the horizontal scroll, and the page scrolls vertically, so scrolling to today's column never hides the times. Rows and the time labels are a fixed 48 pt so they line up.
 - Each cell is at least **48 × 48 pt** (QR-03).
 - Seven 48 pt columns plus gaps and a time column are wider than an iPhone screen, so the grid **always scrolls horizontally**. The first time the screen opens, scroll so that today's column (or the first day) is visible.
 
@@ -311,9 +324,9 @@ The cell identifier is `session.cell.<slotIndex>`. My Times cells also carry the
 |------|--------|
 | Concept | The icon depicts individuals being able to use a calendar together each with different times and colors, this fits the theme of mutual colaboration which is the point of the app|
 | Colors | The primary colors would be white for the background, black for text/calendar structure, and blue and green for users, highlighting, or other miscellaneous purposes. |
-| Source files | `docs/assets/icon/Team_Calendar_Icon.png` (1024 × 1024) |
+| Source files | `docs/assets/icon/Team_Calendar_Icon.png` (1254 × 1254); existing 1024 × 1024 export: `docs/assets/icon/XCodeIcon.png` |
 | 512 × 512 PNG | `docs/assets/icon/icon.png` |
-| Generated resources | `code/Overlap/Resources/Assets.xcassets/AppIcon.appiconset` (single 1024 × 1024 image; Xcode generates the other sizes) |
+| Generated resources | `code/Overlap/Resources/Assets.xcassets/AppIcon.appiconset` (opaque 1024 × 1024 export on white; Xcode generates device sizes). `AppLogo.imageset` uses the original transparent export on sign-in. Both retain the documented blue/green calendar artwork. |
 
 ### 2.5 Calendar (proposed)
 
@@ -374,11 +387,15 @@ Each screen has one ViewModel, created by its view with the services from the en
 | `JoinSessionViewModel` | `code`, `isLoading`, `errorMessage`, `joinedSessionID: String?` | `joinTapped()` |
 | `CalendarViewModel` **(proposed)** | `displayedMonth`, `selectedDay`, `today`, `timeZone`, `rows: [SlotRow]`, `bulkAction`, `badge(for:)` | `showPreviousMonth()`, `showNextMonth()`, `showToday()`, `select(day:)`, `toggle(minuteOfDay:)`, `performBulkAction()`, `updateClock(now:timeZone:)` |
 | `CompareViewModel` (T-17) | `loadState: .loading \| .loaded \| .failed`, `people: [ComparePerson]`, `selectedIDs: [String]`, `displayedMonth`, `selectedDay`, `today`, `timeZone`, `rows: [CompareRow]`, `unmarkedSelection: [ComparePerson]`, `badge(for:)` | `start()`, `retryTapped()`, `toggle(personID:)`, `select(day:)`, `showPreviousMonth()`, `showNextMonth()`, `showToday()`, `updateClock(now:timeZone:)` |
-| `SessionViewModel` | `loadState: .loading \| .loaded \| .noAccess`, `session: Session?`, `isHost`, `mode: Mode`, `draft: Set<Int>`, `confirmed: Set<Int>?`, `syncStatus: SyncStatus`, `group: GroupAvailability`, `recommendations: [Recommendation]`, `isOnline`, `calendarAccessDenied`, `pendingImport: Set<Int>?`, `pendingFinalSlot: Int?`, `errorMessage` | `start()`, `cellTapped(slot:)`, `confirmTapped()`, `importTapped()`, `confirmImportReplace()`, `cancelImportReplace()`, `pickTapped(slot:)`, `confirmFinalSlot()`, `cancelFinalSlot()` |
+| `SessionViewModel` | `loadState: .loading \| .loaded \| .noAccess \| .failed`, `session: Session?`, `isHost`, `mode: Mode` (settable by the mode picker), `draft: Set<Int>`, `confirmed: Set<Int>?`, `syncStatus: SyncStatus`, `canConfirm`, `group: GroupAvailability`, `recommendations: [Recommendation]`, `isOnline`, `calendarAccessDenied`, `pendingImport: Set<Int>?`, `pendingFinalSlot: Int?`, `errorMessage` | `start()`, `cellTapped(slot:)`, `confirmTapped()`, `importTapped()`, `confirmImportReplace()`, `cancelImportReplace()`, `pickTapped(slot:)`, `confirmFinalSlot()`, `cancelFinalSlot()` |
 
 `enum Mode { case mine, group }` lives in the app target. `SyncStatus` lives in `OverlapCore` ([§5.2](#52-overlapcore-api)).
 
 **`SessionViewModel` behavior:**
+
+> **Built in T-21 (Nov 18):** listening, loading, toggling, confirming, live group counts, sync status, and errors, with ViewModel tests in `code/OverlapTests/SessionViewModelTests.swift`. **T-26 (Nov 19)** added `recommendations`. **T-27 basic (Nov 19, pending review)** adds host picking, a shared final-time banner and the Apple event editor. **T-25a (Nov 29)** adds calendar import and `.calendar` as the confirm source (`code/OverlapTests/SessionImportTests.swift`). `Mode` is nested as `SessionViewModel.Mode`.
+>
+> `init` takes an optional `now: @Sendable () -> Date` (default: the current time), used only to skip past slots in recommendations, so tests can fix the clock. Recommendations are recomputed with every session or availability update, not on a timer, so a slot that starts while the screen is open stays listed until the next update.
 - **Listening.** `start()` subscribes to `sessions.session(id:)`, `availability.availability(sessionID:)`, and `connectivity.updates()`. On every update, it recomputes `group` with `GroupAvailability.combine` and `recommendations` with `Recommender.recommend` (from `OverlapCore`).
 - **Loading.** `loadState` stays `.loading` until both the first session value and the first availability snapshot have arrived. Then:
   - `confirmed` is set from the user's own availability document, if there is one.
@@ -388,12 +405,13 @@ Each screen has one ViewModel, created by its view with the services from the en
   A permission-denied error from the session stream sets `.noAccess`.
 - **Later changes to your own document** (for example, a confirm from your other device): update `confirmed`. If the draft equaled the *old* confirmed slots (no unconfirmed changes), set `draft` to the new confirmed slots too; otherwise leave the draft alone.
 - **Toggling.** `cellTapped(slot:)`, in My Times mode, toggles the slot in `draft` and immediately calls `drafts.save(...)`. Unconfirmed toggles then survive a force-quit or going offline (QR-04).
-- **Confirming.** `confirmTapped()` calls `availability.confirm(...)`, then `drafts.clear(...)`, then sets `mode = .group`.
+- **Confirming.** `confirmTapped()` calls `availability.confirm(...)`, then `drafts.clear(...)`, then sets `mode = .group`. It also sets `confirmed` to the draft right away, so the status doesn't flash "Unconfirmed changes" before the listener reports the cached write. If `confirm` throws, or its `onError` reports a server rejection, the attempted selection is kept as the draft and saved with `drafts.save(...)`.
   - `source` is `.calendar` if an import was applied since the last confirm, even if the user edited cells afterwards; otherwise `.manual`.
   - It does **not** wait for the server; see [§4.6](#46-offline-and-persistence-ac-12-qr-04).
 - **Importing.** `importTapped()` runs the import flow ([§4.4](#44-flows)).
   - If the draft is empty, it applies the result directly.
   - Otherwise it stores the result in `pendingImport`, which shows the replace dialog. `confirmImportReplace()` applies `pendingImport`; `cancelImportReplace()` clears it.
+  - **As built (T-25a):** `importTapped()` is `async` and runs only when loaded and in My Times. `isImporting` disables the button while it runs. An applied import is saved with `drafts.save(...)` like any toggle. If reading the calendar throws, `errorMessage` is "Couldn't read your calendar. You can still mark your times by hand." (`session.import.error`) and the draft is unchanged. A later successful access request clears `calendarAccessDenied`. The "imported since the last confirm" flag lives in memory only, so after a relaunch the next Confirm is `.manual` even if the restored draft came from an import.
 - **Picking the final time.** `pickTapped(slot:)` works only for the host and for slots that haven't started; it sets `pendingFinalSlot`. `confirmFinalSlot()` calls `sessions.setFinalSlot(...)` and clears `pendingFinalSlot`.
 - **Status.** `syncStatus` comes from `SyncStatus.derive(hasConfirmed:draft:confirmed:hasPendingWrites:)`.
 
@@ -414,6 +432,7 @@ Every model below is a `Codable` struct in `OverlapCore` and is written with the
 **Meaning of the availability fields:**
 - **A document exists only after the user's first Confirm.** "Confirmed participants" (AC-10, AC-13) means participants who have an availability document.
 - **`slots` always lists the times the user is free.** Calendar import works out busy times on the device and turns them into free slots before anything is saved ([§4.4](#44-flows)). Busy times and event details are never uploaded (AC-14).
+  - **Rules check (T-25a):** `hasOnly` on the four fields rejects any extra field, such as titles, locations, notes, busy slots, or events, on create and on merge; see the "Calendar import uploads only free slots" tests. Rules can't check the type of each list element, so the app is what keeps `slots` to integers.
 
 ```swift
 // OverlapCore/Sources/OverlapCore/Models
@@ -440,7 +459,7 @@ public struct Availability: Codable, Equatable, Sendable {
 
 ### 4.2 Security rules (`code/firebase/firestore.rules`)
 
-> **What's in the rules file now (M2):** only `users/{uid}` (below) and `availability/{uid}` ([§4.8](#48-calendar-availability-t-17-m2)); everything else is denied. The session rules below are added in M3: `sessions` and `sessionCodes` in T-19, and the `availability` subcollection in T-21. The M2 rules were never confirmed as deployed to the real project, `overlap-b7f52`, because `.firebaserc` names only `demo-overlap`. T-19 deploys them by hand, and from then on T-23's manual pipeline job deploys them ([§5.6](#56-continuous-integration-and-deployment-t-23-m3)).
+> **Current implementation (T-19, merged Nov 12):** `users`, private root `availability`, `sessions`, and `sessionCodes` have rules. T-21 added the `sessions/{sessionId}/availability/{userId}` subcollection rules (branch `feature/T-21-session-availability`), so the block below now matches the rules file; T-21 also requires all four fields (`hasAll`), not only allows them. A project administrator deployed the reviewed rules on Nov 18 with Kush's approval. On Nov 19, the published `overlap-b7f52` ruleset was read back and exactly matched main; all 56 emulator tests also passed. T-23 still owns the reviewed manual deployment job ([§5.6](#56-continuous-integration-and-deployment-t-23-m3)).
 >
 > **The `availability/{uid}` block in [§4.8](#48-calendar-availability-t-17-m2) stays in M3**, next to the session rules. It isn't repeated in the block below.
 
@@ -471,11 +490,13 @@ service cloud.firestore {
 
       function validGrid(g) {
         return g.keys().hasOnly(['timeZoneID', 'startDate', 'dayCount', 'dayStartMinute', 'dayEndMinute', 'slotMinutes'])
-          && g.timeZoneID is string && g.startDate is string
+          && g.timeZoneID is string && g.timeZoneID.size() > 0 && g.timeZoneID.size() <= 64
+          && g.startDate is string && g.startDate.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
           && g.dayCount is int && g.dayCount >= 1 && g.dayCount <= 14
           && g.slotMinutes in [15, 30, 60]
           && g.dayStartMinute is int && g.dayEndMinute is int
-          && g.dayStartMinute >= 240 && g.dayStartMinute < g.dayEndMinute && g.dayEndMinute <= 1440;
+          && g.dayStartMinute >= 240 && g.dayStartMinute < g.dayEndMinute && g.dayEndMinute <= 1440
+          && (g.dayEndMinute - g.dayStartMinute) % g.slotMinutes == 0;
       }
 
       allow create: if signedIn()
@@ -487,7 +508,8 @@ service cloud.firestore {
         && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 60
         && request.resource.data.code is string
-        && request.resource.data.code.size() == 6
+        && request.resource.data.code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$')
+        && getAfter(/databases/$(db)/documents/sessionCodes/$(request.resource.data.code)).data.sessionId == sessionId
         && request.resource.data.createdAt is timestamp
         && validGrid(request.resource.data.grid);
 
@@ -519,6 +541,7 @@ service cloud.firestore {
           && me() == userId
           && me() in sessionDoc(sessionId).participantIds
           && request.resource.data.keys().hasOnly(['userId', 'slots', 'confirmedAt', 'source'])
+          && request.resource.data.keys().hasAll(['userId', 'slots', 'confirmedAt', 'source'])
           && request.resource.data.userId == me()
           && request.resource.data.slots is list
           && request.resource.data.slots.size() <= 1344   // 14 days × 96 fifteen-minute slots
@@ -537,6 +560,13 @@ service cloud.firestore {
 - **What the rules don't check.** Rules can't loop over a list, so the type and range of each entry in `slots` aren't checked. `GroupAvailability.combine` ignores bad entries instead.
 - **Nil optionals.** The synthesized `Codable` encoder leaves out `nil` optionals, so a new session has no `finalSlot` or `finalizedAt` key, which matches the create rule's `hasOnly` list.
 - The Home list query is `sessions.whereField("participantIds", arrayContains: uid)`. The read rule allows it because every result contains the user. Sort on the client, so no composite index is needed.
+
+**T-19 consistency review (Nov 12):** Session creation must verify the reverse code mapping with
+`getAfter(sessionCodes/{code}).data.sessionId == sessionId`, so a session cannot be created without
+its matching code. Codes follow `SessionCode.alphabet`. Grid rules check date shape and bounded
+zone strings; `GridSpec.isValid` checks actual dates and time zones on the client. `SessionList`
+skips invalid grids before calling geometry methods that require a valid grid, preventing malformed
+or legacy records from crashing the Home list.
 
 ### 4.3 Grid geometry
 
@@ -633,10 +663,12 @@ public struct GridSpec: Codable, Equatable, Sendable {
    - are not declined by the user, according to the current user's `EKParticipant.participantStatus`.
 
    It returns only `DateInterval`s: no titles, locations, or notes ever leave the service.
+
+   **As built (T-25a):** `EventKitCalendarService` in `Services/Device`. The keep-or-skip rule is the static `isBusy(isAllDay:availability:status:currentUserStatus:)`, unit-tested in `EventKitCalendarServiceTests`. Availability `.notSupported` (calendars without free/busy) counts as busy. Events whose end isn't after their start are skipped. `busyIntervals` throws `CalendarAccessError.denied` without full access. `FakeCalendarService` grants access and has one busy hour at the start of the requested interval; Debug UI tests pass `-fakeCalendarDenied` with `-uiTestSession` to make it refuse. The usage text is `NSCalendarsFullAccessUsageDescription` in `Overlap/Resources/Info.plist`.
 3. `BusySlots.freeSlots(busy: intervals, grid:)` from `OverlapCore` returns all slots minus the ones that overlap any busy interval.
 4. If the draft isn't empty, confirm first: "Replace your current selection with your calendar?" Then set `draft` to the result and mark the source as `.calendar`. Nothing is uploaded until the user taps **Confirm**.
 
-> **Note for spec.md:** AC-17 says busy events are "pre-marked as unavailable". This design goes one step further: every slot that *isn't* busy is pre-marked as available. If the team agrees, update AC-17's wording to match.
+> **Resolved (T-25a, Nov 29):** spec.md AC-17 now says that every slot that isn't busy is pre-marked as available, matching this flow.
 
 **Pick the final time (AC-15):** the host calls `sessions.setFinalSlot(sessionID:slot:onError:)`, which runs `updateData(["finalSlot": slot, "finalizedAt": FieldValue.serverTimestamp()])` **without awaiting its completion**, like Confirm. Offline, the change is queued and sent on reconnect. If the server later rejects the write, the completion handler sets `errorMessage` through a callback on the main actor. Every device sees the change through its listeners. The Home row and the Session banner show the time, and notifications go out as described in [§4.5](#45-notifications-ac-15).
 
@@ -645,11 +677,11 @@ public struct GridSpec: Codable, Equatable, Sendable {
 - `startDate` and `endDate`: from `grid.interval(of: finalSlot)`;
 - `notes`: "Scheduled with Overlap".
 
-On iOS 17 and later, Apple's event editor runs outside the app and needs **no calendar permission**. Calendar import still needs full access.
+On iOS 17 and later, Apple's event editor runs outside the app and needs **no calendar permission**. Calendar import still needs full access. The T-27 editor uses an immutable, validated snapshot of the final interval and session time zone. Opening or cancelling it does not save an event. This implementation follows [Apple’s EventKit access guidance](https://developer.apple.com/documentation/eventkit/accessing-calendar-using-eventkit-and-eventkitui).
 
 ### 4.5 Notifications (AC-15)
 
-The app uses a `NotificationService` protocol, so either option below can be swapped in without touching ViewModels. **The team must choose one before M4** (see [§6](#6-design-decisions)).
+The app uses a `NotificationService` protocol, so either option below can be swapped in without touching ViewModels. Notifications are stretch task T-33; the team chooses an option when it starts (see [§6](#6-design-decisions)).
 
 - **Option A (recommended): push through FCM.**
   - **Server side:** a Cloud Function `onSessionFinalized` (2nd gen, TypeScript, `onDocumentUpdated("sessions/{sessionId}")`) runs when `finalSlot` changes to a non-null value. It reads `users/{uid}.fcmTokens` for every participant except the host. It sends one message with title "<event name> is scheduled" and body "Tue, Oct 28, 3:00 PM", formatted with `Intl.DateTimeFormat` in `grid.timeZoneID`. It removes tokens that come back as unregistered.
@@ -663,7 +695,7 @@ The app uses a `NotificationService` protocol, so either option below can be swa
 
 ### 4.6 Offline and persistence (AC-12, QR-04)
 
-- **Cache.** Firestore's persistent cache is turned on at launch (`settings.cacheSettings = PersistentCacheSettings()`). Sessions and availability are shown from the cache after a relaunch, even offline (AC-12).
+- **Cache.** Firestore's persistent cache is turned on at launch (`settings.cacheSettings = PersistentCacheSettings()`). Sessions and availability are shown from the cache after a relaunch, even offline (AC-12). **As built (T-22):** set in `AppDelegate.configureFirebaseIfAvailable()`, right after `FirebaseApp.configure`, before anything else touches Firestore.
 - **Online or offline** comes from `NWPathMonitor` (`ConnectivityMonitor`), not from Firestore metadata. Firestore's `isFromCache` does **not** mean the device is offline.
 - **Writes while offline.** Confirm while offline writes to the cache and is sent when the connection returns. Never `await` the write's completion: it only completes when the server acknowledges it.
   - Listen with `includeMetadataChanges: true`, and read `hasPendingWrites` on the user's own availability document to show "Saved on this phone…".
@@ -684,7 +716,7 @@ The app uses a `NotificationService` protocol, so either option below can be swa
 
 ### 4.8 Calendar availability (T-17, M2)
 
-M2 shows the core idea without sessions: each account saves the free times it marks on the Calendar tab, and the Compare screen ([§2.6](#26-compare-t-17-m2-demo)) combines several accounts by date and hour. In M3, session availability ([§4.1](#41-firestore-schema)) replaces this for scheduling. **(proposed)** The Calendar tab, the Compare screen, and `availability/{uid}` stay unchanged through M3, separate from session availability; nothing copies marks between them. Narrowing who can read `availability/{uid}` moves to the M4 privacy task (plan.md T-28).
+Each account saves free times on the Calendar tab. The M2 Compare implementation was designed to list several accounts by date and hour. The merged T-19 rules restrict root `availability/{uid}` reads to the owner, so that Compare query is blocked. This review preserves the privacy restriction. Shared comparison requires an agreed sharing policy and matching service queries. Session availability remains T-21 work. Root calendars stay separate from session availability; nothing copies marks between them.
 
 **Document** `availability/{uid}`, one per account:
 
@@ -707,7 +739,23 @@ A document exists only after the user's first mark. A missing document and an em
 - `AvailabilityDraft` (OverlapCore) tracks each locally edited day, including cleared days. Incoming snapshots update untouched days but preserve local edits until a snapshot without pending writes contains the same marks for that day. This applies to the initial snapshot too, so loading and queued snapshots cannot undo newer taps. Unacknowledged edits keep the status at **saved on this phone** after loading finishes.
 - Status: **saved on this phone** while writes are pending, **saved** once they're acknowledged, **couldn't save** after a listener error or a rejected write (until the next write succeeds).
 
-**Reading everyone (Compare):** `FirestoreAvailabilityDirectory` listens to the whole `availability` collection and turns each document into a `UserAvailability` with `UserAvailability(documentID:fields:)`, which skips malformed dates and minutes instead of failing the record. This is fine for a demo with a handful of accounts; M3 scopes reads to a session's participants.
+**Calendar recovery (T-21 verification follow-up, 2026-11-12):** The Calendar tab offers **Try again**
+after a listener or write failure. Retrying replaces the failed listener and replays only the
+unacknowledged day edits, including explicit clears. It never uploads a whole unloaded calendar
+or replaces other dates. `CalendarSyncState` keeps this behavior independent of the Firebase SDK
+so the existing app-logic test package can exercise it. Each write has a per-day revision: a late
+completion from an older edit cannot change the newer edit's status, and a successful write on
+one date cannot hide a rejection on another. Cached snapshots update untouched dates but cannot
+acknowledge local edits; acknowledgment requires a matching snapshot from the server with no
+pending writes. Replacing a listener invalidates callbacks queued by the previous listener.
+
+`ListenerBox` owns a thread-safe removal closure. Cancellation is terminal for that box: a
+registration supplied after cancellation is removed immediately. Removal callbacks run outside
+the lock, so SDK callbacks cannot deadlock the owner through reentrant cancellation. A retry
+creates a new box. Compare installs its termination handler before attaching the listener.
+No client retry bypasses Firestore permissions; deployed rules must still allow the operation.
+
+**Compare (currently blocked):** `FirestoreAvailabilityDirectory` still queries the whole `availability` collection and parses records with `UserAvailability(documentID:fields:)`. The T-19 owner-only rule rejects this query, so the UI shows its load error and retry action. It must not fall back to fabricated shared records or silently relax permissions. Session-scoped comparison and a root-calendar sharing policy are separate follow-ups.
 
 **Comparing:** `AvailabilityComparison.compare(day:minutes:userIDs:records:)` in `OverlapCore` ([§5.2](#52-overlapcore-api)) matches records on the same civil date and minute.
 - Everyone selected counts toward the total, including people with no document or no marks; they count as not free.
@@ -723,7 +771,7 @@ match /users/{userId} {
 }
 
 match /availability/{userId} {
-  allow read: if signedIn();                       // get and list, for the M2 Compare screen
+  allow read: if signedIn() && me() == userId;      // current T-19 owner-only policy
   allow create, update: if signedIn()
     && me() == userId
     && request.resource.data.keys().hasOnly(['userId', 'email', 'timeZoneID', 'days', 'updatedAt'])
@@ -739,7 +787,7 @@ match /availability/{userId} {
 }
 ```
 
-- **What other users can see.** Any signed-in user can read every availability document: an email and free times, nothing from `users/{uid}`. That's what the M2 demo needs without sessions. M3 should limit reads to people who share a session.
+- **What other users can see.** The current T-19 policy denies another account's root-calendar read and unscoped collection listing. Root-calendar sharing is not implemented.
 - **What the rules don't check.** Rules can't loop over a map, so each day's key format and minutes aren't validated. `UserAvailability(documentID:fields:)` ignores bad entries instead.
 
 **Wiring until `AppServices` exists:** `AvailabilityServices` (app target) picks the implementations. When Firebase is configured (`FirebaseApp.app() != nil`, which needs the private `GoogleService-Info.plist`; see the T-14 startup note) and the app isn't launched with `-useFakeServices`, it returns `FirestoreDayMarksStore` and `FirestoreAvailabilityDirectory`. Otherwise a nonempty account ID uses `LocalDayMarksStore` (T-16); the directory is `LocalAvailabilityDirectory` (the current account plus the existing sample accounts), so the Compare screen still works in UI tests and without the private configuration.
@@ -753,14 +801,14 @@ Sessions today are M1 mock data. `SessionStore` keeps `PlanningSession` values i
 | `PlanningSession`, `Participant`, `TimeSlot` in `Models.swift` | `Session`, `Availability`, and `GridSpec` slot indices in `OverlapCore` | T-19 (models), T-21 (`Availability`). T-22 deletes the old types once nothing uses them. |
 | `SessionStore.create`, `lookup`, `join` | `SessionService.createSession`, `joinSession(code:)` | T-20 |
 | `SessionStore.saveTimes`, `PlanningSession.recommendations` | `AvailabilityService.confirm`, `GroupAvailability.combine` | T-21 (`Recommender` is M4, T-26) |
-| `SessionStore.sessions`, `mySessions` (Home and the Sessions tab) | `SessionService.sessions(for:)` through `HomeViewModel` | T-22 |
-| `AvailabilityServices` (the T-17 stand-in) | `AppServices` in the environment ([§1](#1-architecture-overview)). Keep `AvailabilityServices` for the Calendar tab until every caller reads from `AppServices`. | T-20 adds `AppServices`; T-22 removes the stand-in |
-| `Route.times(UUID)`, `.best(UUID)` | `Route.session(id: String)`, the shared Session screen ([§2.2](#22-screens)) | T-20 adds the route; T-22 removes the old cases and views |
+| `SessionStore.sessions`, `mySessions` (Home and the Sessions tab) | `SessionService.sessions(for:)` through `HomeViewModel` | T-22 (**done**) |
+| `AvailabilityServices` (the T-17 stand-in) | `AppServices` in the environment ([§1](#1-architecture-overview)). Keep `AvailabilityServices` for the Calendar tab until every caller reads from `AppServices`. | T-20 adds `AppServices`; T-22 removes the stand-in. **Not done in T-22:** the Calendar and Compare tabs still read from it, and moving them changes T-16/T-17 code; left as a follow-up. |
+| `Route.times(UUID)`, `.best(UUID)` | `Route.session(id: String)`, the shared Session screen ([§2.2](#22-screens)) | T-20 adds the route; T-22 removes the old cases and views (**done**, with `Route.confirm`, `ConfirmView`, and `Models.swift`) |
 | `Route.confirm` and `ConfirmView` (host picks a time) | `sessions.setFinalSlot` in M4 (AC-15, T-27) | Hidden for Firestore sessions until T-27 |
 | `SessionStore` auth state and appearance settings | Unchanged in M3. Moving them to `AppState` ([§3](#3-state)) is optional. | — |
 
 **Rules for the handover:**
-- **No migration.** Mock sessions already saved on a phone are not copied to Firestore. T-22 stops reading `overlap.sessions` and deletes that key once. The T-14 rule in [§1](#1-architecture-overview) about rewriting email-based IDs in local sessions is removed along with them. **(proposed)**
+- **No migration.** Mock sessions already saved on a phone are not copied to Firestore. T-22 stops reading `overlap.sessions` and deletes that key at launch (done). The T-14 rule in [§1](#1-architecture-overview) about rewriting email-based IDs in local sessions is removed along with them. **(proposed)**
 - **Friends tab.** The Friends tab and the friend picker on Start Session are not part of the spec. In M3 they stay as mock UI, and they don't add anyone to a Firestore session. People join only through a code or invite link (AC-06, AC-07).
 - **Fakes first.** Every new service ships with a fake in `Services/Fake/` in the same merge request, so `-useFakeServices` UI tests and Windows teammates are never blocked by Firestore.
 
@@ -791,7 +839,7 @@ code/
     OverlapApp.swift            @main: FirebaseApp.configure(), builds AppServices, handles onOpenURL
     AppState.swift
     Route.swift
-    Views/                      Login/, Home/, StartSession/, JoinSession/, Session/ (SessionView, GridView, DayListView, SlotCell, AddToCalendarButton),
+    Views/                      Login/, Home/ (HomeView, SessionsView, SignedInTabs, UpcomingSessionsList, UpcomingSessionRow, HomeRowText), StartSession/, JoinSession/, Session/ (SessionView, SessionGridView, SessionDayListView, SessionCell, SessionGridFormatter; AddToCalendarButton with T-27),
                                 Calendar/ (proposed: CalendarView, CalendarMonthView, CalendarDayStrip, CalendarDayCell, DaySlotsView, CalendarDayBadge, SlotState, SlotRow),
                                 Compare/ (T-17: CompareView, ComparePeopleList, OverlapSlotsView)
     ViewModels/                 One file per ViewModel in §3
@@ -872,7 +920,7 @@ public enum Recommender {
 
 **`recommend` rules (AC-13):**
 - Return `[]` if `respondedCount < 2`.
-- Skip slots with `freeCount == 0`, and slots whose start is before `now` (a slot that has already started counts as past).
+- Skip slots with `freeCount == 0`, and slots whose start is before `now` (a slot that has already started counts as past). **As built (T-26):** a slot starting exactly at `now` counts as started, the same rule as `SessionGridFormatter.hasStarted`, so a recommendation is never a slot the host can't pick. An invalid grid, or `counts` that don't match `grid.slotCount`, gives `[]`.
 - Sort by `freeCount` descending, then by `slot` ascending (earliest first).
 - Return at most `limit` results.
 - Each recommendation is one slot (the event length is `slotMinutes`); see [§7](#7-answers-to-specs-open-questions-proposed).
@@ -1058,7 +1106,74 @@ public enum AvailabilityComparison {
 | ViewModels | Draft loads only after both first snapshots; confirm writes the draft and clears it; draft survives a new ViewModel; remote confirm updates the draft only when there are no unconfirmed changes; import replaces a non-empty draft only after confirmation; host-only pick; past slots can't be picked |
 | UI (XCUITest) | Sign up → Home; start → code shown; join with valid and invalid codes; toggle and confirm |
 
+**T-24 UI fixtures and scope (updated Nov 19):** Interaction tests use `-useFakeServices` and
+`-uiTestSession` together to seed one in-memory session (`K7MQ2X`) for joining. The fixture is
+created only in Debug, never in the live container, and never persisted. Each test launches signed
+out and creates a fresh fake account through the existing login's explicit create-account mode.
+The suite covers sign-up to Home, Start/code/open, malformed and missing join codes, valid joining,
+and an invite received before authentication that waits for an explicit Join tap. It uses existing
+screen labels where legacy screens do not yet expose their design identifiers. With T-22 merged,
+the grid test covers toggling on/off, confirming into Group counts, reopening the saved selection
+from Home, and confirming an empty selection. These deterministic tests use in-memory services;
+they do not establish persistence across a process restart or live two-device synchronization.
+
+**Live UI verification (T-24):** A separate `OVERLAP_FIREBASE_UI_CHECKS=1` opt-in enables
+an XCUITest using the production service container and local Firebase configuration. It records
+unique disposable account emails in the test runner's Documents directory before signup. The
+operator verifies administrator cleanup access before running, then deletes only these accounts
+and their verification session/profile/Calendar records and verifies their absence. Ordinary UI
+runs skip this test; no live flag or credentials are committed to the shared scheme. The flow
+checks signup/sign-in errors, session creation/sharing/joining, confirmed group counts and
+relaunch persistence. Calendar marks remain private; Compare's collection query is still denied.
+
+**Native Firebase verification (T-20):** Regular unit/UI tests always use fake services. An
+explicit `OVERLAP_FIREBASE_LIVE_CHECKS=1` Test-action environment variable enables the native
+adapter integration test on a dedicated simulator with local Firebase configuration. It creates
+unique temporary host/guest accounts and a session, verifies creation, normalized/idempotent join,
+membership privacy, lists and shared availability, then signs out. Before any account creation it
+writes a cleanup manifest of attempted email addresses (no passwords or tokens) into the test app's
+Documents directory. The operator must remove only these test accounts and documents with an
+administrator account, verify cleanup, and remove the manifest before another live run. Default
+CI and ordinary Test actions do not enable this check. This complements deterministic service and
+ViewModel tests; it does not replace the two-device and offline acceptance checks.
+
 ### 5.4 Service protocols (app target)
+
+**T-20 implementation increments (Nov 18):** One MR covers each issue #14 checklist item.
+`SessionService.sessions(for:)` takes the signed-in UID explicitly, matching Home's account-scoped
+subscription; an adapter rejects other UIDs. `AppServices` initially holds `auth`, `sessions`, and
+`connectivity`, the dependencies used by T-20. T-21/T-22 extend it with availability/drafts and
+notification/calendar services as those implementations land, rather than shipping placeholder
+implementations that appear to save real data. T-21 (Nov 18) added `availability` (`FirestoreAvailabilityService` live, `FakeAvailabilityService` with a shared `FakeAvailabilityDatabase` in fake mode) and `drafts` (`UserDefaultsDraftStore` live, `InMemoryDraftStore` in fake mode). The existing Calendar factory stays in place. The SwiftUI `services` environment value remains
+optional until the root injects it; missing injection never selects fake storage.
+The fake session database is shared by injected fake services and supports live streams, membership,
+code collisions, host-only finalization, and cancellation. Fake mode is selected explicitly by
+`-useFakeServices`; production without Firebase returns an unavailable error.
+
+**Firestore adapter (T-20 checklist 2):** Creation retries at most five code collisions and writes the
+session and code atomically. The service returns only after the transaction is acknowledged; it never
+reports a locally queued create as successful. Joining reads the code from the server, adds only the
+signed-in UID with `arrayUnion`, then reads the session. With the reviewed rules, a denied join update
+after a valid code lookup indicates the 200-member capacity limit; deployment/rule errors require
+checking the deployed release. Create/join require an online path. Streams permit cached data but
+validate records and terminate on sign-out/account changes. `NWConnectivityMonitor` supplies path
+status; its initial state is offline until the first path update. App startup injects this live
+container, or the shared fake container only with `-useFakeServices`. Existing local session screens
+are replaced in the subsequent Start/Join increments; wiring services alone does not migrate them.
+
+T-20's route delivers a real session to a focused session entry screen. T-21/T-22 supply the full
+availability grid and Home/list replacement; until those land, the entry screen must state that
+availability entry is unavailable rather than save into the old phone-only PlanningSession store.
+View models never start tasks in initializers. Start/Join operations expose loading/error state,
+check connectivity, suppress repeated submissions, and preserve the same created result on retry.
+T-24 adds native unit/UI test targets and a shared scheme in separate review increments. These
+prerequisites precede T-20 checklist item 6 so its native verification can run. `InviteRoutingState`
+stores only a pending normalized code; RootView owns navigation and consumes it once on sign-in.
+The welcome sheet is suppressed for that invite, and any account change resets the navigation stack.
+New MRs target `main` and name their prerequisite MRs in the description. Feature branches remain
+incremental; their diffs include prerequisites until those merge into main. Review and merge the
+prerequisites first. This avoids losing reviewed work in a dependency branch that has already
+merged. Teammates approve and merge; this session does not approve or merge its own MRs.
 
 ```swift
 protocol AuthService: Sendable {
@@ -1071,7 +1186,7 @@ protocol AuthService: Sendable {
 }
 
 protocol SessionService: Sendable {
-    func sessionsForCurrentUser() -> AsyncThrowingStream<[Session], Error>
+    func sessions(for userID: String) -> AsyncThrowingStream<[Session], Error>
     func session(id: String) -> AsyncThrowingStream<Session, Error>
     func createSession(name: String, grid: GridSpec) async throws -> Session
     func joinSession(code: String) async throws -> Session    // code is already normalized; throws SessionError
@@ -1079,14 +1194,17 @@ protocol SessionService: Sendable {
                                                               // not async: write goes to the cache; onError if the server rejects it
 }
 
-struct AvailabilitySnapshot: Sendable {
+struct AvailabilitySnapshot: Equatable, Sendable {
     var availabilities: [Availability]
     var ownHasPendingWrites: Bool
 }
 
 protocol AvailabilityService: Sendable {
     func availability(sessionID: String) -> AsyncThrowingStream<AvailabilitySnapshot, Error>
-    func confirm(sessionID: String, slots: Set<Int>, source: Availability.Source) throws  // not async: write goes to the cache
+    func confirm(sessionID: String, slots: Set<Int>, source: Availability.Source,
+                 onError: @escaping @Sendable @MainActor (Error) -> Void) throws
+        // not async: write goes to the cache. Throws for problems found before writing
+        // (signed out, no backend, more than 1344 slots); onError if the server rejects it (T-21)
 }
 
 protocol CalendarService: Sendable {
@@ -1110,7 +1228,10 @@ protocol NotificationService: Sendable {
     func sessionUpdated(_ session: Session, currentUserID: String)  // option B schedules here; option A does nothing
 }
 
-enum SessionError: Error { case notFound, offline, full, codeGenerationFailed }
+enum SessionError: Error, Equatable, Sendable {
+    case notFound, offline, full, codeGenerationFailed
+    case unauthenticated, unavailable, invalidInput, noAccess, malformedData
+}
 ```
 
 **Exception: `DayMarksStore` (T-15).** The calendar screen reads and writes marks through one protocol that lives in `OverlapCore` (`Logic/DayMarksStore.swift`), not in the app target:
@@ -1198,13 +1319,16 @@ GitLab CI runs the checks from the [README](./README.md#checks) on every merge r
 | Day-list layout at accessibility text sizes | Shrink the grid | Keeps 48 pt targets and unclipped text (AC-16, QR-03). |
 | Custom URL scheme for invite links | Universal links (`https://…`) | Universal links need a paid developer account and a hosted website. The invite always includes the code as plain text. **(proposed)** |
 | M2 availability as one `availability/{uid}` document per account, keyed by date (T-17) | Session subcollections now; one document per day | Sessions are out of scope for M2. One document per account means one listener for your own marks and one list query for Compare. |
-| Any signed-in user can read availability in M2 (T-17) | Friends lists; reading by email lookup | Lets the demo compare existing accounts with no invitation system. Documents hold only an email and free times. M3 narrows reads to session participants. |
+| Root availability is private after T-19 | Original M2 collection-wide reads | Preserves the merged privacy policy. The older Compare query is blocked until sharing and its queries are implemented consistently. |
+
+The personal Calendar saved notice says "Saved to your account." It does not promise that
+other accounts can compare these private marks; sharing through a session uses its separate grid.
 | Fall back to fake availability when Firebase isn't configured (T-17) | Crash or show an error | Matches T-14's startup rule (no `GoogleService-Info.plist` means no Firebase), and keeps the Compare screen usable in UI tests with `-useFakeServices`. |
 | Don't migrate M1 mock sessions to Firestore (M3) **(proposed)** | Upload each phone's saved `PlanningSession`s on first launch | They're demo data on one phone, with mock participants who have no accounts. Migrating would need a second data model for one release. |
 | Keep the Calendar tab and `availability/{uid}` separate from session availability through M3 **(proposed)** | Copy Calendar marks into each session; drop the Calendar tab | Sessions are the M3 priority. Pre-filling a session from the Calendar tab can be added later, the way calendar import (AC-17) is. |
 | GitLab CI on Linux for Core, format, and rules; iOS build only on a macOS runner (T-23) **(proposed)** | Run everything by hand; a hosted macOS CI service | The course GitLab provides Linux runners. The Linux jobs cover the code Windows teammates write. A paid macOS service isn't needed for a class project. |
 | Deploy Firestore rules from a manual pipeline job (T-23) | Deploy from a laptop with `firebase deploy`; deploy automatically on every merge | A manual job on `main` deploys only reviewed rules that passed their tests, and records who deployed and when. Automatic deploys could change live rules in the middle of a demo. |
-| Push notifications for AC-15 **(open)** | (A) FCM push via Cloud Function; (B) local notifications | A meets AC-15 but needs a paid Apple Developer account ($99/yr, or university program access) and the Firebase Blaze plan. B is free but only notifies while the app is open. **Team decision needed before M4.** |
+| Push notifications for AC-15 **(open)** | (A) FCM push via Cloud Function; (B) local notifications | A meets AC-15 but needs a paid Apple Developer account ($99/yr, or university program access) and the Firebase Blaze plan. B is free but only notifies while the app is open. **Nov 29: deferred to stretch task T-33.** Kush Arora's paid account makes A possible; it still needs Blaze. The choice is made when T-33 starts. |
 
 ## 7. Answers to spec's open questions (proposed)
 
@@ -1214,7 +1338,7 @@ These are defaults so implementation can start. Move each one into [spec.md](./s
 |--------------------|------------------|
 | Do invitees need an account? | Yes, a full account. A guest join can be added later without changing the data model, using Firebase anonymous auth. |
 | Grid size and range | 30-minute slots, 8:00 AM to 10:00 PM, 7 days from a start date the host picks. `GridSpec` already supports 15 or 60 minutes, other hours, and 1 to 14 days, if the team wants these choices in the UI later. |
-| Which calendars can be imported? | Whatever is on the iPhone through EventKit. That includes Google and Microsoft accounts the user has added in iOS Settings. |
+| Which calendars can be imported? | Whatever is on the iPhone through EventKit (T-25a). That includes Google and Microsoft accounts the user has added in iOS Settings. Connecting Google Calendar and Outlook directly, for people who haven't added those accounts to iOS, is an M4 stretch goal (T-25b, T-25c, decided Nov 19). Those connections read busy times only and keep sign-in tokens in the Keychain, never in Firestore; their design is added here before either starts. |
 | What happens after the final time passes? | The session drops off Upcoming Events once its last day has passed. Data is kept; no history screen for now. |
 | Participant limit | 200 per session, enforced by the security rules. |
 | Event length for recommendations | One slot (30 minutes). Ranking blocks of several adjacent slots is a possible M4 improvement. |

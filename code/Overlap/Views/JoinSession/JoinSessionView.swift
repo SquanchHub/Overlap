@@ -1,39 +1,65 @@
 import SwiftUI
 
+// AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t20-join-session.md.
 struct JoinSessionView: View {
-    @EnvironmentObject private var backend: SessionStore
-    var initialCode: String
-    @Binding var path: [Route]
-    @Binding var tab: Int
-    @State private var code = ""
-    private var match: PlanningSession? { backend.lookup(code) }
-    var body: some View {
-        Page {
-            Text("Enter the code your host shared, or open their invite link and it fills in for you.").foregroundStyle(.secondary)
-            Field(title: "Session code") {
-                TextField("ABC123", text: $code).font(.title2.monospaced().weight(.semibold)).tracking(4)
-                    .textInputAutocapitalization(.characters).autocorrectionDisabled().submitLabel(.go)
-            }
-            if let match {
-                Card {
-                    Text(match.name).font(.title3.bold())
-                    Text("Hosted by \(match.hostName) · \(match.dateRange)").foregroundStyle(.secondary)
-                    Label("\(match.participants.count) joined", systemImage: "person.2").font(.subheadline)
-                }
-            } else if code.count >= 6 {
-                Note(text: "No session uses this code. Check it with your host, or open their invite link.", symbol: "exclamationmark.circle")
-            }
-            Card {
-                Text("You can join more than one session at a time.").font(.subheadline)
-                Button("See my sessions") { path = []; tab = 2 }.frame(minHeight: 48)
-            }
-            Button("Join session") {
-                guard let match else { return }
-                backend.join(match.id)
-                path.append(.times(match.id))
-            }.buttonStyle(ActionStyle()).disabled(match == nil).opacity(match == nil ? 0.4 : 1)
-        }.navigationTitle("Join session")
-            .onAppear { if code.isEmpty { code = initialCode } }
-            .onChange(of: code) { _, value in code = String(value.uppercased().filter { $0.isLetter || $0.isNumber }.prefix(6)) }
+  @State private var model: JoinSessionViewModel
+  private let onJoin: (String) -> Void
+
+  init(
+    services: AppServices, userID: String, initialCode: String, onJoin: @escaping (String) -> Void
+  ) {
+    self.onJoin = onJoin
+    _model = State(
+      initialValue: JoinSessionViewModel(
+        services: services, userID: userID, initialCode: initialCode))
+  }
+
+  var body: some View {
+    @Bindable var model = model
+    Page {
+      if let session = model.joinedSession {
+        Label("join.success", systemImage: "checkmark.circle").font(.headline)
+          .accessibilityIdentifier("join.success")
+        Card {
+          Text(verbatim: session.name).font(.title2.bold())
+          Text(verbatim: session.code).font(.title3.monospaced())
+        }
+      } else {
+        Text("join.instructions").foregroundStyle(.secondary)
+        Field(title: String(localized: "join.codeLabel")) {
+          TextField("join.codePlaceholder", text: $model.code)
+            .font(.title2.monospaced().weight(.semibold)).tracking(3)
+            .textInputAutocapitalization(.characters).autocorrectionDisabled().submitLabel(.go)
+            .accessibilityIdentifier("join.code")
+            .onSubmit { Task { await model.joinTapped() } }
+        }.disabled(model.isLoading)
+        Button {
+          Task { await model.joinTapped() }
+        } label: {
+          if model.isLoading {
+            ProgressView().tint(Palette.background).accessibilityLabel(Text("join.joining"))
+          } else {
+            Text("join.submit")
+          }
+        }
+        .buttonStyle(ActionStyle()).disabled(!model.canJoin)
+        .accessibilityIdentifier("join.submit")
+        if let message = model.errorMessage {
+          Note(text: message, symbol: "exclamationmark.circle")
+            .accessibilityIdentifier("join.error")
+        } else if !model.isOnline {
+          Note(text: String(localized: "join.offline"), symbol: "wifi.slash")
+            .accessibilityIdentifier("join.offline")
+        }
+      }
     }
+    .navigationTitle("join.title")
+    .onChange(of: model.code) { _, value in
+      if value != value.uppercased() { model.code = value.uppercased() }
+    }
+    .onChange(of: model.joinedSessionID) { _, id in
+      if let id { onJoin(id) }
+    }
+    .task { await model.observeConnectivity() }
+  }
 }

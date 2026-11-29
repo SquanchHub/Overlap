@@ -51,6 +51,15 @@ final class CalendarViewModel {
     (store as? any MarksSyncReporting)?.syncStatus ?? .localOnly
   }
 
+  var canRetrySync: Bool {
+    syncStatus == .failed && store is any MarksSyncRetrying
+  }
+
+  func retrySync() {
+    guard canRetrySync else { return }
+    (store as? any MarksSyncRetrying)?.retrySync()
+  }
+
   func badge(for day: CalendarDate) -> CalendarDayBadge {
     _ = revision
     let count = store.marks(on: day).count
