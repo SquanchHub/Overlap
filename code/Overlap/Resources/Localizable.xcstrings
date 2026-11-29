@@ -1,6 +1,83 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "session.import": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from Calendar"
+          }
+        }
+      }
+    },
+    "session.import.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marks every time you're not busy in your calendars as free. Nothing is shared until you confirm."
+          }
+        }
+      }
+    },
+    "session.import.error": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read your calendar. You can still mark your times by hand."
+          }
+        }
+      }
+    },
+    "session.import.replace.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace your current selection with your calendar?"
+          }
+        }
+      }
+    },
+    "session.import.replace.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        }
+      }
+    },
+    "session.import.replace.cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep My Selection"
+          }
+        }
+      }
+    },
+    "session.calendarNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar access is off. You can still mark your times by hand."
+          }
+        }
+      }
+    },
     "start.open": {
       "extractionState": "manual",
       "localizations": {
