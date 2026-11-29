@@ -140,7 +140,7 @@ struct SessionViewModelTests {
     let writes = FinalWriteService(base: base.sessions)
     let custom = AppServices(
       auth: base.auth, sessions: writes, connectivity: base.connectivity,
-      availability: base.availability, drafts: base.drafts)
+      availability: base.availability, drafts: base.drafts, calendar: base.calendar)
     let model = SessionViewModel(sessionID: "s1", userID: "host", services: custom, now: { date })
     let task = started(model)
     defer { task.cancel() }
@@ -164,7 +164,7 @@ struct SessionViewModelTests {
     let base = services("host", world)
     let custom = AppServices(
       auth: base.auth, sessions: base.sessions, connectivity: base.connectivity,
-      availability: manual, drafts: base.drafts)
+      availability: manual, drafts: base.drafts, calendar: base.calendar)
     let viewModel = SessionViewModel(sessionID: "s1", userID: "host", services: custom)
     let task = started(viewModel)
     defer { task.cancel() }
@@ -439,7 +439,7 @@ struct SessionViewModelTests {
     let base = services("guest", world, drafts: drafts)
     let custom = AppServices(
       auth: base.auth, sessions: base.sessions, connectivity: base.connectivity,
-      availability: manual, drafts: drafts)
+      availability: manual, drafts: drafts, calendar: base.calendar)
     let viewModel = SessionViewModel(sessionID: "s1", userID: "guest", services: custom)
     let task = started(viewModel)
     defer { task.cancel() }
