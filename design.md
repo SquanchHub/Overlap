@@ -675,7 +675,7 @@ On iOS 17 and later, Apple's event editor runs outside the app and needs **no ca
 
 ### 4.5 Notifications (AC-15)
 
-The app uses a `NotificationService` protocol, so either option below can be swapped in without touching ViewModels. **The team must choose one before M4** (see [§6](#6-design-decisions)).
+The app uses a `NotificationService` protocol, so either option below can be swapped in without touching ViewModels. Notifications are stretch task T-33; the team chooses an option when it starts (see [§6](#6-design-decisions)).
 
 - **Option A (recommended): push through FCM.**
   - **Server side:** a Cloud Function `onSessionFinalized` (2nd gen, TypeScript, `onDocumentUpdated("sessions/{sessionId}")`) runs when `finalSlot` changes to a non-null value. It reads `users/{uid}.fcmTokens` for every participant except the host. It sends one message with title "<event name> is scheduled" and body "Tue, Oct 28, 3:00 PM", formatted with `Intl.DateTimeFormat` in `grid.timeZoneID`. It removes tokens that come back as unregistered.
@@ -1322,7 +1322,7 @@ other accounts can compare these private marks; sharing through a session uses i
 | Keep the Calendar tab and `availability/{uid}` separate from session availability through M3 **(proposed)** | Copy Calendar marks into each session; drop the Calendar tab | Sessions are the M3 priority. Pre-filling a session from the Calendar tab can be added later, the way calendar import (AC-17) is. |
 | GitLab CI on Linux for Core, format, and rules; iOS build only on a macOS runner (T-23) **(proposed)** | Run everything by hand; a hosted macOS CI service | The course GitLab provides Linux runners. The Linux jobs cover the code Windows teammates write. A paid macOS service isn't needed for a class project. |
 | Deploy Firestore rules from a manual pipeline job (T-23) | Deploy from a laptop with `firebase deploy`; deploy automatically on every merge | A manual job on `main` deploys only reviewed rules that passed their tests, and records who deployed and when. Automatic deploys could change live rules in the middle of a demo. |
-| Push notifications for AC-15 **(open)** | (A) FCM push via Cloud Function; (B) local notifications | A meets AC-15 but needs a paid Apple Developer account ($99/yr, or university program access) and the Firebase Blaze plan. B is free but only notifies while the app is open. **Team decision needed before M4.** |
+| Push notifications for AC-15 **(open)** | (A) FCM push via Cloud Function; (B) local notifications | A meets AC-15 but needs a paid Apple Developer account ($99/yr, or university program access) and the Firebase Blaze plan. B is free but only notifies while the app is open. **Nov 29: deferred to stretch task T-33.** Kush Arora's paid account makes A possible; it still needs Blaze. The choice is made when T-33 starts. |
 
 ## 7. Answers to spec's open questions (proposed)
 
