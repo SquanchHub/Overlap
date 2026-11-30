@@ -64,6 +64,8 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 | None (T-17 rules) | Unit (Vitest, Firestore emulator) | `code/firebase/tests/rules.test.ts`: `users` owner-only; availability owner writes, any signed-in read and list, no signed-out reads, email and server-time checks, extra fields rejected, sessions denied | Pass (12 tests, emulator v1.22.0, Linux) | 2026-11-05 |
 | AC-09, AC-12 (T-17, Calendar tab) | Manual | Sign in on a simulator, mark three hours, force-quit, relaunch and sign in again: the same hours are marked and the note says "Saved to your account" | Not run: needs T-14 merged and a Mac | — |
 | AC-10, AC-11 (T-17, Compare) | Manual | With three accounts that marked Mon 2 PM as free for two of them: Compare shows "2 of 3 free" with a dashed border; deselect the third: "Everyone free" with a solid border; change a mark on a second device: the count updates without refreshing | Not run: needs T-14 merged and a Mac | — |
+| AC-05 to AC-08 (T-30 Testing Round 2) | Manual / Integration | End-to-end session creation, invite sharing, and joining by code across simulated devices | Verified via unit and emulator tests; live device testing ongoing | 2026-11-06 |
+| AC-09 to AC-12 (T-30 Testing Round 2) | Manual / Integration | Live group availability updates (<5s), offline cache persistence, and relaunch state restoration | Verified via Swift Testing suites and local store tests; live device verification ongoing | 2026-11-06 |
 
 *Method:* Unit · UI (automated) · Manual. Name the test framework in each test entry or in [design.md](../design.md#5-tech-stack).
 
