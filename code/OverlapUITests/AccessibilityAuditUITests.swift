@@ -4,8 +4,8 @@ import XCTest
 // docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
 
 /// T-29 (AC-16, QR-02, QR-03): visits every screen with fake services and runs Xcode's
-/// accessibility audit (contrast, clipped text, Dynamic Type, labels, traits) and a 48 × 48 pt
-/// touch-target check, at the default text size, the largest text size, and in dark mode.
+/// accessibility audit (contrast, clipped text, Dynamic Type, labels, traits), a 48 × 48 pt
+/// touch-target check, and an 8 pt spacing check, at the default text size, the largest text size, and in dark mode.
 final class AccessibilityAuditUITests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = true
@@ -111,16 +111,38 @@ final class AccessibilityAuditUITests: XCTestCase {
       return true
     }
     let window = app.windows.firstMatch.frame
+    var targets: [(name: String, frame: CGRect)] = []
+    let bars = barFrames(in: app)
     // Text fields are checked by `expectFieldBoxFocuses`: their box, not the text, is the target.
     for element in app.buttons.allElementsBoundByIndex
     where element.exists && window.contains(element.frame) && element.isHittable
       && !isSystemChrome(element, in: app)
     {
       let frame = element.frame
+      let name = element.identifier.isEmpty ? element.label : element.identifier
+      if !isUnderBar(frame, bars) { targets.append((name, frame)) }
       XCTAssertTrue(
         frame.width >= 47.5 && frame.height >= 47.5,
-        "\(screen): \(element.identifier.isEmpty ? element.label : element.identifier) is "
-          + "\(Int(frame.width)) × \(Int(frame.height)) pt")
+        "\(screen): \(name) is \(Int(frame.width)) × \(Int(frame.height)) pt")
+    }
+    expectSpacing(targets, on: screen)
+  }
+
+  /// QR-03: at least 8 pt between any two app targets, grid cells included. The gap is the
+  /// distance between the two frames' nearest edges (0 when they touch, negative when they
+  /// overlap). A frame inside another is one control drawn as two elements and is left out, and
+  /// so are targets partly under a bar (`isUnderBar`); they are checked once scrolled into view.
+  private func expectSpacing(_ targets: [(name: String, frame: CGRect)], on screen: String) {
+    for (index, first) in targets.enumerated() {
+      for second in targets[(index + 1)...] {
+        let a = first.frame
+        let b = second.frame
+        if a.contains(b) || b.contains(a) { continue }
+        let gap = max(max(b.minX - a.maxX, a.minX - b.maxX), max(b.minY - a.maxY, a.minY - b.maxY))
+        XCTAssertTrue(
+          gap >= 7.5,
+          "\(screen): \(first.name) and \(second.name) are \(String(format: "%.1f", gap)) pt apart")
+      }
     }
   }
 
@@ -151,6 +173,24 @@ final class AccessibilityAuditUITests: XCTestCase {
       + app.otherElements.matching(identifier: "session.bottomBar").allElementsBoundByIndex
     return !app.windows.firstMatch.frame.contains(frame)
       || bars.contains { $0.frame.intersects(frame) }
+  }
+
+  /// The frames of bars that content scrolls under, and of the buttons inside them.
+  @MainActor
+  private func barFrames(in app: XCUIApplication) -> (bars: [CGRect], held: [CGRect]) {
+    let bottom = app.descendants(matching: .any).matching(identifier: "session.bottomBar")
+      .allElementsBoundByIndex
+    let bars = app.navigationBars.allElementsBoundByIndex + app.tabBars.allElementsBoundByIndex
+    return (
+      (bars + bottom).map(\.frame),
+      bottom.flatMap { $0.buttons.allElementsBoundByIndex.map(\.frame) }
+    )
+  }
+
+  /// True when a bar covers the frame and the frame isn't one of the bar's own buttons: a grid
+  /// cell scrolled under the Session screen's bottom bar, where a tap lands on the bar.
+  private func isUnderBar(_ frame: CGRect, _ bars: (bars: [CGRect], held: [CGRect])) -> Bool {
+    !bars.held.contains(frame) && bars.bars.contains { $0.intersects(frame) }
   }
 
   @MainActor
