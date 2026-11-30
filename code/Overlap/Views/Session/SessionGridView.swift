@@ -1,6 +1,8 @@
 import OverlapCore
 import SwiftUI
 
+// T-29 accessibility pass: Claude Code (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
+
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
 
 /// The slots of a session at standard text sizes: day headers across, times down
@@ -24,7 +26,7 @@ struct SessionGridView: View {
           ForEach(0..<grid.slotsPerDay, id: \.self) { row in
             Text(verbatim: formatter.time(slotOfDay: row))
               .font(.caption.monospacedDigit())
-              .foregroundStyle(.secondary)
+              .foregroundStyle(Palette.secondaryInk)
               .lineLimit(1)
               .fixedSize()
               .frame(height: cellSize)

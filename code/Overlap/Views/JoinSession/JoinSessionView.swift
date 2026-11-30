@@ -1,9 +1,11 @@
 import SwiftUI
 
 // AI assistance: docs/ai-assistance/2026-11-18-kush-arora-t20-join-session.md.
+// T-29 (tap anywhere in the code box): docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
 struct JoinSessionView: View {
   @State private var model: JoinSessionViewModel
   private let onJoin: (String) -> Void
+  @FocusState private var codeFocused: Bool
 
   init(
     services: AppServices, userID: String, initialCode: String, onJoin: @escaping (String) -> Void
@@ -25,11 +27,12 @@ struct JoinSessionView: View {
           Text(verbatim: session.code).font(.title3.monospaced())
         }
       } else {
-        Text("join.instructions").foregroundStyle(.secondary)
-        Field(title: String(localized: "join.codeLabel")) {
+        Text("join.instructions").foregroundStyle(Palette.secondaryInk)
+        Field(title: String(localized: "join.codeLabel"), onTap: { codeFocused = true }) {
           TextField("join.codePlaceholder", text: $model.code)
             .font(.title2.monospaced().weight(.semibold)).tracking(3)
             .textInputAutocapitalization(.characters).autocorrectionDisabled().submitLabel(.go)
+            .focused($codeFocused)
             .accessibilityIdentifier("join.code")
             .onSubmit { Task { await model.joinTapped() } }
         }.disabled(model.isLoading)

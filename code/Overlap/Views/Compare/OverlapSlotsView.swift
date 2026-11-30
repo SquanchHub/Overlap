@@ -1,6 +1,8 @@
 import OverlapCore
 import SwiftUI
 
+// T-29 accessibility pass: Claude Code (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
+
 /// One row per hour on the selected day, showing how many of the selected people are free
 /// (T-17). Full and partial overlap differ by symbol, words, and border, not just color.
 struct OverlapSlotsView: View {
@@ -29,7 +31,7 @@ struct OverlapSlotsView: View {
           }
           if !row.freeLabels.isEmpty {
             Text(row.freeLabels.formatted(.list(type: .and)))
-              .font(.footnote).foregroundStyle(.secondary)
+              .font(.footnote).foregroundStyle(Palette.secondaryInk)
               .fixedSize(horizontal: false, vertical: true)
           }
         }

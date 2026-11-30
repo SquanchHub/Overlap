@@ -260,7 +260,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Club meeting, study group…"
+            "value": "Study group"
           }
         }
       }
@@ -736,6 +736,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ hasn't marked any times yet, so they count as not free."
+          }
+        }
+      }
+    },
+    "compare.noMarks.you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You haven't marked any times yet, so you count as not free."
           }
         }
       }
@@ -1406,6 +1417,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scheduled with Overlap"
+          }
+        }
+      }
+    },
+    "session.cell.started": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", already started"
           }
         }
       }

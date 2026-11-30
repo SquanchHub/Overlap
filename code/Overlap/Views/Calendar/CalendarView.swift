@@ -1,6 +1,8 @@
 import OverlapCore
 import SwiftUI
 
+// T-29 accessibility pass: Claude Code (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
+
 /// The Calendar tab: pick a day of any month, then mark the times you're free.
 struct CalendarView: View {
   @State private var viewModel: CalendarViewModel
@@ -51,17 +53,12 @@ struct CalendarView: View {
     }
   }
 
+  /// The title gets its own line at every text size: next to the buttons, a long month such as
+  /// "November 2026" broke mid-word even at the default size (T-29).
   private var header: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 8) {
-        title
-        Spacer()
-        navigationButtons
-      }
-      VStack(alignment: .leading, spacing: 12) {
-        title
-        HStack(spacing: 8) { navigationButtons }
-      }
+    VStack(alignment: .leading, spacing: 12) {
+      title
+      HStack(spacing: 8) { navigationButtons }
     }
   }
 
@@ -166,11 +163,7 @@ struct CalendarView: View {
   }
 
   private var legend: some View {
-    ViewThatFits {
-      HStack(spacing: 16) { legendItems }
-      VStack(alignment: .leading, spacing: 8) { legendItems }
-    }
-    .font(.caption)
+    AdaptiveStack(spacing: 16) { legendItems }.font(.caption)
   }
 
   @ViewBuilder private var legendItems: some View {
@@ -187,7 +180,6 @@ struct CalendarView: View {
     }
     .buttonStyle(ActionStyle(primary: false))
     .disabled(action == .unavailable)
-    .opacity(action == .unavailable ? 0.4 : 1)
     .accessibilityIdentifier("calendar.selectAll")
   }
 
