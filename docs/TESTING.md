@@ -15,6 +15,7 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 
 | AC | Method | Test Name or Manual Steps | Last Result | Date |
 |----|--------|---------------------------|-------------|------|
+| AC-16 (T-29, every screen) | XCUITest audit / Unit | `AccessibilityAuditUITests` visits Login, Guide, Home, Account, Start, Join, Session (My Times and Group), Friends, Sessions, Calendar, and Compare at the default size, the largest accessibility size, and in dark mode, and runs Xcode's accessibility audit (contrast, clipped text, Dynamic Type, labels, traits) on each. `ColorContrastTests` checks the app's named colors at 4.5:1 or better in light, dark, and both high-contrast modes. | Pass: 3 audit tests, 0 failures, on the iPhone 18 Pro simulator (full run). The audit's ignore rules are listed in design.md §2.3. | 2026-11-29 |
 | AC-17, AC-14 (T-25a calendar import, fake calendar) | Unit / ViewModel / XCUITest | `BusySlotsTests` (11) in `OverlapCore`; `EventKitCalendarServiceTests` (busy-event rule) and `SessionImportTests` (8: empty draft applied directly, replace asked before overwriting, cancel keeps the draft, denied access shows the note with no error, read failure message, `.calendar` source after edits) in `OverlapTests`; UI tests `testImportFromCalendarAsksBeforeReplacingThenFillsTheGrid` and `testDeniedCalendarAccessShowsANoteAndKeepsHandMarking`; rules suite "Calendar import uploads only free slots" | Pass: Core 130; app unit 136 on iPhone 18 Pro simulator; both new UI tests pass (the import test first failed on nested alert buttons, which was fixed, then twice on the sign-up focus and guide Skip flake before passing). Rules emulator: 64 passed (56 existing + 8 new), Node 24.22.3, firebase-tools 15.37.0. Not yet checked on a device with real EventKit events, so AC-17 and AC-14 stay open. | 2026-11-29 |
 | AC-01, AC-02, AC-05 to AC-12 (live app flow) | XCUITest with production Firebase | Signup host/guest, Start/code/share-sheet Copy, normalized Join, both confirmations and group counts, guest relaunch, wrong-password rejection and host sign-in, Home/Sessions, Calendar save and relaunch, sign-out | Pass: live UI case, zero failures. Administrator reads verified two real accounts, both confirmed slot 0 and the Calendar mark on the server before cleanup. | 2026-11-19 |
 | M3 native Firebase and offline queues | Swift SDK integration | Calendar day merge/clear, disabled-network Calendar/session writes, reconnect acknowledgements and combined counts, plus existing auth/session privacy/list/join checks | Pass: expanded native integration case. Offline simulated with Firestore.disableNetwork(), not physical airplane mode. | 2026-11-19 |
@@ -77,17 +78,23 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 | AC-16 (T-15 calendar) | Simulator at the largest accessibility text size, dark mode: title, buttons, chips, legend, and notice wrap without truncating | Pass | 2026-11-04 |
 | AC-16 (T-15 month grid) | Largest accessibility text size: the strip replaces the grid | Pass | 2026-11-04 |
 | QR-02 (T-15 calendar) | VoiceOver walk-through of the Calendar tab | Not run | — |
-| AC-16 contrast (T-15 calendar) | Accessibility Inspector on the Calendar tab; grayscale filter | Not run | — |
+| QR-01 (T-29, every screen) | Unit tests and grayscale screenshots: `SessionCellStateTests` (each slot's text says available, the count, final time, and "already started"). The light screenshots of Session (My Times and Group), Calendar, and Compare from the audit run were converted to gray (`sips`, Generic Gray profile) and reviewed: every state also shows a symbol, border, or text. The Color Filters setting on a device was not used. | Pass (simulator screenshots) | 2026-11-29 |
+| QR-02 (T-29, every screen) | VoiceOver walk-through. Needs a person with VoiceOver on a device. The audit checks that every element has a label and the right traits, which is not the same as listening to each screen. | Not run | — |
+| QR-03 (T-29, every screen) | XCUITest: `AccessibilityAuditUITests` checks every hittable app button on every screen is at least 48 × 48 pt, and that tapping a text field's box above the text focuses it. Exceptions: navigation and tab bar buttons, and the compact date picker on Start Session (about 127 × 34 pt), which are Apple's controls. The 8 pt spacing between targets was not measured. | Pass, with the date picker exception | 2026-11-29 |
+| AC-16 contrast (T-15 calendar) | Accessibility Inspector on the Calendar tab; grayscale filter | Superseded by the T-29 rows above | — |
 
 ## Devices and Configurations Tested
 
 - Swift Package Manager (`swift test --package-path code/OverlapCore`), 9 test suites / 65 tests total (2026-11-05)
 - Firebase Firestore Emulator (`firebase emulators:exec --only firestore --project demo-overlap "npm test"`) (2026-11-05)
 - iPhone 18 Pro simulator (Xcode 27.1), light and dark, default and largest accessibility text size (T-15, 2026-11-04)
+- iPhone 18 Pro simulator (Xcode 27.1), light, dark, default and largest accessibility text size: every screen, through `AccessibilityAuditUITests` (T-29, 2026-11-29)
 - iPhone 17 Pro simulator, iOS 26.3 / Xcode 26.3, dark mode: Firebase/calendar integration startup (2026-11-05)
 
 ## Known Issues
 
+- T-29: the compact date picker on Start Session is about 34 pt tall, under the 48 pt target. It is Apple's control and is left at its system size (design.md §2.3).
+- T-29: VoiceOver was not walked through on any screen, and grayscale was checked only on simulator screenshots, not with Color Filters on a device. Both are for T-30.
 - Root Calendar Compare queries are denied by T-19's owner-only read policy. Shared access needs
   an explicit policy and a matching query/service implementation.
 - Session/Friends screens still use local session data; the active M3 service/UI tasks remain open.
