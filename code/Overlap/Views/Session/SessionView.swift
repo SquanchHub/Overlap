@@ -21,7 +21,7 @@ import SwiftUI
 /// times (T-26) in **Group**.
 ///
 /// Hosts can pick and confirm a final time from Group mode (T-27). **Import from Calendar**
-/// fills My Times from the device calendar (T-25a). Notifications are stretch task T-33.
+/// fills My Times from the device calendar (T-25a).
 struct SessionView: View {
   @State private var model: SessionViewModel
   @Binding var path: [Route]

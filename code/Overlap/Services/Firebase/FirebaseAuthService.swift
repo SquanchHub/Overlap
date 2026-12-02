@@ -71,7 +71,9 @@ final class FirebaseAuthService: AuthService, @unchecked Sendable {
   }
 
   func signOut() throws {
+    PushRegistration.remove(in: db, uid: currentUserID)
     try auth?.signOut()
+    Task { @MainActor in PushRegistration.didSignOut() }
   }
 
   private func mapAuthError(_ error: Error) -> Error {

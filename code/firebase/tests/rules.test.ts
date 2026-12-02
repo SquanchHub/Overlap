@@ -545,3 +545,22 @@ describe('private busy calendar', () => {
     await assertFails(deleteDoc(guest));
   });
 });
+
+describe('push device registrations', () => {
+  test('only the owner can register, read, and remove their device', async () => {
+    const owner = doc(testEnv.authenticatedContext('user1').firestore(), 'users/user1/pushDevices/device1');
+    const guest = doc(testEnv.authenticatedContext('user2').firestore(), 'users/user1/pushDevices/device1');
+    await assertSucceeds(setDoc(owner, { token: 'test-token' }));
+    await assertSucceeds(getDoc(owner));
+    await assertFails(getDoc(guest));
+    await assertFails(setDoc(guest, { token: 'other-token' }));
+    await assertFails(deleteDoc(guest));
+    await assertSucceeds(deleteDoc(owner));
+  });
+
+  test('rejects empty tokens and additional fields', async () => {
+    const owner = doc(testEnv.authenticatedContext('user1').firestore(), 'users/user1/pushDevices/device1');
+    await assertFails(setDoc(owner, { token: '' }));
+    await assertFails(setDoc(owner, { token: 'test-token', other: true }));
+  });
+});

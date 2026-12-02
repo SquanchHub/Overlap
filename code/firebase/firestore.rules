@@ -8,6 +8,15 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read, write: if signedIn() && me() == userId;
+
+      match /pushDevices/{installationID} {
+        allow read, delete: if signedIn() && me() == userId;
+        allow create, update: if signedIn() && me() == userId
+          && request.resource.data.keys().hasOnly(['token'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 0
+          && request.resource.data.token.size() <= 4096;
+      }
     }
 
     function validCalendarWrite(userId) {

@@ -1731,6 +1731,28 @@
           }
         }
       }
+    },
+    "push.final_time.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final time: %@"
+          }
+        }
+      }
+    },
+    "push.final_time.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is scheduled"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

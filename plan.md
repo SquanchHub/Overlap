@@ -17,7 +17,7 @@
 
 **Goal:** Should-have features and polish: calendar import (AC-17), the Friends and Compare decision, an accessibility pass (AC-16), a second testing round on real devices, App Store readiness, and the final demo. Final-time notifications (AC-15) are a stretch goal (T-33).
 
-**Order of work:** feature work merges by **Tue Dec 1** (feature freeze). Dec 2 is the accessibility pass and testing round 2 (bug fixes only). Dec 3 is the demo script, TESTING.md and a rehearsal. T-25b, T-25c and T-33 start only if their must-do tasks are merged.
+**Order of work:** feature work merges by **Tue Dec 1** (feature freeze). Dec 2 is the accessibility pass and testing round 2 (bug fixes only). Dec 3 is the demo script, TESTING.md and a rehearsal. T-25b and T-25c start only after their must-do tasks are merged. T-33 is active under GitLab #23.
 
 **Mac and Windows split:** `OverlapCore`, rules, and CI work can be done without Xcode. Work in the app target needs a Mac, and every merge request that changes it is run on a Mac before merging ([design.md §5.5](./design.md#55-working-on-windows-vs-code)).
 
@@ -33,6 +33,7 @@ Every M4 task with an owner on its GitLab issue is listed here. Each team member
 | T-30 | Testing round 2 and bug fixes: the full flow on two real devices (accounts, start, invite, join, confirm, offline, relaunch, final time); UI tests in CI if a runner is available; bugs logged as issues and fixed; TESTING.md and Known Issues updated. Includes the two hands-on checks carried over from T-22: AC-03 on two devices, and relaunch with the whole device offline (AC-12). | All must-have and should-have criteria | Zachary Fitzpatrick | #26 |
 | T-31 | Final demo and docs: demo script, demo accounts and session, README update, answers to spec.md's open questions, and plan.md closed out for Checkpoint 3 on Dec 4. | All | Arsalan Ahmad, with Zachary Fitzpatrick | #27 |
 | T-32 | App Store readiness (not submission): build with Xcode 26; app icon; iPhone-only or full iPad support; version, build, and signing settings; no fake services or placeholder screens in Release; in-app account deletion with rules and tests; `PrivacyInfo.xcprivacy`; privacy policy URL and App Privacy answers; calendar usage text; `ITSAppUsesNonExemptEncryption`; reviewer demo account and notes; listing text and screenshots. Record everything in `docs/app-store.md`. Kush Arora has a paid Apple Developer account, so signing and TestFlight steps can be done rather than only listed. | QR-01 to QR-04 (release readiness) | Kush Arora | #28 |
+| T-33 | Send final-time FCM push alerts for T-27. Verify with a participant app in the background and after closing it. | US-02, US-05: AC-15 | Kush Arora | #23; `feature/T-33-final-time-push` |
 | T-34 | Add private busy blocks to Calendar and use them to prefill editable host availability for new sessions. | US-03, US-04: AC-14 | Kush Arora | `feature/T-34-calendar-busy-drafts` |
 
 ## Next (M4 stretch, due Dec 4)
@@ -41,7 +42,6 @@ Unassigned stretch tasks. Move a task to Active Tasks when someone takes it and 
 
 | ID | Task | Implements | Owner | Issue |
 |----|------|------------|-------|-------|
-| T-33 | Stretch: notify participants when the host picks the final time, completing AC-15 (split off from T-27). Option A (FCM push, [design.md §4.5](./design.md#45-notifications-ac-15)) is possible with Kush Arora's paid Apple Developer account but also needs the Firebase Blaze plan; option B (local notifications) is the fallback. Starts only after the must-do M4 tasks are merged. | US-02, US-05: AC-15 (notification part) | Unassigned | To be created |
 | T-25b | Stretch: connect Google Calendar directly. Google sign-in, the free/busy request, and tokens kept in the Keychain only. The Google Cloud app stays in Testing mode with team and TA accounts as test users; document the setup in the README. Hidden in Release builds until Google verifies the scope. Starts after T-25a. | US-03: AC-17 | Unassigned | #20 |
 | T-25c | Stretch: connect Outlook directly. Microsoft Entra app registration, MSAL sign-in, and `calendarView` with `Calendars.ReadBasic`, keeping only start and end times; tokens in the Keychain only. Starts after T-25a. | US-03: AC-17 | Unassigned | #21 |
 
