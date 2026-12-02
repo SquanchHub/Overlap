@@ -14,13 +14,15 @@ final class FirestoreDayMarksStore: DayMarksStore, MarksSyncRetrying {
 
   @ObservationIgnored private let userID: String
   @ObservationIgnored private let email: String
+  @ObservationIgnored private let collection: String
   @ObservationIgnored private var listener = ListenerBox()
   @ObservationIgnored private var listenerGeneration = 0
   @ObservationIgnored private var started = false
 
-  init(userID: String, email: String) {
+  init(userID: String, email: String, collection: String = "availability") {
     self.userID = userID
     self.email = email
+    self.collection = collection
   }
 
   func marks(on day: CalendarDate) -> Set<Int> {
@@ -56,7 +58,7 @@ final class FirestoreDayMarksStore: DayMarksStore, MarksSyncRetrying {
   }
 
   private var document: DocumentReference {
-    Firestore.firestore().collection("availability").document(userID)
+    Firestore.firestore().collection(collection).document(userID)
   }
 
   private func write(_ minutes: Set<Int>, on day: CalendarDate, revision: Int) {
@@ -83,10 +85,16 @@ final class FirestoreDayMarksStore: DayMarksStore, MarksSyncRetrying {
     guard !started else { return }
     started = true
     let generation = listenerGeneration
+    let waitForInitialServerRead = collection == "busyAvailability"
     let registration = document.addSnapshotListener(includeMetadataChanges: true) {
       [weak self] snapshot, error in
       let update: SnapshotUpdate
       if error == nil, let snapshot {
+        if waitForInitialServerRead && snapshot.metadata.isFromCache
+          && !snapshot.exists && !snapshot.metadata.hasPendingWrites
+        {
+          return
+        }
         let record =
           snapshot.exists
           ? UserAvailability(documentID: snapshot.documentID, fields: snapshot.data() ?? [:])

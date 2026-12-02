@@ -6,13 +6,14 @@
 | Student | Kush Arora |
 | Assistant | OpenAI Codex |
 | Tasks | T-33, notification portion of T-27 (GitLab #23) |
-| Branches and MRs | `feature/T-33-final-time-push`, local only |
+| Branches and MRs | `feature/T-33-final-time-push`, draft GitLab MR !83 |
 
 ## What the Assistant Did
 
 - Activated T-33 under GitLab #23 in the plan and updated the notification design.
 - Added the iOS permission flow, APNs and Firebase Messaging registration, sign-out cleanup, and device registration rules.
 - Added the Cloud Function for final-time changes, tests, and a physical-device verification procedure.
+- Resolved merge conflicts with the Calendar, registration, and accessibility updates on main.
 
 ## What the Student Did
 

@@ -1,4 +1,5 @@
 import Foundation
+import OverlapCore
 import Testing
 
 @testable import Overlap
@@ -65,4 +66,28 @@ struct StartSessionViewModelTests {
     #expect(model.createdSession == nil)
     #expect(model.errorMessage == String(localized: "start.signInAgain"))
   }
+  @Test(arguments: [true, false])
+  func calendarBusyHourSeedsOnlyTheEditableDraft(usesCalendar: Bool) async throws {
+    let zone = try #require(TimeZone(identifier: "America/Chicago"))
+    let future = Date.now.addingTimeInterval(172_800)
+    let busyStore = InMemoryDayMarksStore()
+    busyStore.setMarks([540, 570], on: CalendarDate(future, in: zone))
+    let services = AppServices.fake(auth: FakeAuthService(currentUserID: "host"))
+    let model = StartSessionViewModel(
+      services: services, userID: "host", busyStore: busyStore, date: future, timeZone: zone)
+    model.name = "Study group"
+    model.useCalendar = usesCalendar
+    await model.createTapped()
+
+    let created = try #require(model.createdSession)
+    let draft = services.drafts.load(sessionID: created.id, userID: "host")
+    if usesCalendar {
+      #expect(draft == Set(0..<created.grid.slotCount).subtracting([2, 3]))
+    } else {
+      #expect(draft == nil)
+    }
+    var confirmed = services.availability.availability(sessionID: created.id).makeAsyncIterator()
+    #expect(try await confirmed.next()?.availabilities.isEmpty == true)
+  }
+
 }

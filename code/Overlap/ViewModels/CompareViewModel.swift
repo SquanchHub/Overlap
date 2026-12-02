@@ -2,6 +2,9 @@ import Foundation
 import Observation
 import OverlapCore
 
+// T-29 (the "You" note): Claude Code (Claude Opus 5.5); see
+// docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
+
 /// One account that can be picked on the Compare screen.
 struct ComparePerson: Identifiable, Equatable {
   var id: String
@@ -100,6 +103,14 @@ final class CompareViewModel {
 
   func label(for person: ComparePerson) -> String {
     person.isYou ? String(localized: "compare.you") : person.email
+  }
+
+  /// The note under the list for a selected person with no marks. "You" needs its own
+  /// sentence, because "You hasn't …, so they count" isn't English (T-29).
+  func noMarksNote(for person: ComparePerson) -> String {
+    person.isYou
+      ? String(localized: "compare.noMarks.you")
+      : String(localized: "compare.noMarks \(person.email)")
   }
 
   // MARK: Day

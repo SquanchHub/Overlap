@@ -11,20 +11,28 @@ final class CalendarViewModel {
   private(set) var today: CalendarDate
   private(set) var timeZone: TimeZone
 
-  private let store: any DayMarksStore
-  private let slotMinutes: [Int]
+  var isBusyMode: Bool
+  private let freeStore: any DayMarksStore
+  private let busyStore: (any DayMarksStore)?
+  private var store: any DayMarksStore { isBusyMode ? busyStore ?? freeStore : freeStore }
+  private let freeSlotMinutes: [Int]
+  private var slotMinutes: [Int] {
+    isBusyMode ? Array(stride(from: 480, to: 1320, by: 30)) : freeSlotMinutes
+  }
   private var now: Date
   // Bumped on every write so views refresh even when the store isn't observable.
   private var revision = 0
 
   init(
     store: any DayMarksStore, now: Date, timeZone: TimeZone,
-    slotMinutes: [Int] = CalendarSlots.hourlyNineToNine
+    slotMinutes: [Int] = CalendarSlots.hourlyNineToNine, busyStore: (any DayMarksStore)? = nil
   ) {
     let today = CalendarDate(now, in: timeZone)
-    self.store = store
+    freeStore = store
+    self.busyStore = busyStore
+    isBusyMode = busyStore != nil
     // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-stable-slot-identifiers.md.
-    self.slotMinutes = Set(slotMinutes.filter { (0..<1440).contains($0) }).sorted()
+    self.freeSlotMinutes = Set(slotMinutes.filter { (0..<1440).contains($0) }).sorted()
     self.now = now
     self.timeZone = timeZone
     self.today = today

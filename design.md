@@ -150,10 +150,10 @@ Every interactive element has the listed `accessibilityIdentifier`, so UI tests 
 | Element | Identifier | Behavior |
 |---------|------------|----------|
 | Email field | `login.email` | `.textContentType(.username)`, `.keyboardType(.emailAddress)`, no autocapitalization |
-| Password field | `login.password` | `SecureField`, `.textContentType(.password)`. One form serves both actions, so this doesn't use `.newPassword`; strong-password suggestions are not offered. |
+| Password field | `login.password` | `SecureField`, `.textContentType(.password)`. Account creation uses `.newPassword` for strong-password suggestions. |
 | **Sign In** button | `login.signIn` | Disabled while loading or when either field is empty |
-| **Sign Up** button | `login.signUp` | Same enable rule |
-| Error text | `login.error` | Shown below the buttons when `errorMessage != nil` |
+| **Create account** button | `login.signUp` | Switches to account creation. While there, the primary button submits and the secondary button returns to sign-in. |
+| Error text | `login.error` | Shown above the primary button when sign-in or account creation fails |
 
 There is one form for both actions. On success, the root view switches to Home on its own, because it observes the auth state.
 
@@ -314,6 +314,19 @@ The cell identifier is `session.cell.<slotIndex>`. My Times cells also carry the
 - Colors are named colors in `Assets.xcassets`, each with **Any, Dark, and High Contrast** variants.
 - Text on each fill must reach **4.5:1 contrast**. Check every color pair with Xcode's Accessibility Inspector before merging.
 - Use the system's `.primary` text color unless the pair fails the check.
+- **As built (T-29):** secondary text (subtitles, notes, time labels) uses the named color `SecondaryText` (`Palette.secondaryInk`), not the system `.secondary` style, which is only about 3.4:1 on white. `SecondaryText` is at least 5.7:1 on the page and card backgrounds in every appearance. `ColorContrastTests` checks every text and fill pair above in light, dark, and both Increase Contrast variants.
+
+#### Accessibility rules for every screen (T-29)
+
+These apply to every screen, not only the grid (AC-16, QR-01 to QR-03).
+
+- **Touch targets.** Every button and link drawn by the app is at least 48 × 48 pt (`tapTarget()` in `Components.swift`), including text buttons such as **See all**, **Add to Calendar**, **Invite**, and **Pick**. The Session screen's **My Times** and **Group** are two 48 pt buttons (`session.mode.mine`, `session.mode.group`) instead of the system segmented control, which is about 32 pt tall. Tapping anywhere in a text field's 54 pt box focuses the field. Navigation and tab bar buttons, and the compact date picker on Start Session, are Apple's own controls and keep their system size.
+- **Disabled buttons.** `ActionStyle` draws every disabled action the same way: a gray card, a dashed border, and `SecondaryText`. Fading with `.opacity` is not used, because it drops the text below 4.5:1.
+- **Started and past slots.** In Group mode, a slot that has already started fades only its fill and shows a `clock` symbol; its text and VoiceOver label add "already started" (QR-01). On the Calendar tab, past rows are plain text with the clock and "Past", not disabled buttons, so they keep full contrast.
+- **Session screen at accessibility text sizes.** The whole screen (header, mode buttons, day list, and bottom bar) scrolls as one page, so the header and bottom bar can't cover the slots. The code and **Invite** stack instead of sharing a row.
+- **Rows that wrap.** Headers and legends that put several items in a row switch to a column from the xxLarge text size up (`AdaptiveStack`, or a `dynamicTypeSize` check). `ViewThatFits` is avoided for this, because Xcode's audit found that its text doesn't scale fully.
+- **Decorative images** next to a text label are hidden from VoiceOver, so a button reads "Help", not "Question mark, Help".
+- **Automated check.** `AccessibilityAuditUITests` visits every screen at the default size, the largest accessibility size, and in dark mode, runs Xcode's accessibility audit, checks the 48 pt rule and the 8 pt gap between app buttons (grid cells included; buttons partly under a bar are skipped until scrolled into view), and checks that tapping a text field's box focuses it. Each test sets the app's Appearance setting with a launch argument, so one test's Dark doesn't carry into the next. Contrast is audited on its own, and a contrast result is ignored only when its element overlaps a navigation bar, the tab bar, or the Session screen's bottom bar (`session.bottomBar`), or runs off the screen: that content is covered, not low contrast, and is checked once it scrolls into view. The rest of the audit ignores three kinds of results, each explained in the test: the 44 pt hit-region rule (replaced by the 48 pt check), email addresses flagged as unreadable labels, and text hidden on purpose because each slot already says it. VoiceOver and grayscale walk-throughs stay manual; results are in [TESTING.md](./docs/TESTING.md).
 
 ### 2.4 App Icon
 
@@ -707,7 +720,7 @@ FCM delivery requires Firebase Blaze, the matching APNs credential in Firebase, 
 
 ### 4.8 Calendar availability (T-17, M2)
 
-Each account saves free times on the Calendar tab. The M2 Compare implementation was designed to list several accounts by date and hour. The merged T-19 rules restrict root `availability/{uid}` reads to the owner, so that Compare query is blocked. This review preserves the privacy restriction. Shared comparison requires an agreed sharing policy and matching service queries. Session availability remains T-21 work. Root calendars stay separate from session availability; nothing copies marks between them.
+Each account saves free times on the Calendar tab. The M2 Compare implementation was designed to list several accounts by date and hour. The merged T-19 rules restrict root `availability/{uid}` reads to the owner, so that Compare query is blocked. This review preserves the privacy restriction. Shared comparison requires an agreed sharing policy and matching service queries. Session availability remains T-21 work. Root calendars stay private. T-34 uses busy blocks to derive an editable local session draft.
 
 **Document** `availability/{uid}`, one per account:
 
@@ -729,6 +742,15 @@ A document exists only after the user's first mark. A missing document and an em
 - Before the first snapshot, the status is **loading**.
 - `AvailabilityDraft` (OverlapCore) tracks each locally edited day, including cleared days. Incoming snapshots update untouched days but preserve local edits until a snapshot without pending writes contains the same marks for that day. This applies to the initial snapshot too, so loading and queued snapshots cannot undo newer taps. Unacknowledged edits keep the status at **saved on this phone** after loading finishes.
 - Status: **saved on this phone** while writes are pending, **saved** once they're acknowledged, **couldn't save** after a listener error or a rejected write (until the next write succeeds).
+
+**T-34:** Calendar opens in Busy mode. Busy and Free use separate private account stores
+(`busyAvailability/{uid}` and `availability/{uid}`) with the same day-patch and cache behavior.
+A busy mark represents 30 minutes from its selected civil start time, matching the standard session grid. Create Session can use busy
+blocks for its date range to prefill the host's local My Times draft with the remaining identifiable
+future slots. A slot that overlaps a busy block is left unselected. No matching busy blocks leaves
+the new draft empty. The host can opt out before creation and can override any slot in My Times.
+A new draft is saved after session creation. Nothing is shared until the host confirms the draft,
+and later Calendar edits apply to future sessions.
 
 **Calendar recovery (T-21 verification follow-up, 2026-11-12):** The Calendar tab offers **Try again**
 after a listener or write failure. Retrying replaces the failed listener and replays only the

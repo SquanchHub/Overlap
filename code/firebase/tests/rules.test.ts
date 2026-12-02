@@ -535,6 +535,17 @@ describe('Calendar import uploads only free slots (T-25a, AC-14)', () => {
   });
 });
 
+describe('private busy calendar', () => {
+  test('the owner can persist busy blocks without exposing them to another participant', async () => {
+    const owner = doc(testEnv.authenticatedContext('user1', { email: 'user1@wisc.edu' }).firestore(), 'busyAvailability/user1');
+    const guest = doc(testEnv.authenticatedContext('user2', { email: 'user2@wisc.edu' }).firestore(), 'busyAvailability/user1');
+    await assertSucceeds(setDoc(owner, calendarMarks({ '2026-11-01': [540] })));
+    await assertSucceeds(getDoc(owner));
+    await assertFails(getDoc(guest));
+    await assertFails(deleteDoc(guest));
+  });
+});
+
 describe('push device registrations', () => {
   test('only the owner can register, read, and remove their device', async () => {
     const owner = doc(testEnv.authenticatedContext('user1').firestore(), 'users/user1/pushDevices/device1');

@@ -1,24 +1,142 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "push.final_time.body": {
-      "extractionState": "manual",
+    "calendar.mode": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Final time: %@"
+            "value": "Calendar marks"
           }
         }
       }
     },
-    "push.final_time.title": {
-      "extractionState": "manual",
+    "calendar.mode.busy": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is scheduled"
+            "value": "Busy"
+          }
+        }
+      }
+    },
+    "calendar.mode.free": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free"
+          }
+        }
+      }
+    },
+    "calendar.busy.help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark times you can’t meet. Overlap uses them when you create a session."
+          }
+        }
+      }
+    },
+    "calendar.free.help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep track of the times you’ve marked free."
+          }
+        }
+      }
+    },
+    "calendar.busy.clear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear busy times"
+          }
+        }
+      }
+    },
+    "calendar.busy.all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark remaining times busy"
+          }
+        }
+      }
+    },
+    "calendar.slot.busy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busy"
+          }
+        }
+      }
+    },
+    "calendar.slot.unmarked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmarked"
+          }
+        }
+      }
+    },
+    "start.calendar.use": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Calendar busy times"
+          }
+        }
+      }
+    },
+    "start.calendar.loading": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your Calendar marks…"
+          }
+        }
+      }
+    },
+    "start.calendar.failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar marks couldn’t load. Turn off Calendar prefill to continue."
+          }
+        }
+      }
+    },
+    "start.calendar.count %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable slots: %lld. You can edit your times after creating the session."
+          }
+        }
+      }
+    },
+    "start.calendar.empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No busy times in this session’s date range."
           }
         }
       }
@@ -282,7 +400,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Club meeting, study group…"
+            "value": "Study group"
           }
         }
       }
@@ -758,6 +876,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ hasn't marked any times yet, so they count as not free."
+          }
+        }
+      }
+    },
+    "compare.noMarks.you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You haven't marked any times yet, so you count as not free."
           }
         }
       }
@@ -1428,6 +1557,199 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scheduled with Overlap"
+          }
+        }
+      }
+    },
+    "session.cell.started": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", already started"
+          }
+        }
+      }
+    },
+    "At least 6 characters.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least 6 characters."
+          }
+        }
+      }
+    },
+    "Email address": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email address"
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        }
+      }
+    },
+    "Overlap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overlap"
+          }
+        }
+      }
+    },
+    "Find a time that works for everyone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a time that works for everyone."
+          }
+        }
+      }
+    },
+    "Create your account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create your account"
+          }
+        }
+      }
+    },
+    "Sign in to Overlap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Overlap"
+          }
+        }
+      }
+    },
+    "you@wisc.edu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you@wisc.edu"
+          }
+        }
+      }
+    },
+    "At least 6 characters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least 6 characters"
+          }
+        }
+      }
+    },
+    "Hide password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide password"
+          }
+        }
+      }
+    },
+    "Show password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show password"
+          }
+        }
+      }
+    },
+    "Signing in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing in"
+          }
+        }
+      }
+    },
+    "Create account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create account"
+          }
+        }
+      }
+    },
+    "Sign in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        }
+      }
+    },
+    "Back to sign in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to sign in"
+          }
+        }
+      }
+    },
+    "Creating account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating account"
+          }
+        }
+      }
+    },
+    "push.final_time.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final time: %@"
+          }
+        }
+      }
+    },
+    "push.final_time.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is scheduled"
           }
         }
       }

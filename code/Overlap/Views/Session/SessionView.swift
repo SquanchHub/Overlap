@@ -12,6 +12,10 @@ import SwiftUI
 // T-25a calendar import: Claude Code (Claude Opus 5.5); see
 // docs/ai-assistance/2026-11-29-vincent-zhou-t25a-calendar-import.md.
 
+// T-29 accessibility pass (48 pt mode switch and links, one scrolling page at accessibility
+// text sizes): Claude Code (Claude Opus 5.5); see
+// docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
+
 /// The shared Session screen for hosts and participants (T-22, design.md §2.2): mark and
 /// confirm your times in **My Times**, and see everyone's live counts and the recommended
 /// times (T-26) in **Group**.
@@ -114,33 +118,87 @@ struct SessionView: View {
     let formatter =
       formatter.flatMap { $0.grid == session.grid ? $0 : nil }
       ?? SessionGridFormatter(grid: session.grid)
-    return VStack(alignment: .leading, spacing: 12) {
-      header(session, formatter: formatter).padding(.horizontal, 16)
-      if let slot = session.finalSlot, let time = formatter.slotRangeDescription(slot) {
-        finalTimeBanner(time: time, session: session).padding(.horizontal, 16)
-      }
-      Picker("session.mode", selection: $model.mode) {
-        Text("session.mode.mine").tag(SessionViewModel.Mode.mine)
-        Text("session.mode.group").tag(SessionViewModel.Mode.group)
-      }
-      .pickerStyle(.segmented)
-      .padding(.horizontal, 16)
-      .accessibilityIdentifier("session.mode")
-      if session.grid.isValid {
-        let state = { (slot: Int) in cellState(slot, session: session, formatter: formatter) }
-        if dynamicTypeSize.isAccessibilitySize {
-          SessionDayListView(formatter: formatter, state: state, onTap: model.cellTapped)
-        } else {
-          SessionGridView(formatter: formatter, state: state, onTap: model.cellTapped)
+    let state = { (slot: Int) in cellState(slot, session: session, formatter: formatter) }
+    // At accessibility text sizes the whole page scrolls as one, so the header and the
+    // bottom bar can never cover the slots (T-29, AC-16).
+    return Group {
+      if dynamicTypeSize.isAccessibilitySize {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 12) {
+            top(session, formatter: formatter)
+            if session.grid.isValid {
+              SessionDayListView(formatter: formatter, state: state, onTap: model.cellTapped)
+            } else {
+              invalidGridNote
+            }
+            bottomBar(formatter: formatter)
+          }
+          .padding(.top, 8)
         }
       } else {
-        Note(text: String(localized: "session.error.loadFailed"), symbol: "exclamationmark.circle")
-          .padding(.horizontal, 16)
-        Spacer()
+        VStack(alignment: .leading, spacing: 12) {
+          top(session, formatter: formatter)
+          if session.grid.isValid {
+            SessionGridView(formatter: formatter, state: state, onTap: model.cellTapped)
+          } else {
+            invalidGridNote
+            Spacer()
+          }
+        }
+        .padding(.top, 8)
+        .safeAreaInset(edge: .bottom) { bottomBar(formatter: formatter) }
       }
     }
-    .padding(.top, 8)
-    .safeAreaInset(edge: .bottom) { bottomBar(formatter: formatter) }
+  }
+
+  @ViewBuilder private func top(_ session: Session, formatter: SessionGridFormatter) -> some View {
+    header(session, formatter: formatter).padding(.horizontal, 16)
+    if let slot = session.finalSlot, let time = formatter.slotRangeDescription(slot) {
+      finalTimeBanner(time: time, session: session).padding(.horizontal, 16)
+    }
+    modeSwitch.padding(.horizontal, 16)
+  }
+
+  private var invalidGridNote: some View {
+    Note(text: String(localized: "session.error.loadFailed"), symbol: "exclamationmark.circle")
+      .padding(.horizontal, 16)
+  }
+
+  /// My Times and Group as two 48 pt buttons. The system segmented control is about 32 pt
+  /// tall, below the 48 pt minimum (QR-03).
+  private var modeSwitch: some View {
+    HStack(spacing: 8) {
+      modeButton(.mine, title: "session.mode.mine", id: "session.mode.mine")
+      modeButton(.group, title: "session.mode.group", id: "session.mode.group")
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Text("session.mode"))
+    .accessibilityIdentifier("session.mode")
+  }
+
+  private func modeButton(
+    _ mode: SessionViewModel.Mode, title: LocalizedStringKey, id: String
+  ) -> some View {
+    let selected = model.mode == mode
+    return Button {
+      model.mode = mode
+    } label: {
+      Text(title).font(.subheadline.weight(selected ? .bold : .regular))
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .background(
+          selected ? Palette.surface : Palette.background, in: RoundedRectangle(cornerRadius: 12)
+        )
+        .overlay(
+          RoundedRectangle(cornerRadius: 12).strokeBorder(
+            selected ? Palette.ink : Palette.border, lineWidth: selected ? 2 : 1)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 12))
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .accessibilityIdentifier(id)
   }
 
   private func finalTimeBanner(time: String, session: Session) -> some View {
@@ -148,13 +206,14 @@ struct SessionView: View {
       Label("session.final.time \(time)", systemImage: "checkmark.circle.fill")
         .font(.headline)
         .accessibilityIdentifier("session.final")
-      Button("session.addToCalendar") {
+      Button {
         calendarEvent = SessionCalendarEvent(session: session)
+      } label: {
+        Text("session.addToCalendar").tapTarget()
       }
-      .frame(minHeight: 44)
       .accessibilityIdentifier("session.addToCalendar")
       if model.isHost {
-        Text("session.final.changeHint").font(.caption).foregroundStyle(.secondary)
+        Text("session.final.changeHint").font(.caption).foregroundStyle(Palette.secondaryInk)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -175,7 +234,12 @@ struct SessionView: View {
           if model.isHost { hostBadge }
         }
       }
-      HStack(spacing: 12) {
+      // The code and Invite stack at accessibility sizes so neither is cut off (T-29).
+      let codeRow =
+        dynamicTypeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+        : AnyLayout(HStackLayout(spacing: 12))
+      codeRow {
         Text("session.codeLabel \(session.code)")
           .font(.subheadline.monospaced())
           .textSelection(.enabled)
@@ -185,12 +249,12 @@ struct SessionView: View {
           .accessibilityIdentifier("session.code")
         ShareLink(item: InviteLink.message(eventName: session.name, code: session.code)) {
           Label("session.invite", systemImage: "square.and.arrow.up").font(.subheadline)
+            .tapTarget()
         }
-        .frame(minHeight: 44)
         .accessibilityIdentifier("session.invite")
       }
       Text("session.responded \(model.group.respondedCount) \(model.group.participantCount)")
-        .font(.subheadline).foregroundStyle(.secondary)
+        .font(.subheadline).foregroundStyle(Palette.secondaryInk)
         .accessibilityIdentifier("session.responded")
       if let zone = formatter.timeZoneName(device: .current) {
         Note(text: String(localized: "session.timeZone \(zone)"), symbol: "globe")
@@ -223,7 +287,7 @@ struct SessionView: View {
   private func bottomBar(formatter: SessionGridFormatter) -> some View {
     VStack(spacing: 10) {
       if model.mode == .group { recommendations(formatter: formatter) }
-      Text(statusText).font(.subheadline).foregroundStyle(.secondary)
+      Text(statusText).font(.subheadline).foregroundStyle(Palette.secondaryInk)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("session.status")
       if model.mode == .mine {
@@ -245,13 +309,15 @@ struct SessionView: View {
         Button("session.confirm") { model.confirmTapped() }
           .buttonStyle(ActionStyle())
           .disabled(!model.canConfirm)
-          .opacity(model.canConfirm ? 1 : 0.45)
           .accessibilityIdentifier("session.confirm")
       }
     }
     .padding(16)
     .background(Palette.background)
     .overlay(alignment: .top) { Divider() }
+    // The grid scrolls under this bar; the accessibility audit test finds it by this id (T-29).
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("session.bottomBar")
   }
 
   /// Up to three recommended times in Group mode (T-26, AC-13; design.md §2.2), kept in the
@@ -281,10 +347,13 @@ struct SessionView: View {
             )
             .accessibilityIdentifier("session.rec.\(index)")
             if model.isHost {
-              Button("session.final.pick") { model.pickTapped(slot: item.slot) }
-                .disabled(!model.canPick(slot: item.slot))
-                .frame(minWidth: 48, minHeight: 48)
-                .accessibilityIdentifier("session.rec.\(index).pick")
+              Button {
+                model.pickTapped(slot: item.slot)
+              } label: {
+                Text("session.final.pick").tapTarget()
+              }
+              .disabled(!model.canPick(slot: item.slot))
+              .accessibilityIdentifier("session.rec.\(index).pick")
             }
           }
         }
