@@ -8,21 +8,26 @@ struct DaySlotsView: View {
   var day: CalendarDate
   var rows: [SlotRow]
   var timeZone: TimeZone
+  var isBusyMode = false
   var onToggle: (Int) -> Void
 
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    VStack(spacing: 8) {
+    let columns =
+      dynamicTypeSize.isAccessibilitySize
+      ? [GridItem(.flexible())] : [GridItem(.adaptive(minimum: 155), spacing: 8)]
+    LazyVGrid(columns: columns, spacing: 8) {
       ForEach(rows) { row in
         let time = day.formattedTime(
           minuteOfDay: row.minuteOfDay, locale: locale, timeZone: timeZone)
         let label =
-          HStack {
+          VStack(alignment: .leading, spacing: 5) {
             Text(time).fontWeight(.semibold)
-            Spacer()
-            Label(title(row.state), systemImage: symbol(row.state)).font(.subheadline)
+            Label(title(row.state), systemImage: symbol(row.state)).font(.caption)
           }
+          .frame(maxWidth: .infinity, alignment: .leading)
           .foregroundStyle(Palette.ink)
           .padding(16)
           .frame(minHeight: 56)
@@ -66,15 +71,15 @@ struct DaySlotsView: View {
 
   private func title(_ state: SlotState) -> LocalizedStringKey {
     switch state {
-    case .free: "calendar.slot.free"
-    case .notFree: "calendar.slot.notFree"
+    case .free: isBusyMode ? "calendar.slot.busy" : "calendar.slot.free"
+    case .notFree: isBusyMode ? "calendar.slot.unmarked" : "calendar.slot.notFree"
     case .past: "calendar.slot.past"
     }
   }
 
   private func symbol(_ state: SlotState) -> String {
     switch state {
-    case .free: "checkmark.circle.fill"
+    case .free: isBusyMode ? "minus.circle.fill" : "checkmark.circle.fill"
     case .notFree: "circle"
     case .past: "clock"
     }

@@ -16,7 +16,10 @@ final class LocalDayMarksStore: DayMarksStore, MarksSyncReporting {
   @ObservationIgnored private var started = false
   @ObservationIgnored private var unreadable = false
 
-  init(userID: String, directory: URL? = nil, timeZoneID: String = TimeZone.current.identifier) {
+  init(
+    userID: String, directory: URL? = nil, timeZoneID: String = TimeZone.current.identifier,
+    filePrefix: String = "availability"
+  ) {
     self.userID = userID
     self.timeZoneID = timeZoneID
     savedTimeZoneID = timeZoneID
@@ -26,7 +29,7 @@ final class LocalDayMarksStore: DayMarksStore, MarksSyncReporting {
         for: .applicationSupportDirectory, in: .userDomainMask)[0]
       .appendingPathComponent("Overlap/Availability", isDirectory: true)
     let name = SHA256.hash(data: Data(userID.utf8)).map { String(format: "%02x", $0) }.joined()
-    fileURL = directory.appendingPathComponent("availability-\(name).json")
+    fileURL = directory.appendingPathComponent("\(filePrefix)-\(name).json")
   }
 
   func marks(on day: CalendarDate) -> Set<Int> {

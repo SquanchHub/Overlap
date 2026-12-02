@@ -10,11 +10,8 @@ service cloud.firestore {
       allow read, write: if signedIn() && me() == userId;
     }
 
-    match /availability/{userId} {
-      // Keep T-19's private reads, and retain the Calendar document contract.
-      // AI assistance: see docs/ai-assistance/2026-11-12-kush-arora-main-firebase-consistency.md.
-      allow read: if signedIn() && me() == userId;
-      allow create, update: if signedIn()
+    function validCalendarWrite(userId) {
+      return signedIn()
         && me() == userId
         && request.resource.data.keys().hasOnly(['userId', 'email', 'timeZoneID', 'days', 'updatedAt'])
         && request.resource.data.keys().hasAll(['userId', 'email', 'timeZoneID', 'days', 'updatedAt'])
@@ -25,7 +22,18 @@ service cloud.firestore {
         && request.resource.data.days is map
         && request.resource.data.days.size() <= 400
         && request.resource.data.updatedAt == request.time;
-      allow delete: if signedIn() && me() == userId;
+    }
+
+    match /availability/{userId} {
+      // Keep T-19's private reads, and retain the Calendar document contract.
+      // AI assistance: see docs/ai-assistance/2026-11-12-kush-arora-main-firebase-consistency.md.
+      allow read, delete: if signedIn() && me() == userId;
+      allow create, update: if validCalendarWrite(userId);
+    }
+
+    match /busyAvailability/{userId} {
+      allow read, delete: if signedIn() && me() == userId;
+      allow create, update: if validCalendarWrite(userId);
     }
 
     match /sessionCodes/{code} {

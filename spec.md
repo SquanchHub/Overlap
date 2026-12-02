@@ -77,6 +77,9 @@
 | AC-16 | Large text and contrast | At the largest accessibility text size, every screen's text stays readable, nothing is cut off or overlapping, and all actions can still be reached. Text meets a 4.5:1 contrast ratio. | US-06 | Should have |
 | AC-17 | Import personal calendar | After the user grants calendar permission and taps **Import from Calendar**, every slot that overlaps a busy event in their calendars is pre-marked as unavailable, and every other slot in the session's grid is pre-marked as available. Nothing is saved until they tap **Confirm**. If the user denies permission, they can still mark times by hand, with no error. | US-03 | Nice to have |
 
+For a new session, the host can prefill their draft using busy blocks from Overlap Calendar.
+The draft is editable before confirmation. Existing Calendar free-time marks retain their meaning.
+
 ## 4. Quality Requirements
 
 | ID | Requirement | How It Is Checked |

@@ -19,6 +19,22 @@ import Testing
     #expect(store.marks(on: model.selectedDay) == [600])
   }
 
+  @Test func busyAndFreeMarksStayIndependent() {
+    let free = InMemoryDayMarksStore()
+    let busy = InMemoryDayMarksStore()
+    let model = CalendarViewModel(store: free, now: now, timeZone: zone, busyStore: busy)
+    let day = model.selectedDay
+    free.setMarks([540], on: day)
+    #expect(model.isBusyMode)
+    model.toggle(minuteOfDay: 600)
+    #expect(busy.marks(on: day) == [600])
+    #expect(free.marks(on: day) == [540])
+    model.isBusyMode = false
+    model.toggle(minuteOfDay: 540)
+    #expect(free.marks(on: day).isEmpty)
+    #expect(busy.marks(on: day) == [600])
+  }
+
   @Test func pastAndUnlistedMinutesDoNotWrite() {
     let store = InMemoryDayMarksStore()
     let model = CalendarViewModel(store: store, now: now, timeZone: zone)

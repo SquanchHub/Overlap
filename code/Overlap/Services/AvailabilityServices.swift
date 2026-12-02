@@ -22,6 +22,13 @@ enum AvailabilityServices {
     return LocalDayMarksStore(userID: userID)
   }
 
+  static func busyStore(userID: String, email: String) -> any DayMarksStore {
+    if usesFirebase {
+      return FirestoreDayMarksStore(userID: userID, email: email, collection: "busyAvailability")
+    }
+    return LocalDayMarksStore(userID: userID, filePrefix: "busy")
+  }
+
   static func directory(userID: String = "", email: String = "") -> any AvailabilityDirectory {
     if usesFirebase { return FirestoreAvailabilityDirectory() }
     guard !userID.isEmpty else { return FakeAvailabilityDirectory() }
