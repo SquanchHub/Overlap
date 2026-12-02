@@ -67,7 +67,7 @@ final class LiveFirebaseFlowUITests: XCTestCase {
   private func expectGroup(_ count: Int, in app: XCUIApplication) {
     let cell = app.descendants(matching: .any)["session.cell.0"]
     let expected = XCTNSPredicateExpectation(
-      predicate: NSPredicate(format: "label ENDSWITH %@", ", \(count) of 2 free"), object: cell)
+      predicate: NSPredicate(format: "label CONTAINS %@", ", \(count) of 2 free"), object: cell)
     XCTAssertEqual(XCTWaiter.wait(for: [expected], timeout: 20), .completed)
     expectLabel("Saved", on: app.staticTexts["session.status"])
   }

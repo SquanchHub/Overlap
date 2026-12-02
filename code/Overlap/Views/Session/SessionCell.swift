@@ -3,6 +3,7 @@ import SwiftUI
 
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
 // T-27: docs/ai-assistance/2026-11-19-kush-arora-t27-pick-time.md.
+// T-29 (started slots say so): docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
 
 /// What one slot shows, shared by the grid and the day list (design.md §2.3).
 struct SessionCellState: Equatable {
@@ -22,7 +23,8 @@ struct SessionCellState: Equatable {
     }
   }
 
-  /// "available", "not available", or "3 of 5 free", plus ", final time".
+  /// "available", "not available", or "3 of 5 free", plus ", final time" and, for a Group slot
+  /// that is dimmed because it has started, ", already started" (QR-01).
   var status: String {
     switch mode {
     case .mine:
@@ -32,6 +34,7 @@ struct SessionCellState: Equatable {
     case .group:
       String(localized: "session.cell.free \(count) \(participantCount)")
         + (isFinal ? String(localized: "session.cell.final") : "")
+        + (hasStarted ? String(localized: "session.cell.started") : "")
     }
   }
 }
@@ -61,9 +64,13 @@ struct SessionCell: View {
     }
   }
 
+  private var dimmed: Bool { state.mode == .group && state.hasStarted }
+
   private var face: some View {
     ZStack {
-      RoundedRectangle(cornerRadius: 8).fill(state.fill)
+      // A started Group slot fades only its fill, so its text keeps full contrast, and shows a
+      // clock so the fading isn't the only sign (T-29, QR-01, AC-16).
+      RoundedRectangle(cornerRadius: 8).fill(dimmed ? state.fill.opacity(0.4) : state.fill)
       switch state.mode {
       case .mine:
         if state.isSelected {
@@ -71,7 +78,11 @@ struct SessionCell: View {
         }
       case .group:
         VStack(spacing: 0) {
-          if state.isFinal { Image(systemName: "star.fill").font(.caption2) }
+          if state.isFinal {
+            Image(systemName: "star.fill").font(.caption2)
+          } else if dimmed {
+            Image(systemName: "clock").font(.caption2)
+          }
           Text(verbatim: "\(state.count)/\(state.participantCount)")
             .font(.caption.weight(.semibold).monospacedDigit())
         }
@@ -83,7 +94,6 @@ struct SessionCell: View {
         state.isFinal ? Color("FinalBorder") : Color("SlotBorder"),
         lineWidth: state.isFinal ? 3 : (state.mode == .mine && !state.isSelected ? 1 : 0))
     }
-    .opacity(state.mode == .group && state.hasStarted ? 0.45 : 1)
     .foregroundStyle(.primary)
     .contentShape(Rectangle())
   }

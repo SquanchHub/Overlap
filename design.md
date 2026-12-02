@@ -317,6 +317,19 @@ The cell identifier is `session.cell.<slotIndex>`. My Times cells also carry the
 - Colors are named colors in `Assets.xcassets`, each with **Any, Dark, and High Contrast** variants.
 - Text on each fill must reach **4.5:1 contrast**. Check every color pair with Xcode's Accessibility Inspector before merging.
 - Use the system's `.primary` text color unless the pair fails the check.
+- **As built (T-29):** secondary text (subtitles, notes, time labels) uses the named color `SecondaryText` (`Palette.secondaryInk`), not the system `.secondary` style, which is only about 3.4:1 on white. `SecondaryText` is at least 5.7:1 on the page and card backgrounds in every appearance. `ColorContrastTests` checks every text and fill pair above in light, dark, and both Increase Contrast variants.
+
+#### Accessibility rules for every screen (T-29)
+
+These apply to every screen, not only the grid (AC-16, QR-01 to QR-03).
+
+- **Touch targets.** Every button and link drawn by the app is at least 48 × 48 pt (`tapTarget()` in `Components.swift`), including text buttons such as **See all**, **Add to Calendar**, **Invite**, and **Pick**. The Session screen's **My Times** and **Group** are two 48 pt buttons (`session.mode.mine`, `session.mode.group`) instead of the system segmented control, which is about 32 pt tall. Tapping anywhere in a text field's 54 pt box focuses the field. Navigation and tab bar buttons, and the compact date picker on Start Session, are Apple's own controls and keep their system size.
+- **Disabled buttons.** `ActionStyle` draws every disabled action the same way: a gray card, a dashed border, and `SecondaryText`. Fading with `.opacity` is not used, because it drops the text below 4.5:1.
+- **Started and past slots.** In Group mode, a slot that has already started fades only its fill and shows a `clock` symbol; its text and VoiceOver label add "already started" (QR-01). On the Calendar tab, past rows are plain text with the clock and "Past", not disabled buttons, so they keep full contrast.
+- **Session screen at accessibility text sizes.** The whole screen (header, mode buttons, day list, and bottom bar) scrolls as one page, so the header and bottom bar can't cover the slots. The code and **Invite** stack instead of sharing a row.
+- **Rows that wrap.** Headers and legends that put several items in a row switch to a column from the xxLarge text size up (`AdaptiveStack`, or a `dynamicTypeSize` check). `ViewThatFits` is avoided for this, because Xcode's audit found that its text doesn't scale fully.
+- **Decorative images** next to a text label are hidden from VoiceOver, so a button reads "Help", not "Question mark, Help".
+- **Automated check.** `AccessibilityAuditUITests` visits every screen at the default size, the largest accessibility size, and in dark mode, runs Xcode's accessibility audit, checks the 48 pt rule and the 8 pt gap between app buttons (grid cells included; buttons partly under a bar are skipped until scrolled into view), and checks that tapping a text field's box focuses it. Each test sets the app's Appearance setting with a launch argument, so one test's Dark doesn't carry into the next. Contrast is audited on its own, and a contrast result is ignored only when its element overlaps a navigation bar, the tab bar, or the Session screen's bottom bar (`session.bottomBar`), or runs off the screen: that content is covered, not low contrast, and is checked once it scrolls into view. The rest of the audit ignores three kinds of results, each explained in the test: the 44 pt hit-region rule (replaced by the 48 pt check), email addresses flagged as unreadable labels, and text hidden on purpose because each slot already says it. VoiceOver and grayscale walk-throughs stay manual; results are in [TESTING.md](./docs/TESTING.md).
 
 ### 2.4 App Icon
 

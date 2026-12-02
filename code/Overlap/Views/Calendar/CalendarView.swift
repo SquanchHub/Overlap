@@ -1,6 +1,7 @@
 import OverlapCore
 import SwiftUI
 
+// T-29 accessibility pass: Claude Code (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
 // AI assistance: docs/ai-assistance/2026-12-02-kush-arora-t34-calendar-busy-drafts.md.
 /// The Calendar tab keeps private busy blocks and existing free marks.
 struct CalendarView: View {
@@ -29,7 +30,7 @@ struct CalendarView: View {
         .pickerStyle(.segmented)
         .accessibilityIdentifier("calendar.mode")
         Text(viewModel.isBusyMode ? "calendar.busy.help" : "calendar.free.help")
-          .font(.subheadline).foregroundStyle(.secondary)
+          .font(.subheadline).foregroundStyle(Palette.secondaryInk)
         header
         dayPicker
         VStack(alignment: .leading, spacing: 8) {
@@ -64,17 +65,12 @@ struct CalendarView: View {
     }
   }
 
+  /// The title gets its own line at every text size: next to the buttons, a long month such as
+  /// "November 2026" broke mid-word even at the default size (T-29).
   private var header: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 8) {
-        title
-        Spacer()
-        navigationButtons
-      }
-      VStack(alignment: .leading, spacing: 12) {
-        title
-        HStack(spacing: 8) { navigationButtons }
-      }
+    VStack(alignment: .leading, spacing: 12) {
+      title
+      HStack(spacing: 8) { navigationButtons }
     }
   }
 
@@ -182,7 +178,6 @@ struct CalendarView: View {
     }
     .buttonStyle(ActionStyle(primary: false))
     .disabled(action == .unavailable)
-    .opacity(action == .unavailable ? 0.4 : 1)
     .accessibilityIdentifier("calendar.selectAll")
   }
 

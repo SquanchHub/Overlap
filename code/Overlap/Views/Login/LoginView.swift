@@ -1,6 +1,8 @@
 import SwiftUI
 
 // AI assistance: docs/ai-assistance/2026-11-20-kush-arora-app-logo.md.
+// T-29: the password rule moved from the placeholder to a hint below the field, so it isn't cut
+// off at large text sizes; see docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
 struct LoginView: View {
   @EnvironmentObject private var backend: SessionStore
   var onCreate: () -> Void
@@ -10,38 +12,40 @@ struct LoginView: View {
   @State private var creating = false
   @State private var isLoading = false
   @State private var error: String?
+  @FocusState private var emailFocused: Bool
   var body: some View {
     Page {
       VStack(spacing: 16) {
         Image("AppLogo").resizable().scaledToFit().frame(width: 76, height: 76)
           .accessibilityHidden(true)
         Text("Overlap").font(.largeTitle.bold())
-        Text("Find a time that works for everyone.").foregroundStyle(.secondary)
+        Text("Find a time that works for everyone.").foregroundStyle(Palette.secondaryInk)
           .multilineTextAlignment(.center)
       }.frame(maxWidth: .infinity).padding(.top, 50).padding(.bottom, 24)
       if creating { SectionTitle(text: "Create your account") }
-      Field(title: "Username or email") {
+      Field(title: "Username or email", onTap: { emailFocused = true }) {
         TextField("you@wisc.edu", text: $email).keyboardType(.emailAddress).textContentType(
           .username
-        ).textInputAutocapitalization(.never).autocorrectionDisabled()
+        ).textInputAutocapitalization(.never).autocorrectionDisabled().focused($emailFocused)
       }
       Field(title: "Password") {
         HStack {
           Group {
             if showPassword {
-              TextField("At least 6 characters", text: $password)
+              TextField("Password", text: $password)
             } else {
-              SecureField("At least 6 characters", text: $password)
+              SecureField("Password", text: $password)
             }
           }.textContentType(creating ? .newPassword : .password)
           Button {
             showPassword.toggle()
           } label: {
-            Image(systemName: showPassword ? "eye.slash" : "eye").frame(width: 48, height: 48)
+            Image(systemName: showPassword ? "eye.slash" : "eye").tapTarget()
           }
           .accessibilityLabel(showPassword ? "Hide password" : "Show password")
         }
       }
+      Text("At least 6 characters.").font(.subheadline).foregroundStyle(Palette.secondaryInk)
       if let error { Note(text: error, symbol: "exclamationmark.circle") }
       Button(creating ? "Create account" : "Sign in") {
         let submittedEmail = email
@@ -63,7 +67,7 @@ struct LoginView: View {
           Rectangle().frame(height: 1)
           Text("or").padding(.horizontal, 12)
           Rectangle().frame(height: 1)
-        }.foregroundStyle(.secondary)
+        }.foregroundStyle(Palette.secondaryInk)
       }
       Button(creating ? "Back to sign in" : "Create account") {
         creating.toggle()

@@ -1,5 +1,7 @@
 import SwiftUI
 
+// T-29 accessibility pass: Claude Code (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
+
 /// The accounts that can be compared, as full-width checkbox rows (T-17).
 struct ComparePeopleList: View {
   var viewModel: CompareViewModel
@@ -17,7 +19,8 @@ struct ComparePeopleList: View {
             VStack(alignment: .leading, spacing: 2) {
               Text(viewModel.label(for: person)).fontWeight(.semibold)
               if !person.hasMarks {
-                Text("compare.person.noMarks").font(.subheadline).foregroundStyle(.secondary)
+                Text("compare.person.noMarks").font(.subheadline).foregroundStyle(
+                  Palette.secondaryInk)
               }
             }
             Spacer()
