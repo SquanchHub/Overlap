@@ -15,4 +15,20 @@ final class OverlapLaunchUITests: XCTestCase {
     XCTAssertTrue(app.textFields.firstMatch.exists)
     XCTAssertTrue(app.secureTextFields.firstMatch.exists)
   }
+  @MainActor
+  func testRegistrationShowsTheSharedFormAndCanReturnToSignIn() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-useFakeServices", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launch()
+    let switchMode = app.buttons["login.signUp"]
+    XCTAssertTrue(switchMode.waitForExistence(timeout: 15))
+    switchMode.tap()
+    XCTAssertTrue(app.staticTexts["Create your account"].exists)
+    XCTAssertTrue(app.textFields["login.email"].exists)
+    XCTAssertTrue(app.secureTextFields["login.password"].exists)
+    XCTAssertFalse(app.buttons["login.createAccount"].isEnabled)
+    switchMode.tap()
+    XCTAssertTrue(app.buttons["login.signIn"].exists)
+  }
+
 }
