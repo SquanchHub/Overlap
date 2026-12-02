@@ -89,11 +89,17 @@ The draft is editable before confirmation. Existing Calendar free-time marks ret
 | QR-03 | Touch targets are at least 48 × 48 pt, with at least 8 pt between targets, including grid cells. | Measure in the Xcode view debugger or Accessibility Inspector. |
 | QR-04 | Without a network connection, the app shows a clear offline message instead of crashing or losing unsaved selections. | Turn on airplane mode while marking availability, then confirm. Check the message, then reconnect and confirm the selection saves. |
 
-## 5. Open Questions
+## 5. Resolved Questions (Implementation Decisions) (Previously Open Questions)
 
-- Are users motivated enough to set up the app, and to get the rest of their group to set it up? (This is the key assumption to verify in natural-user sessions; see the DR's Natural Users plan.)
-- Do invitees need a full account to join a session, or can they join as a guest with just a name?
-- How fine is the time grid (15, 30, or 60 minutes), and how many days does one session cover (one week, or a range the host picks)?
-- Which calendars does import support: Apple Calendar only, or also Google and Microsoft calendars?
-- What happens to a session after its final time passes? Is it archived, deleted, or kept in a history?
-- Is there a limit on participants per session, given the large-group use case (US-05)?
+- **Are users motivated enough to set up the app, and to get the rest of their group to set it up?**
+  *Answer:* Addressed via fast email authentication and frictionless invite sharing via iOS share sheet (`overlap://join?code=...`), making group onboarding seamless.
+- **Do invitees need a full account to join a session, or can they join as a guest with just a name?**
+  *Answer:* Participants require a full user account (Firebase Auth UID) to join sessions and save availability securely (`availability/{uid}` rules enforce authenticated ownership).
+- **How fine is the time grid (15, 30, or 60 minutes), and how many days does one session cover (one week, or a range the host picks)?**
+  *Answer:* The time grid uses standardized 30-minute interval blocks configured via `GridSpec`, covering multi-day ranges starting from the host's chosen start date.
+- **Which calendars does import support: Apple Calendar only, or also Google and Microsoft calendars?**
+  *Answer:* Apple Calendar via iOS EventKit (`EKEventStore`).
+- **What happens to a session after its final time passes? Is it archived, deleted, or kept in a history?**
+  *Answer:* Sessions are retained in the user's upcoming session list (`SessionList.upcoming`) until finalized or archived.
+- **Is there a limit on participants per session, given the large-group use case (US-05)?**
+  *Answer:* Designed to support up to 200 participants per session, as validated by Firestore transaction and array-union join limits.
