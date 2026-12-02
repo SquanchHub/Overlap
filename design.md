@@ -151,10 +151,10 @@ Every interactive element has the listed `accessibilityIdentifier`, so UI tests 
 | Element | Identifier | Behavior |
 |---------|------------|----------|
 | Email field | `login.email` | `.textContentType(.username)`, `.keyboardType(.emailAddress)`, no autocapitalization |
-| Password field | `login.password` | `SecureField`, `.textContentType(.password)`. One form serves both actions, so this doesn't use `.newPassword`; strong-password suggestions are not offered. |
+| Password field | `login.password` | `SecureField`, `.textContentType(.password)`. Account creation uses `.newPassword` for strong-password suggestions. |
 | **Sign In** button | `login.signIn` | Disabled while loading or when either field is empty |
-| **Sign Up** button | `login.signUp` | Same enable rule |
-| Error text | `login.error` | Shown below the buttons when `errorMessage != nil` |
+| **Create account** button | `login.signUp` | Switches to account creation. While there, the primary button submits and the secondary button returns to sign-in. |
+| Error text | `login.error` | Shown above the primary button when sign-in or account creation fails |
 
 There is one form for both actions. On success, the root view switches to Home on its own, because it observes the auth state.
 
