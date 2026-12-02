@@ -76,15 +76,14 @@ final class SessionFlowUITests: XCTestCase {
 
   @MainActor
   private func signUp(in app: XCUIApplication, expectGuide: Bool = true) {
-    let email = app.textFields.firstMatch
+    tap(app.buttons["login.signUp"], in: app)
+    let email = app.textFields["login.email"]
     email.tap()
     email.typeText("ui-\(UUID().uuidString.lowercased())@example.com")
-    let password = app.secureTextFields.firstMatch
+    let password = app.secureTextFields["login.password"]
     password.tap()
     password.typeText("Schedule42!")
-    // The existing login has a create-account mode, followed by explicit submission.
-    tap(app.buttons["Create account"], in: app)
-    tap(app.buttons["Create account"], in: app)
+    tap(app.buttons["login.createAccount"], in: app)
     dismissPasswordPrompt(in: app, timeout: 3)
     if expectGuide {
       tap(app.buttons["Skip"], in: app)

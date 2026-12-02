@@ -53,9 +53,9 @@ struct LoginView: View {
           HStack {
             Group {
               if showPassword {
-                TextField("At least 6 characters", text: $password)
+                TextField(creating ? "At least 6 characters" : "Password", text: $password)
               } else {
-                SecureField("At least 6 characters", text: $password)
+                SecureField(creating ? "At least 6 characters" : "Password", text: $password)
               }
             }
             .textContentType(creating ? .newPassword : .password)
