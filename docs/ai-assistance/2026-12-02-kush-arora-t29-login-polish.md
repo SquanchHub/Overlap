@@ -10,7 +10,7 @@
 
 ## What the Assistant Did
 
-- Simplified the layout and actions and added keyboard navigation, empty-field submission guards, progress feedback, and accessibility identifiers.
+- Simplified the sign-in and registration layout and actions and added keyboard navigation, empty-field submission guards, progress feedback, and accessibility identifiers. Adjusted the form when the keyboard is open and preserved the accessibility updates from main.
 
 ## What the Student Did
 
@@ -18,8 +18,8 @@
 
 ## Verification
 
-- Ran the sign-in screen launch smoke test in the simulator.
-- Live account sign-in and signup were not exercised.
+- Ran simulator sign-in and registration form smoke tests, including returning to sign-in.
+- Live Firebase account sign-in and signup were outside this verification.
 
 ## Follow-Ups
 

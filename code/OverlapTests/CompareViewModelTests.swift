@@ -73,6 +73,17 @@ struct CompareViewModelTests {
     #expect(viewModel.unmarkedSelection.isEmpty)
   }
 
+  /// T-29: the note for yourself reads "You haven't …, so you count", not "You hasn't …".
+  @Test func noMarksNoteUsesYouForYourself() async {
+    let viewModel = await loaded([record("me", [:]), record("amy", [:])])
+    #expect(
+      viewModel.noMarksNote(for: viewModel.people[0])
+        == "You haven't marked any times yet, so you count as not free.")
+    #expect(
+      viewModel.noMarksNote(for: viewModel.people[1])
+        == "amy@wisc.edu hasn't marked any times yet, so they count as not free.")
+  }
+
   @Test func emptyDirectoryLoadsWithNoPeople() async {
     let viewModel = await loaded([])
     #expect(viewModel.loadState == .loaded)

@@ -1,6 +1,7 @@
 import SwiftUI
 
 // AI assistance: docs/ai-assistance/2026-11-20-kush-arora-app-logo.md.
+// T-29: keep the password rule visible at large text sizes.
 struct LoginView: View {
   @EnvironmentObject private var backend: SessionStore
   var onCreate: () -> Void
@@ -21,22 +22,25 @@ struct LoginView: View {
 
   var body: some View {
     Page {
-      VStack(alignment: .leading, spacing: 12) {
-        Image("AppLogo")
-          .resizable().scaledToFit().frame(width: 64, height: 64)
-          .accessibilityHidden(true)
-        Text("Overlap").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-        Text("Find a time that works for everyone.")
-          .foregroundStyle(.secondary)
+      if focus == nil {
+        VStack(alignment: .leading, spacing: 12) {
+          Image("AppLogo")
+            .resizable().scaledToFit().frame(width: 64, height: 64)
+            .accessibilityHidden(true)
+          Text("Overlap").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+          Text("Find a time that works for everyone.")
+            .foregroundStyle(Palette.secondaryInk)
+        }
+        .padding(.top, 20)
+
       }
-      .padding(.top, 20)
 
       VStack(alignment: .leading, spacing: 16) {
         Text(creating ? "Create your account" : "Sign in to Overlap")
           .font(.title2.bold())
           .accessibilityAddTraits(.isHeader)
 
-        Field(title: String(localized: "Email address")) {
+        Field(title: String(localized: "Email address"), onTap: { focus = .email }) {
           TextField("you@wisc.edu", text: $email)
             .keyboardType(.emailAddress)
             .textContentType(.username)
@@ -49,13 +53,13 @@ struct LoginView: View {
             .accessibilityIdentifier("login.email")
         }
 
-        Field(title: String(localized: "Password")) {
+        Field(title: String(localized: "Password"), onTap: { focus = .password }) {
           HStack {
             Group {
               if showPassword {
-                TextField(creating ? "At least 6 characters" : "Password", text: $password)
+                TextField("Password", text: $password)
               } else {
-                SecureField(creating ? "At least 6 characters" : "Password", text: $password)
+                SecureField("Password", text: $password)
               }
             }
             .textContentType(creating ? .newPassword : .password)
@@ -74,7 +78,13 @@ struct LoginView: View {
                 .contentShape(Rectangle())
             }
             .accessibilityLabel(showPassword ? "Hide password" : "Show password")
+            .accessibilityIdentifier("login.passwordVisibility")
           }
+        }
+
+        if creating {
+          Text("At least 6 characters.")
+            .font(.subheadline).foregroundStyle(Palette.secondaryInk)
         }
 
         if let error {
@@ -92,7 +102,6 @@ struct LoginView: View {
         }
         .buttonStyle(ActionStyle())
         .disabled(!canSubmit)
-        .opacity(canSubmit || isLoading ? 1 : 0.5)
         .accessibilityIdentifier(creating ? "login.createAccount" : "login.signIn")
 
         Button {

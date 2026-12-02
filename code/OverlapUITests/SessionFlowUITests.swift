@@ -80,7 +80,8 @@ final class SessionFlowUITests: XCTestCase {
     let email = app.textFields["login.email"]
     email.tap()
     email.typeText("ui-\(UUID().uuidString.lowercased())@example.com")
-    let password = app.secureTextFields["login.password"]
+    tap(app.buttons["login.passwordVisibility"], in: app)
+    let password = app.textFields["login.password"]
     password.tap()
     password.typeText("Schedule42!")
     tap(app.buttons["login.createAccount"], in: app)
@@ -150,7 +151,7 @@ final class SessionFlowUITests: XCTestCase {
     name.typeText("Final time check")
     tap(app.buttons["start.create"], in: app)
     tap(app.buttons["start.open"], in: app)
-    tap(app.segmentedControls["session.mode"].buttons["Group"], in: app)
+    tap(app.buttons["session.mode.group"], in: app)
     // Tomorrow's first half-hour remains in the future regardless of today's clock.
     let slot = app.buttons["session.cell.28"]
     tap(slot, in: app)
@@ -259,10 +260,11 @@ final class SessionFlowUITests: XCTestCase {
     tap(cell, in: app)
 
     tap(app.buttons["session.confirm"], in: app)
-    // Confirm switches to Group: the fixture host hasn't responded, so 1 of 2 are free.
+    // Confirm switches to Group: the fixture host hasn't responded, so 1 of 2 are free. Slot 0
+    // may already have started today, which adds ", already started" after the count (T-29).
     let groupCell = app.descendants(matching: .any)["session.cell.0"]
     let counted = XCTNSPredicateExpectation(
-      predicate: NSPredicate(format: "label ENDSWITH %@", ", 1 of 2 free"), object: groupCell)
+      predicate: NSPredicate(format: "label CONTAINS %@", ", 1 of 2 free"), object: groupCell)
     XCTAssertEqual(XCTWaiter.wait(for: [counted], timeout: 10), .completed)
     XCTAssertEqual(status.label, "Saved")
     XCTAssertEqual(app.staticTexts["session.responded"].label, "1 of 2 responded")
@@ -272,7 +274,7 @@ final class SessionFlowUITests: XCTestCase {
     tap(app.buttons["session.home"], in: app)
     tap(app.buttons["home.row.ui-test-session"], in: app)
     // Confirmed sessions reopen in Group mode; return to My Times to edit.
-    tap(app.segmentedControls["session.mode"].buttons["My Times"], in: app)
+    tap(app.buttons["session.mode.mine"], in: app)
     let restored = app.buttons["session.cell.0"]
     XCTAssertTrue(restored.waitForExistence(timeout: 15))
     XCTAssertTrue(restored.isSelected)
@@ -285,7 +287,7 @@ final class SessionFlowUITests: XCTestCase {
     XCTAssertEqual(status.label, "Unconfirmed changes")
     tap(app.buttons["session.confirm"], in: app)
     let cleared = XCTNSPredicateExpectation(
-      predicate: NSPredicate(format: "label ENDSWITH %@", ", 0 of 2 free"),
+      predicate: NSPredicate(format: "label CONTAINS %@", ", 0 of 2 free"),
       object: app.descendants(matching: .any)["session.cell.0"])
     XCTAssertEqual(XCTWaiter.wait(for: [cleared], timeout: 10), .completed)
     XCTAssertEqual(status.label, "Saved")

@@ -1,6 +1,8 @@
 import OverlapCore
 import SwiftUI
 
+// T-29 accessibility pass: Claude Code (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
+
 /// Shows when the people you pick are free at the same time (T-17, M2 demo).
 /// See design.md §2.6.
 struct CompareView: View {
@@ -22,7 +24,7 @@ struct CompareView: View {
       VStack(alignment: .leading, spacing: 24) {
         VStack(alignment: .leading, spacing: 8) {
           Text("compare.title").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-          Text("compare.subtitle").font(.subheadline).foregroundStyle(.secondary)
+          Text("compare.subtitle").font(.subheadline).foregroundStyle(Palette.secondaryInk)
         }
         .fixedSize(horizontal: false, vertical: true)
         peopleSection
@@ -72,7 +74,7 @@ struct CompareView: View {
     case .loaded:
       ComparePeopleList(viewModel: viewModel)
       ForEach(viewModel.unmarkedSelection) { person in
-        Note(text: String(localized: "compare.noMarks \(viewModel.label(for: person))"))
+        Note(text: viewModel.noMarksNote(for: person))
       }
     }
   }
@@ -80,11 +82,7 @@ struct CompareView: View {
   // MARK: Calendar
 
   private var legend: some View {
-    ViewThatFits {
-      HStack(spacing: 16) { legendItems }
-      VStack(alignment: .leading, spacing: 8) { legendItems }
-    }
-    .font(.caption)
+    AdaptiveStack(spacing: 16) { legendItems }.font(.caption)
   }
 
   @ViewBuilder private var legendItems: some View {
@@ -93,16 +91,17 @@ struct CompareView: View {
     Label("compare.level.none", systemImage: OverlapLevel.none.symbol)
   }
 
-  private var monthHeader: some View {
-    ViewThatFits(in: .horizontal) {
+  @ViewBuilder private var monthHeader: some View {
+    if dynamicTypeSize >= .xxLarge {
+      VStack(alignment: .leading, spacing: 12) {
+        monthTitleText
+        HStack(spacing: 8) { monthButtons }
+      }
+    } else {
       HStack(spacing: 8) {
         monthTitleText
         Spacer()
         monthButtons
-      }
-      VStack(alignment: .leading, spacing: 12) {
-        monthTitleText
-        HStack(spacing: 8) { monthButtons }
       }
     }
   }
