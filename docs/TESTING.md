@@ -391,3 +391,13 @@ Final combined result: **passed** on iPhone 17 / iOS 26.3. The native UI test co
 ## T-32 icon consistency follow-up (Nov 20)
 
 The app uses the documented blue-and-green calendar artwork for its launcher icon and sign-in logo. The simulator build and direct asset compilation passed. AppIcon is an opaque 1024 × 1024 PNG; AppLogo matches the existing transparent XCodeIcon.png export byte for byte. Built metadata selects AppIcon for iPhone and iPad. Installed and launched on iPhone 17 / iOS 26.3 with fake services and visually checked the sign-in logo. LoginView passes strict formatting, and recursive lint retains 650 baseline diagnostic lines. Physical-device and Release-build execution were not verified. No new behavior tests were added for this asset-only change.
+
+### T-34 Calendar busy blocks and new session drafts
+
+The iOS unit tests cover separate Busy and Free marks, default prefill and opt-out, and keeping the
+prefilled draft unshared. The local Firestore rules suite verifies that only the owner can read and
+write busy blocks. Before merging, run the updated rules in a test Firebase project and verify on
+device that a busy block persists after relaunch, the Start Session preview reflects the selected
+date range, and the matching My Times slot is unselected. Toggle that slot in My Times, confirm,
+and verify the Calendar busy block stays unchanged. Also verify the Free view still shows marks
+created by older app versions.

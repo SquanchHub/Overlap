@@ -1,3 +1,4 @@
+import OverlapCore
 import SwiftUI
 
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
@@ -7,10 +8,15 @@ import SwiftUI
 struct SignedInTabs: View {
   @EnvironmentObject private var backend: SessionStore
   @State private var home: HomeViewModel
+  private let busyStore: any DayMarksStore
   @Binding var path: [Route]
   @Binding var tab: Int
 
-  init(services: AppServices, userID: String, path: Binding<[Route]>, tab: Binding<Int>) {
+  init(
+    services: AppServices, userID: String, busyStore: any DayMarksStore,
+    path: Binding<[Route]>, tab: Binding<Int>
+  ) {
+    self.busyStore = busyStore
     _home = State(initialValue: HomeViewModel(userID: userID, services: services))
     _path = path
     _tab = tab
@@ -24,7 +30,9 @@ struct SignedInTabs: View {
       SessionsView(model: home, path: $path)
         .tabItem { Label("Sessions", systemImage: "calendar") }.tag(2)
       CalendarView(
-        store: AvailabilityServices.marksStore(userID: backend.userID, email: backend.email ?? "")
+        freeStore: AvailabilityServices.marksStore(
+          userID: backend.userID, email: backend.email ?? ""),
+        busyStore: busyStore
       )
       .id(backend.userID)
       .tabItem { Label("calendar.tab", systemImage: "calendar.badge.checkmark") }.tag(3)

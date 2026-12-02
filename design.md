@@ -716,7 +716,7 @@ The app uses a `NotificationService` protocol, so either option below can be swa
 
 ### 4.8 Calendar availability (T-17, M2)
 
-Each account saves free times on the Calendar tab. The M2 Compare implementation was designed to list several accounts by date and hour. The merged T-19 rules restrict root `availability/{uid}` reads to the owner, so that Compare query is blocked. This review preserves the privacy restriction. Shared comparison requires an agreed sharing policy and matching service queries. Session availability remains T-21 work. Root calendars stay separate from session availability; nothing copies marks between them.
+Each account saves free times on the Calendar tab. The M2 Compare implementation was designed to list several accounts by date and hour. The merged T-19 rules restrict root `availability/{uid}` reads to the owner, so that Compare query is blocked. This review preserves the privacy restriction. Shared comparison requires an agreed sharing policy and matching service queries. Session availability remains T-21 work. Root calendars stay private. T-34 uses busy blocks to derive an editable local session draft.
 
 **Document** `availability/{uid}`, one per account:
 
@@ -738,6 +738,15 @@ A document exists only after the user's first mark. A missing document and an em
 - Before the first snapshot, the status is **loading**.
 - `AvailabilityDraft` (OverlapCore) tracks each locally edited day, including cleared days. Incoming snapshots update untouched days but preserve local edits until a snapshot without pending writes contains the same marks for that day. This applies to the initial snapshot too, so loading and queued snapshots cannot undo newer taps. Unacknowledged edits keep the status at **saved on this phone** after loading finishes.
 - Status: **saved on this phone** while writes are pending, **saved** once they're acknowledged, **couldn't save** after a listener error or a rejected write (until the next write succeeds).
+
+**T-34:** Calendar opens in Busy mode. Busy and Free use separate private account stores
+(`busyAvailability/{uid}` and `availability/{uid}`) with the same day-patch and cache behavior.
+A busy mark represents 30 minutes from its selected civil start time, matching the standard session grid. Create Session can use busy
+blocks for its date range to prefill the host's local My Times draft with the remaining identifiable
+future slots. A slot that overlaps a busy block is left unselected. No matching busy blocks leaves
+the new draft empty. The host can opt out before creation and can override any slot in My Times.
+A new draft is saved after session creation. Nothing is shared until the host confirms the draft,
+and later Calendar edits apply to future sessions.
 
 **Calendar recovery (T-21 verification follow-up, 2026-11-12):** The Calendar tab offers **Try again**
 after a listener or write failure. Retrying replaces the failed listener and replays only the

@@ -6,9 +6,13 @@ struct StartSessionView: View {
   @State private var model: StartSessionViewModel
   private let onOpen: (String) -> Void
 
-  init(services: AppServices, userID: String, onOpen: @escaping (String) -> Void) {
+  init(
+    services: AppServices, userID: String, busyStore: any DayMarksStore,
+    onOpen: @escaping (String) -> Void
+  ) {
     self.onOpen = onOpen
-    _model = State(initialValue: StartSessionViewModel(services: services, userID: userID))
+    _model = State(
+      initialValue: StartSessionViewModel(services: services, userID: userID, busyStore: busyStore))
   }
 
   var body: some View {
@@ -45,6 +49,25 @@ struct StartSessionView: View {
         ).padding(16).background(Palette.surface, in: RoundedRectangle(cornerRadius: 14))
           .accessibilityIdentifier("start.date").disabled(model.isLoading)
         Text("start.gridNote").font(.subheadline).foregroundStyle(.secondary)
+        Card {
+          Toggle("start.calendar.use", isOn: $model.useCalendar)
+            .accessibilityIdentifier("start.calendar.use")
+            .disabled(model.isLoading)
+          if model.useCalendar {
+            switch model.calendarStatus {
+            case .loading:
+              Text("start.calendar.loading")
+            case .failed:
+              Text("start.calendar.failed")
+            default:
+              if model.busyCount > 0 {
+                Text("start.calendar.count \(model.busyCount)")
+              } else {
+                Text("start.calendar.empty")
+              }
+            }
+          }
+        }
         Button {
           Task { await model.createTapped() }
         } label: {

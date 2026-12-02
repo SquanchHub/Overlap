@@ -1,7 +1,8 @@
 import OverlapCore
 import SwiftUI
 
-/// The Calendar tab: pick a day of any month, then mark the times you're free.
+// AI assistance: docs/ai-assistance/2026-12-02-kush-arora-t34-calendar-busy-drafts.md.
+/// The Calendar tab keeps private busy blocks and existing free marks.
 struct CalendarView: View {
   @State private var viewModel: CalendarViewModel
   @Environment(\.locale) private var locale
@@ -10,23 +11,35 @@ struct CalendarView: View {
   @Environment(\.calendar) private var calendar
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  init(store: any DayMarksStore = InMemoryDayMarksStore()) {
-    _viewModel = State(initialValue: CalendarViewModel(store: store, now: .now, timeZone: .current))
+  init(freeStore: any DayMarksStore, busyStore: any DayMarksStore) {
+    _viewModel = State(
+      initialValue: CalendarViewModel(
+        store: freeStore, now: .now, timeZone: .current, busyStore: busyStore))
   }
 
   var body: some View {
+    @Bindable var viewModel = viewModel
     ScrollView {
-      VStack(alignment: .leading, spacing: 24) {
+      VStack(alignment: .leading, spacing: 20) {
+        Text("calendar.tab").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+        Picker("calendar.mode", selection: $viewModel.isBusyMode) {
+          Text("calendar.mode.busy").tag(true)
+          Text("calendar.mode.free").tag(false)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("calendar.mode")
+        Text(viewModel.isBusyMode ? "calendar.busy.help" : "calendar.free.help")
+          .font(.subheadline).foregroundStyle(.secondary)
         header
-        // compareLink
         dayPicker
-        legend
-        Card { syncNote }
-        Text(dayHeading).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 8) {
+          Text(dayHeading).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+          syncNote
+        }
+        bulkButton
         DaySlotsView(
           day: viewModel.selectedDay, rows: viewModel.rows, timeZone: viewModel.timeZone,
-          onToggle: viewModel.toggle(minuteOfDay:))
-        bulkButton
+          isBusyMode: viewModel.isBusyMode, onToggle: viewModel.toggle(minuteOfDay:))
       }
       .padding(24).frame(maxWidth: 600).frame(maxWidth: .infinity)
     }
@@ -66,7 +79,7 @@ struct CalendarView: View {
   }
 
   private var title: some View {
-    Text(monthTitle(viewModel.displayedMonth)).font(.largeTitle.bold())
+    Text(monthTitle(viewModel.displayedMonth)).font(.title2.bold())
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityAddTraits(.isHeader)
   }
@@ -124,15 +137,6 @@ struct CalendarView: View {
       onSelectDay: viewModel.select(day:))
   }
 
-  private var compareLink: some View {
-    NavigationLink(value: Route.compare) {
-      Label("calendar.compare", systemImage: "person.2")
-    }
-    .buttonStyle(ActionStyle(primary: false))
-    .accessibilityIdentifier("calendar.compare")
-  }
-
-  /// Where the marks are saved (T-17). See design.md §2.5.
   @ViewBuilder private var syncNote: some View {
     Group {
       switch viewModel.syncStatus {
@@ -165,25 +169,16 @@ struct CalendarView: View {
     .accessibilityIdentifier("calendar.sync")
   }
 
-  private var legend: some View {
-    ViewThatFits {
-      HStack(spacing: 16) { legendItems }
-      VStack(alignment: .leading, spacing: 8) { legendItems }
-    }
-    .font(.caption)
-  }
-
-  @ViewBuilder private var legendItems: some View {
-    Label("calendar.slot.free", systemImage: "checkmark.circle.fill")
-    Label("calendar.slot.notFree", systemImage: "circle")
-  }
-
   private var bulkButton: some View {
     let action = viewModel.bulkAction
     let weekday = viewModel.selectedDay.formatted(
       { $0.weekday(.abbreviated) }, locale: locale, timeZone: viewModel.timeZone)
     return Button(action: viewModel.performBulkAction) {
-      Text(action == .clear ? "calendar.clear \(weekday)" : "calendar.selectAll \(weekday)")
+      if viewModel.isBusyMode {
+        Text(action == .clear ? "calendar.busy.clear" : "calendar.busy.all")
+      } else {
+        Text(action == .clear ? "calendar.clear \(weekday)" : "calendar.selectAll \(weekday)")
+      }
     }
     .buttonStyle(ActionStyle(primary: false))
     .disabled(action == .unavailable)

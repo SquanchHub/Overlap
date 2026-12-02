@@ -50,6 +50,7 @@ enum Route: Hashable {
 struct RootView: View {
   @EnvironmentObject private var backend: SessionStore
   @Environment(\.services) private var services
+  @State private var busyCalendar: (userID: String, store: any DayMarksStore)?
   @State private var tab = 0
   @State private var path: [Route] = []
   @State private var showGuide = false
@@ -64,9 +65,11 @@ struct RootView: View {
       } else {
         NavigationStack(path: $path) {
           Group {
-            if let services {
+            if let services, let busyCalendar, busyCalendar.userID == backend.userID {
               // T-22; AI assistance: docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
-              SignedInTabs(services: services, userID: backend.userID, path: $path, tab: $tab)
+              SignedInTabs(
+                services: services, userID: backend.userID, busyStore: busyCalendar.store,
+                path: $path, tab: $tab)
             } else {
               Text("home.unavailable")
             }
@@ -74,8 +77,10 @@ struct RootView: View {
           .navigationDestination(for: Route.self) { route in
             switch route {
             case .start:
-              if let services {
-                StartSessionView(services: services, userID: backend.userID, onOpen: openSession)
+              if let services, let busyCalendar, busyCalendar.userID == backend.userID {
+                StartSessionView(
+                  services: services, userID: backend.userID, busyStore: busyCalendar.store,
+                  onOpen: openSession)
               } else {
                 Text("start.failure")
               }
@@ -109,7 +114,10 @@ struct RootView: View {
         .sheet(isPresented: $showGuide) { NavigationStack { GuideView() } }
       }
     }
-    .onChange(of: backend.currentUserID) { _, value in
+    .onChange(of: backend.currentUserID, initial: true) { _, value in
+      busyCalendar = value.map {
+        ($0, AvailabilityServices.busyStore(userID: $0, email: backend.email ?? ""))
+      }
       path = []
       tab = 0
       if value == nil {

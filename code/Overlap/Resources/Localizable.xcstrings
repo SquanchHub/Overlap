@@ -1,6 +1,146 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "calendar.mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar marks"
+          }
+        }
+      }
+    },
+    "calendar.mode.busy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busy"
+          }
+        }
+      }
+    },
+    "calendar.mode.free": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free"
+          }
+        }
+      }
+    },
+    "calendar.busy.help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark times you can’t meet. Overlap uses them when you create a session."
+          }
+        }
+      }
+    },
+    "calendar.free.help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep track of the times you’ve marked free."
+          }
+        }
+      }
+    },
+    "calendar.busy.clear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear busy times"
+          }
+        }
+      }
+    },
+    "calendar.busy.all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark remaining times busy"
+          }
+        }
+      }
+    },
+    "calendar.slot.busy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busy"
+          }
+        }
+      }
+    },
+    "calendar.slot.unmarked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unmarked"
+          }
+        }
+      }
+    },
+    "start.calendar.use": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Calendar busy times"
+          }
+        }
+      }
+    },
+    "start.calendar.loading": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your Calendar marks…"
+          }
+        }
+      }
+    },
+    "start.calendar.failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar marks couldn’t load. Turn off Calendar prefill to continue."
+          }
+        }
+      }
+    },
+    "start.calendar.count %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable slots: %lld. You can edit your times after creating the session."
+          }
+        }
+      }
+    },
+    "start.calendar.empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No busy times in this session’s date range."
+          }
+        }
+      }
+    },
     "session.import": {
       "extractionState": "manual",
       "localizations": {
