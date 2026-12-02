@@ -1,8 +1,12 @@
 import FirebaseCore
 import FirebaseFirestore
+import FirebaseMessaging
 import UIKit
+import UserNotifications
 
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, MessagingDelegate,
+  UNUserNotificationCenterDelegate
+{
   static func configureFirebaseIfAvailable() {
     guard FirebaseApp.app() == nil,
       let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
@@ -22,6 +26,28 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     didFinishLaunchingWithOptions launchOptions:
       [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
+    if FirebaseApp.app() != nil {
+      UNUserNotificationCenter.current().delegate = self
+      Messaging.messaging().delegate = self
+    }
     return true
+  }
+
+  func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    Task { await PushRegistration.didRegisterForAPNs(deviceToken) }
+  }
+
+  nonisolated func messaging(_ messaging: Messaging, didReceiveRegistrationToken token: String?) {
+    guard let token else { return }
+    Task { @MainActor in PushRegistration.save(token: token) }
+  }
+
+  nonisolated func userNotificationCenter(
+    _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+  ) async -> UNNotificationPresentationOptions {
+    [.banner, .list, .sound]
   }
 }

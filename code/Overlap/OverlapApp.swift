@@ -121,6 +121,11 @@ struct RootView: View {
         path = [.join(code)]
       }
     }
+    .task(id: backend.currentUserID) {
+      if backend.currentUserID != nil {
+        await PushRegistration.register(requestPermission: false)
+      }
+    }
     .onOpenURL { url in
       if let code = invites.receive(url, isSignedIn: backend.currentUserID != nil) {
         tab = 0
@@ -133,6 +138,7 @@ struct RootView: View {
   }
 
   private func openSession(_ id: String) {
+    Task { await PushRegistration.register(requestPermission: true) }
     if path.isEmpty { path = [.session(id: id)] } else { path[path.count - 1] = .session(id: id) }
   }
 }

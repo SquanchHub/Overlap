@@ -88,7 +88,6 @@ struct AppServices {
     var calendar: CalendarService
     var drafts: DraftStore
     var connectivity: ConnectivityMonitor
-    var notifications: NotificationService
 }
 ```
 
@@ -180,9 +179,7 @@ Each row shows:
 - **Upcoming** means `now` is before the end of `grid.lastDayInterval()`. Older sessions stay in Firestore but aren't listed (see [§7](#7-answers-to-specs-open-questions-proposed)).
 - **Sort order:** by `grid.startDate` ascending, then by `createdAt` ascending.
 
-**As built (T-22, Nov 19):** `SignedInTabs` owns one `HomeViewModel`, shared by Home (first three rows, **See all**) and the Sessions tab (every row), so there is one Firestore listener. `HomeViewModel` also exposes `isLoading` and `errorMessage` ("Couldn't load your sessions. Check your connection and try again.", `home.error`); a failed list doesn't hide Start or Join. Row dates come from `HomeRowText`, in the session's time zone. The notifications call above arrives with the notifications task (AC-15); it isn't built yet. The Friends tab shows only its empty state, because its list came from the phone-only sessions.
-
-`HomeViewModel` also passes every session it receives to `notifications.sessionUpdated(_:currentUserID:)`, so notification option B covers all of the user's sessions, not only the one on screen.
+**As built (T-22, Nov 19):** `SignedInTabs` owns one `HomeViewModel`, shared by Home (first three rows, **See all**) and the Sessions tab (every row), so there is one Firestore listener. `HomeViewModel` also exposes `isLoading` and `errorMessage` ("Couldn't load your sessions. Check your connection and try again.", `home.error`); a failed list doesn't hide Start or Join. Row dates come from `HomeRowText`, in the session's time zone. The Friends tab shows only its empty state, because its list came from the phone-only sessions.
 
 #### Start Session (`StartSessionView`)
 
@@ -639,7 +636,7 @@ public struct GridSpec: Codable, Equatable, Sendable {
    - `createdAt = Date()` (the client clock, which is fine for sorting);
    - `grid = GridSpec.standard(startDay: chosenDate, timeZone: .current)`.
 4. Write `sessionCodes/{code}` with `{ sessionId }`.
-5. After the transaction succeeds, the ViewModel calls `notifications.requestPermissionIfNeeded()`.
+5. After the transaction succeeds, opening the new session requests push permission if needed.
 
 **Join a session (AC-07, AC-08):**
 1. `JoinSessionViewModel` calls `SessionCode.normalize(input)`, which uppercases the input and removes spaces and dashes. If it returns `nil`, show "No session found with that code." without a network call. Only normalized codes are passed to the service.
@@ -647,7 +644,7 @@ public struct GridSpec: Codable, Equatable, Sendable {
 3. `sessions.joinSession(code:)` gets `sessionCodes/{code}` with `source: .server`. If it doesn't exist, it throws `SessionError.notFound`.
 4. It calls `updateData(["participantIds": FieldValue.arrayUnion([uid])])` on `sessions/{sessionId}`. If that fails with permission denied, it throws `SessionError.full`. The code lookup already proved the session exists, so the 200-participant limit is the only rule a valid join can break.
 5. It reads `sessions/{sessionId}` and returns the `Session`. The ViewModel sets `joinedSessionID`, and the view navigates ([§2.1](#21-navigation)).
-6. The ViewModel calls `notifications.requestPermissionIfNeeded()`.
+6. Opening the joined session requests push permission if needed.
 
 **Mark and confirm (AC-09 to AC-11):**
 - Toggles change only the local draft ([§3](#3-state)).
@@ -681,17 +678,11 @@ On iOS 17 and later, Apple's event editor runs outside the app and needs **no ca
 
 ### 4.5 Notifications (AC-15)
 
-The app uses a `NotificationService` protocol, so either option below can be swapped in without touching ViewModels. Notifications are stretch task T-33; the team chooses an option when it starts (see [§6](#6-design-decisions)).
+T-33 implements FCM push for the remaining T-27 checkbox in GitLab #23. On the first successful create or join, the app requests notification permission. On later launches it re-registers when permission is already granted. APNs and FCM token refreshes update a private registration document at `users/{uid}/pushDevices/{installationID}`. On sign-out the app attempts to remove the device registration. A later registration replaces the current account’s stored token for this installation. Firestore rules restrict registrations to their account owner.
 
-- **Option A (recommended): push through FCM.**
-  - **Server side:** a Cloud Function `onSessionFinalized` (2nd gen, TypeScript, `onDocumentUpdated("sessions/{sessionId}")`) runs when `finalSlot` changes to a non-null value. It reads `users/{uid}.fcmTokens` for every participant except the host. It sends one message with title "<event name> is scheduled" and body "Tue, Oct 28, 3:00 PM", formatted with `Intl.DateTimeFormat` in `grid.timeZoneID`. It removes tokens that come back as unregistered.
-  - **App side:** after sign-in, the app registers for remote notifications. It adds the FCM token to `users/{uid}.fcmTokens` with `arrayUnion`.
-  - **Requires** a paid Apple Developer Program account (for an APNs key), and the Firebase Blaze plan (for Cloud Functions).
-- **Option B (free): local notifications.**
-  - When a session listener sees `finalSlot` set, the user isn't the host, and the session ID isn't in the `notifiedSessionIDs` set in `UserDefaults`, schedule a `UNNotificationRequest` right away, then record the ID.
-  - **Limitation:** Firestore listeners don't run while the app is in the background, so this only notifies while the app is open, or the next time it's opened. That falls short of AC-15's "every participant receives a notification".
+A second-generation Firestore function runs when `finalSlot` changes to a valid value. It reads only the participant registrations, excluding the host, and removes expired tokens reported by FCM without deleting a newer concurrent registration. It checks the current session before sending to suppress obsolete updates. The notification shows the meeting name and selected wall time. On sign-out the app unregisters from APNs and clears delivered alerts. Before enabling notifications for a different account, it rotates the FCM token so a stale registration cannot route alerts to that account. APNs collapse IDs group repeat deliveries for the same session.
 
-**Both options:** ask for notification permission (`UNUserNotificationCenter.requestAuthorization`) the first time the user creates or joins a session, not at launch.
+FCM delivery requires Firebase Blaze, the matching APNs credential in Firebase, and signing with the Push Notifications capability. The local emulator cannot verify APNs delivery.
 
 ### 4.6 Offline and persistence (AC-12, QR-04)
 
@@ -1223,11 +1214,6 @@ protocol ConnectivityMonitor: Sendable {
     func updates() -> AsyncStream<Bool>                       // starts with the current value
 }
 
-protocol NotificationService: Sendable {
-    func requestPermissionIfNeeded() async
-    func sessionUpdated(_ session: Session, currentUserID: String)  // option B schedules here; option A does nothing
-}
-
 enum SessionError: Error, Equatable, Sendable {
     case notFound, offline, full, codeGenerationFailed
     case unauthenticated, unavailable, invalidInput, noAccess, malformedData
@@ -1328,7 +1314,7 @@ other accounts can compare these private marks; sharing through a session uses i
 | Keep the Calendar tab and `availability/{uid}` separate from session availability through M3 **(proposed)** | Copy Calendar marks into each session; drop the Calendar tab | Sessions are the M3 priority. Pre-filling a session from the Calendar tab can be added later, the way calendar import (AC-17) is. |
 | GitLab CI on Linux for Core, format, and rules; iOS build only on a macOS runner (T-23) **(proposed)** | Run everything by hand; a hosted macOS CI service | The course GitLab provides Linux runners. The Linux jobs cover the code Windows teammates write. A paid macOS service isn't needed for a class project. |
 | Deploy Firestore rules from a manual pipeline job (T-23) | Deploy from a laptop with `firebase deploy`; deploy automatically on every merge | A manual job on `main` deploys only reviewed rules that passed their tests, and records who deployed and when. Automatic deploys could change live rules in the middle of a demo. |
-| Push notifications for AC-15 **(open)** | (A) FCM push via Cloud Function; (B) local notifications | A meets AC-15 but needs a paid Apple Developer account ($99/yr, or university program access) and the Firebase Blaze plan. B is free but only notifies while the app is open. **Nov 29: deferred to stretch task T-33.** Kush Arora's paid account makes A possible; it still needs Blaze. The choice is made when T-33 starts. |
+| Push notifications for AC-15 | FCM push or local notifications | FCM selected for T-33 under GitLab #23. See [§4.5](#45-notifications-ac-15) for implementation and deployment prerequisites. |
 
 ## 7. Answers to spec's open questions (proposed)
 

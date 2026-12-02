@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A0000000000000000000001A /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = A0000000000000000000001B /* FirebaseMessaging */; };
 		A00000000000000000000014 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000011 /* FirebaseAuth */; };
 		A00000000000000000000015 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000012 /* FirebaseFirestore */; };
 		A00000000000000000000016 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000013 /* FirebaseCore */; };
@@ -53,6 +54,7 @@
 				A00000000000000000000014 /* FirebaseAuth in Frameworks */,
 				A00000000000000000000015 /* FirebaseFirestore in Frameworks */,
 				A00000000000000000000016 /* FirebaseCore in Frameworks */,
+				A0000000000000000000001A /* FirebaseMessaging in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -105,6 +107,7 @@
 				A00000000000000000000011 /* FirebaseAuth */,
 				A00000000000000000000012 /* FirebaseFirestore */,
 				A00000000000000000000013 /* FirebaseCore */,
+				A0000000000000000000001B /* FirebaseMessaging */,
 			);
 			productName = Overlap;
 			productReference = A00000000000000000000009 /* Overlap.app */;
@@ -244,6 +247,8 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				MARKETING_VERSION = 1.0;
+				APS_ENVIRONMENT = development;
+				CODE_SIGN_ENTITLEMENTS = OverlapPush.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = edu.wisc.overlap;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -266,6 +271,8 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				MARKETING_VERSION = 1.0;
+				APS_ENVIRONMENT = production;
+				CODE_SIGN_ENTITLEMENTS = OverlapPush.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = edu.wisc.overlap;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -396,6 +403,11 @@
 		B00000000000000000000002 /* OverlapCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = OverlapCore;
+		};
+		A0000000000000000000001B /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A00000000000000000000010 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

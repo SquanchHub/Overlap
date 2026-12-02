@@ -384,10 +384,30 @@ Add to Calendar is available to every participant when the shared session contai
 
 All 123 portable app logic tests passed, including bounds checks and a custom 60-minute session in Asia/Kolkata. The native test compiles the production EventKit bridge and exercises the new final-time flow. Native execution results are recorded below.
 
-Manual follow-up after review/merge: with two signed-in devices in one session, have the host choose and change a future Group slot or recommendation. Check the participant's banner and Home row. On either device, open Add to Calendar, inspect the start/end and time zone, cancel, then reopen and save if desired. Automated tests cancel to avoid creating personal calendar events. Notification delivery remains unimplemented pending the team's option A/B decision, so AC-15 is only partially complete.
+Manual follow-up after review/merge: with two signed-in devices in one session, have the host choose and change a future Group slot or recommendation. Check the participant's banner and Home row. On either device, open Add to Calendar, inspect the start/end and time zone, cancel, then reopen and save if desired. Automated tests cancel to avoid creating personal calendar events. Final-time push delivery is tracked under T-33. See the device verification steps below.
 
 Final combined result: **passed** on iPhone 17 / iOS 26.3. The native UI test confirmed cancellation makes no write, confirmed the time, checked the banner and Home row, reopened the session, opened Apple's New Event editor with the meeting title and cancelled back to the session. Native unit tests passed (the opt-in live Firebase check was skipped). The final confirmation uses an alert so Cancel stays explicit; the tagged alert action exposes nested accessibility buttons on iOS 26, so the test targets the inner button. All changed Swift files pass strict formatting; recursive lint retains the same 650 baseline diagnostic lines. Physical-device calendar saving and live two-device Firebase interaction remain manual follow-ups.
 
 ## T-32 icon consistency follow-up (Nov 20)
 
 The app uses the documented blue-and-green calendar artwork for its launcher icon and sign-in logo. The simulator build and direct asset compilation passed. AppIcon is an opaque 1024 × 1024 PNG; AppLogo matches the existing transparent XCodeIcon.png export byte for byte. Built metadata selects AppIcon for iPhone and iPad. Installed and launched on iPhone 17 / iOS 26.3 with fake services and visually checked the sign-in logo. LoginView passes strict formatting, and recursive lint retains 650 baseline diagnostic lines. Physical-device and Release-build execution were not verified. No new behavior tests were added for this asset-only change.
+
+### T-33 final-time push delivery (T-27, GitLab #23)
+
+Run `npm --prefix code/firebase/functions test` for the recipient and final-slot change tests.
+From `code/firebase`, run the Firestore rules suite with
+`firebase emulators:exec --only firestore --project demo-overlap "npm test"`.
+The rules tests check that a signed-in account can register and remove only its own push devices.
+On Dec 2, the simulator build passed, all four Cloud Function unit tests passed on Node 22,
+and all 66 Firestore rules tests passed. The Functions emulator loaded `onSessionFinalized`.
+
+Device verification pending. In a Firebase project with Blaze and an APNs credential for the test
+app, deploy the reviewed registration rules and `onSessionFinalized` function. Run a signed build
+with the Push Notifications capability on a host and participant device. Create and join a test
+session, allow notifications when prompted, and confirm registration at
+`users/{uid}/pushDevices/{installationID}`. Put the participant app in the background, choose a
+future slot, and confirm that the participant gets a notification and the host does not. Repeat
+with the participant app closed and a different slot. Open Overlap and verify the session banner
+and Home show the new time. Also verify a denied notification permission only affects alerts,
+and sign out on the participant device before confirming another time to check registration
+cleanup. Simulator and emulator runs do not establish APNs delivery.
