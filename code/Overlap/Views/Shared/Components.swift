@@ -1,22 +1,45 @@
 import SwiftUI
 
+// T-29 accessibility pass (secondary text, disabled buttons, 48 pt targets): Claude Code
+// (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
+
 enum Palette {
     static let background = Color(uiColor: .systemBackground)
     static let surface = Color(uiColor: .secondarySystemBackground)
     static let ink = Color.primary
     static let border = Color.primary.opacity(0.22)
+    /// Secondary text. The system `.secondary` style is about 3.4:1 on white, below the 4.5:1
+    /// AC-16 needs, so this named color is used instead (design.md §2.3).
+    static let secondaryInk = Color("SecondaryText")
+}
+
+extension View {
+    /// Grows a small control to the 48 × 48 pt minimum (QR-03) and makes the whole area tappable.
+    /// Apply it to a button's label, not the button, so the hit area grows too.
+    func tapTarget() -> some View {
+        frame(minWidth: 48, minHeight: 48).contentShape(Rectangle())
+    }
 }
 
 struct ActionStyle: ButtonStyle {
     var primary = true
+    /// Every disabled action looks the same: a gray card with a dashed border. Its text keeps
+    /// 4.5:1 contrast instead of fading, so views don't add their own opacity (T-29).
+    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let filled = primary && isEnabled
+        return configuration.label
             .font(.body.weight(.semibold))
             .frame(maxWidth: .infinity, minHeight: 28)
             .padding(14)
-            .foregroundStyle(primary ? Palette.background : Palette.ink)
-            .background(primary ? Palette.ink : Palette.background, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.ink.opacity(primary ? 0 : 0.55), lineWidth: 1.5))
+            .foregroundStyle(isEnabled ? (filled ? Palette.background : Palette.ink) : Palette.secondaryInk)
+            .background(
+                isEnabled ? (filled ? Palette.ink : Palette.background) : Palette.surface,
+                in: RoundedRectangle(cornerRadius: 14))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14).strokeBorder(
+                    isEnabled ? Palette.ink.opacity(filled ? 0 : 0.55) : Palette.border,
+                    style: StrokeStyle(lineWidth: 1.5, dash: isEnabled ? [] : [6, 4])))
             .opacity(configuration.isPressed ? 0.65 : 1)
     }
 }
@@ -36,13 +59,33 @@ struct Page<Content: View>: View {
 
 struct Field<Content: View>: View {
     var title: String
+    /// Focuses the field when the box around it is tapped, so the whole 54 pt box is the target.
+    var onTap: (() -> Void)? = nil
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.subheadline.weight(.semibold))
-            content.padding(14).frame(minHeight: 54)
+            // The field itself fills the box, so tapping anywhere in it focuses the field.
+            content.frame(maxWidth: .infinity, minHeight: 48).padding(.horizontal, 14).padding(.vertical, 3)
                 .background(Palette.background, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border, lineWidth: 1.5))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .onTapGesture { onTap?() }
+        }
+    }
+}
+
+/// An HStack that becomes a VStack from the xxLarge text size up. `ViewThatFits` is not used
+/// for this because the accessibility audit found its text doesn't scale fully (T-29).
+struct AdaptiveStack<Content: View>: View {
+    var spacing: CGFloat = 8
+    @ViewBuilder var content: Content
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    var body: some View {
+        if dynamicTypeSize >= .xxLarge {
+            VStack(alignment: .leading, spacing: spacing) { content }
+        } else {
+            HStack(spacing: spacing) { content }
         }
     }
 }
@@ -61,7 +104,7 @@ struct Note: View {
     var text: String
     var symbol = "info.circle"
     var body: some View {
-        Label(text, systemImage: symbol).font(.subheadline).foregroundStyle(.secondary)
+        Label(text, systemImage: symbol).font(.subheadline).foregroundStyle(Palette.secondaryInk)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -80,7 +123,7 @@ struct CodeCard: View {
                 Text(code).font(.title2.monospaced().weight(.bold)).tracking(4).textSelection(.enabled)
                 Spacer()
                 Button { UIPasteboard.general.string = code; copied = true } label: {
-                    Image(systemName: copied ? "checkmark" : "square.on.square").frame(width: 48, height: 48)
+                    Image(systemName: copied ? "checkmark" : "square.on.square").tapTarget()
                 }.accessibilityLabel(copied ? "Code copied" : "Copy session code")
             }
         }

@@ -1,6 +1,8 @@
 import OverlapCore
 import SwiftUI
 
+// T-29 accessibility pass: Claude Code (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
+
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
 
 /// One upcoming session on Home or the Sessions tab (design.md §2.2 Home): name, dates,
@@ -23,7 +25,7 @@ struct UpcomingSessionRow: View {
           if isHost { hostBadge }
         }
       }
-      Text(verbatim: text.dateRange).font(.subheadline).foregroundStyle(.secondary)
+      Text(verbatim: text.dateRange).font(.subheadline).foregroundStyle(Palette.secondaryInk)
       if let final = text.finalTime {
         Label(String(localized: "home.row.final \(final)"), systemImage: "star.fill")
           .font(.subheadline.weight(.semibold))

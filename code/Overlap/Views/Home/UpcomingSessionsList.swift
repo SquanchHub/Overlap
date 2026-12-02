@@ -1,5 +1,7 @@
 import SwiftUI
 
+// T-29 accessibility pass: Claude Code (Claude Opus 5.5); see docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
+
 // AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-11-19-vincent-zhou-t22-session-screen.md.
 
 /// The upcoming-session rows shared by Home and the Sessions tab, with the offline banner,
@@ -22,7 +24,7 @@ struct UpcomingSessionsList: View {
       if model.isLoading {
         ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("home.loading")
       } else if model.sessions.isEmpty && model.errorMessage == nil {
-        Card { Text("home.empty").foregroundStyle(.secondary) }
+        Card { Text("home.empty").foregroundStyle(Palette.secondaryInk) }
           .accessibilityIdentifier("home.empty")
       }
       ForEach(limit.map { Array(model.sessions.prefix($0)) } ?? model.sessions) { session in
