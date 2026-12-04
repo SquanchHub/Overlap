@@ -36,6 +36,7 @@ Every M4 task with an owner on its GitLab issue is listed here. Each team member
 | T-33 | Send final-time FCM push alerts for T-27. Verify with a participant app in the background and after closing it. | US-02, US-05: AC-15 | Kush Arora | #23; `feature/T-33-final-time-push` |
 | T-34 | Add private busy blocks to Calendar and use them to prefill editable host availability for new sessions. | US-03, US-04: AC-14 | Kush Arora | `feature/T-34-calendar-busy-drafts` |
 | T-35 | Friends and display names ([design.md §4.10](./design.md#410-friends-and-display-names-t-35-m4)): users set a name the first time they sign in and can change it in Account; add friends by email (instant and mutual) on the Friends tab, shown by name; select friends on Start Session to add them as participants, alongside the code and **Send Invite**. Core models, rules with emulator tests, fake and Firestore services, and ViewModel tests. Needs a Mac build and a rules deploy before it works in the live app. | US-08: AC-18, AC-19, AC-20 | Arsalan Ahmad | Issue: to be created; `feature/T-35-friends` |
+| T-36 | Let hosts delete sessions and participants leave. Confirm destructive actions and update session membership and availability atomically. | AC-21 | Kush Arora | `feature/T-36-delete-leave-session` |
 
 ## Next (M4 stretch, due Dec 4)
 

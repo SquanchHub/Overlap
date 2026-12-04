@@ -45,6 +45,16 @@ final class FakeAvailabilityDatabase: @unchecked Sendable {
     }
   }
 
+  func removeUsers(_ userIDs: [String], sessionID: String) {
+    lock.withLock {
+      for userID in userIDs {
+        records[sessionID]?.removeValue(forKey: userID)
+        pending[sessionID]?.remove(userID)
+      }
+      publish(sessionID)
+    }
+  }
+
   /// Simulates the server acknowledging every queued write.
   func acknowledgePendingWrites() {
     lock.withLock {

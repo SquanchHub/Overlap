@@ -6,6 +6,7 @@ struct FakeSessionService: SessionService {
   let auth: any AuthService
   let database: FakeSessionDatabase
   let connectivity: any ConnectivityMonitor
+  var availabilityDatabase: FakeAvailabilityDatabase?
   var codeGenerator: @Sendable () -> String = { SessionCode.generate() }
   /// Whether the second user is in the first one's friends list (T-35). `AppServices.fake`
   /// wires it to `FakePeopleDatabase`; the default treats nobody as a friend.
@@ -33,6 +34,13 @@ struct FakeSessionService: SessionService {
     guard isFriend(uid, userID) else { throw SessionError.noAccess }
     try Task.checkCancellation()
     try database.addParticipant(id: sessionID, participantID: userID, hostID: uid)
+  }
+
+  func removeSession(id: String, action: SessionRemoval) async throws {
+    let uid = try requireOnlineUser()
+    try Task.checkCancellation()
+    let removed = try database.remove(id: id, action: action, userID: uid)
+    availabilityDatabase?.removeUsers(removed, sessionID: id)
   }
 
   func sessions(for userID: String) -> AsyncThrowingStream<[Session], Error> {

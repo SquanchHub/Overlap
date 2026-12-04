@@ -80,6 +80,7 @@
 | AC-18 | Display name | The first time a user signs in, the app asks for their name before showing Home. The name can be changed later from Account. Friends lists show this name, never the email address. | US-08 | Nice to have |
 | AC-19 | Add a friend by email | Entering the exact email of another Overlap account on the Friends tab adds each user to the other's friends list, shown by name. An email with no account, or the user's own email, shows an error and adds no one. | US-08 | Nice to have |
 | AC-20 | Add friends to a new session | On Start Session, the host can select friends before tapping **Create**. Each selected friend becomes a participant and sees the session on Home without entering a code. The session code and **Send Invite** still work for everyone else. | US-02, US-08 | Nice to have |
+| AC-21 | Delete or leave a session | A host can delete a session for everyone. A participant can leave and remove their confirmed availability. Both actions ask for confirmation and remove the session from the affected Home lists. A deleted session's join code stops working. | US-01, US-02 | Nice to have |
 
 For a new session, the host can prefill their draft using busy blocks from Overlap Calendar.
 The draft is editable before confirmation. Existing Calendar free-time marks retain their meaning.

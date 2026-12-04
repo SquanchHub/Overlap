@@ -878,6 +878,18 @@ Errors use `FriendError`: `invalidEmail`, `noAccount`, `isYou`, `invalidName`, `
 - **Friends tab (AC-19).** `FriendsViewModel`: `loadState`, `friends`, `email`, `isAdding`, `message`, `errorMessage`; `start()`, `addTapped()`, `removeTapped(id:)`. The screen shows an email field and **Add** (`friends.email`, `friends.add`), the list of names (`friends.row.<n>`) with a remove button on each, and the empty state when there are none.
 - **Start Session (AC-20).** `StartSessionViewModel` gains `friends`, `selectedFriendIDs`, and `toggleFriend(id:)`. The form lists friends with checkmarks (`start.friend.<n>`); with no friends it says to add some on the Friends tab. After `createSession`, it calls `addParticipant` for each selected friend. If some fail, the session is still created and the created screen says how many couldn't be added, so the host can send the code instead. The created screen keeps the code, **Copy**, **Send Invite**, and **Open**, and lists the friends that were added.
 
+### 4.11 Delete or leave a session (T-36)
+
+The Session toolbar offers **Delete session** to the host or **Leave session** to other participants.
+The user confirms the action. A successful request returns them to the tab they came from and clears their local draft.
+A failed request shows an error and allows a retry. Both actions require a connection.
+
+The host deletes the session, its join-code mapping, and the current participants’ confirmed
+availability documents in one Firestore transaction. A participant removes only their own membership
+and availability in one transaction. They can join again with the same code or be added by the host.
+Rules enforce the roles and coupled writes. The Home query reflects both changes through its
+existing listener. Personal calendar marks stay private and are unaffected.
+
 ## 5. Tech Stack
 
 Libraries and frameworks the app uses. Development tools, language, and SDK versions are listed in the [README](./README.md#setup).
