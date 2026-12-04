@@ -7,6 +7,7 @@ import SwiftUI
 // docs/ai-assistance/2026-11-29-vincent-zhou-t29-accessibility.md.
 struct HomeView: View {
   @EnvironmentObject private var backend: SessionStore
+  @Environment(ProfileViewModel.self) private var profile: ProfileViewModel?
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let model: HomeViewModel
   @Binding var path: [Route]
@@ -26,7 +27,10 @@ struct HomeView: View {
           headerActions
         }
       }
-      Text("Hi, \(backend.firstName). What are we planning?").foregroundStyle(Palette.secondaryInk)
+      // T-35: the saved name once there is one; AI assistance: Claude (Claude Opus 5.5), see
+      // docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+      Text("Hi, \(profile?.firstName ?? backend.firstName). What are we planning?")
+        .foregroundStyle(Palette.secondaryInk)
       VStack(spacing: 12) {
         Button {
           path.append(.start([]))

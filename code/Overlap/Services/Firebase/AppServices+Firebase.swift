@@ -16,6 +16,9 @@ extension AppServices {
         auth: auth, database: database, connectivity: connectivity),
       drafts: UserDefaultsDraftStore(),
       // T-25a; AI assistance: docs/ai-assistance/2026-11-29-vincent-zhou-t25a-calendar-import.md.
-      calendar: EventKitCalendarService())
+      calendar: EventKitCalendarService(),
+      // T-35; AI assistance: docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+      profiles: FirestoreProfileService(auth: auth, database: database, connectivity: connectivity),
+      friends: FirestoreFriendService(auth: auth, database: database, connectivity: connectivity))
   }
 }

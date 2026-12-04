@@ -94,6 +94,21 @@ final class FirestoreSessionService: SessionService, @unchecked Sendable {
     } catch { throw mapped(error) }
   }
 
+  /// T-35: one `arrayUnion` per friend, so the rules can check that the new uid is the host's
+  /// friend. AI assistance: Claude (Claude Opus 5.5); see
+  /// docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+  func addParticipant(sessionID: String, userID: String) async throws {
+    let (database, uid) = try onlineContext()
+    guard Self.validDocumentID(sessionID), Self.validDocumentID(userID), userID != uid else {
+      throw SessionError.invalidInput
+    }
+    do {
+      try Task.checkCancellation()
+      try await database.collection("sessions").document(sessionID)
+        .updateData(["participantIds": FieldValue.arrayUnion([userID])])
+    } catch { throw mapped(error) }
+  }
+
   func sessions(for userID: String) -> AsyncThrowingStream<[Session], Error> {
     listen(userID: userID) { database, uid, continuation in
       database.collection("sessions").whereField("participantIds", arrayContains: uid)

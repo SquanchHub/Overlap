@@ -64,6 +64,20 @@ final class FakeSessionDatabase: @unchecked Sendable {
     }
   }
 
+  /// The host adds one friend (T-35). The caller checks the friendship, as the rules do.
+  /// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+  func addParticipant(id: String, participantID: String, hostID: String) throws {
+    try lock.withLock {
+      guard var session = records[id] else { throw SessionError.notFound }
+      guard session.hostId == hostID else { throw SessionError.noAccess }
+      if session.participantIds.contains(participantID) { return }
+      guard session.participantIds.count < 200 else { throw SessionError.full }
+      session.participantIds.append(participantID)
+      records[id] = session
+      publish()
+    }
+  }
+
   func finalize(id: String, slot: Int, userID: String) throws {
     try lock.withLock {
       guard var session = records[id] else { throw SessionError.notFound }

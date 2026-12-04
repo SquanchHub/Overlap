@@ -9,6 +9,25 @@ service cloud.firestore {
     match /users/{userId} {
       allow read, write: if signedIn() && me() == userId;
 
+      // T-35: friends list. Adding a friend is one batch that writes both sides; either person
+      // can remove the link. See design.md §4.10.
+      // AI assistance: see docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+      match /friends/{friendId} {
+        allow read: if signedIn() && me() == userId;
+        allow create: if signedIn()
+          && userId != friendId
+          && request.resource.data.keys().hasOnly(['friendId', 'addedAt'])
+          && request.resource.data.keys().hasAll(['friendId', 'addedAt'])
+          && request.resource.data.friendId == friendId
+          && request.resource.data.addedAt == request.time
+          && existsAfter(/databases/$(db)/documents/profiles/$(friendId))
+          && (me() == userId
+            || (me() == friendId
+              && existsAfter(/databases/$(db)/documents/users/$(friendId)/friends/$(userId))));
+        allow update: if false;
+        allow delete: if signedIn() && (me() == userId || me() == friendId);
+      }
+
       match /pushDevices/{installationID} {
         allow read, delete: if signedIn() && me() == userId;
         allow create, update: if signedIn() && me() == userId
@@ -17,6 +36,35 @@ service cloud.firestore {
           && request.resource.data.token.size() > 0
           && request.resource.data.token.size() <= 4096;
       }
+    }
+
+    // T-35: the name friends see. Never holds the email. See design.md §4.10.
+    // AI assistance: see docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+    match /profiles/{userId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn()
+        && me() == userId
+        && request.resource.data.keys().hasOnly(['userId', 'displayName'])
+        && request.resource.data.keys().hasAll(['userId', 'displayName'])
+        && request.resource.data.userId == me()
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 40;
+      allow delete: if false;
+    }
+
+    // T-35: look an account up by its exact sign-in email; the index can't be listed.
+    match /emailIndex/{email} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn()
+        && request.auth.token.email is string
+        && email == request.auth.token.email.lower()
+        && request.resource.data.keys().hasOnly(['userId'])
+        && request.resource.data.userId == me()
+        && (resource == null || resource.data.userId == me());
+      allow delete: if signedIn() && resource.data.userId == me();
     }
 
     function validCalendarWrite(userId) {
@@ -91,6 +139,16 @@ service cloud.firestore {
           && request.resource.data.participantIds.size()
                == request.resource.data.participantIds.toSet().size()
           && request.resource.data.participantIds.size() <= 200)
+        ||
+        // T-35: the host adds one friend, appended to participantIds (as arrayUnion does).
+        (resource.data.hostId == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participantIds'])
+          && request.resource.data.participantIds.size() == resource.data.participantIds.size() + 1
+          && request.resource.data.participantIds.size() <= 200
+          && request.resource.data.participantIds
+               == resource.data.participantIds.concat([request.resource.data.participantIds[request.resource.data.participantIds.size() - 1]])
+          && !(request.resource.data.participantIds[request.resource.data.participantIds.size() - 1] in resource.data.participantIds)
+          && exists(/databases/$(db)/documents/users/$(me())/friends/$(request.resource.data.participantIds[request.resource.data.participantIds.size() - 1])))
         ||
         // Host picks or changes the final time.
         (resource.data.hostId == me()

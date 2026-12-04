@@ -214,8 +214,13 @@ final class AccessibilityAuditUITests: XCTestCase {
       return true
     }
     let app = XCUIApplication()
+    // T-35: -skipNamePrompt skips the first-time name prompt. AI assistance: Claude (Claude Opus 5.5);
+    // see docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
     app.launchArguments =
-      ["-useFakeServices", "-uiTestSession", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+      [
+        "-useFakeServices", "-uiTestSession", "-skipNamePrompt", "-AppleLanguages", "(en)",
+        "-AppleLocale", "en_US",
+      ]
       + arguments
     app.launch()
     XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 20))
