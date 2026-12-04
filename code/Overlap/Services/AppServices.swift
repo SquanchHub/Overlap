@@ -26,7 +26,9 @@ struct AppServices: Sendable {
     calendar: any CalendarService = FakeCalendarService(),
     people: FakePeopleDatabase = FakePeopleDatabase()
   ) -> AppServices {
-    var sessions = FakeSessionService(auth: auth, database: database, connectivity: connectivity)
+    var sessions = FakeSessionService(
+      auth: auth, database: database, connectivity: connectivity,
+      availabilityDatabase: availabilityDatabase)
     sessions.isFriend = { people.areFriends($0, $1) }
     return AppServices(
       auth: auth,

@@ -697,3 +697,76 @@ describe('Friends and display names (T-35)', () => {
     });
   });
 });
+
+describe('session deletion and leaving', () => {
+  const sessionId = 'removable';
+  const code = 'K7MQ2X';
+
+  async function seed(participants: string[]) {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'sessions', sessionId), {
+        ...validSessionData(sessionId, 'host', code), participantIds: participants,
+      });
+      batch.set(doc(db, 'sessionCodes', code), { sessionId });
+      batch.set(doc(db, 'sessions', sessionId, 'availability', 'guest'), {
+        userId: 'guest', slots: [1], confirmedAt: new Date(), source: 'manual',
+      });
+      await batch.commit();
+    });
+  }
+
+  test('a participant leaves only themselves and removes their availability together', async () => {
+    await seed(['host', 'guest', 'other']);
+    const db = testEnv.authenticatedContext('guest').firestore();
+    const session = doc(db, 'sessions', sessionId);
+    const availability = doc(session, 'availability', 'guest');
+    await assertFails(updateDoc(session, { participantIds: ['host', 'other'] }));
+    await assertFails(deleteDoc(availability));
+    const invalid = writeBatch(db);
+    invalid.update(session, { participantIds: ['host'] });
+    invalid.delete(availability);
+    await assertFails(invalid.commit());
+
+    const leave = writeBatch(db);
+    leave.update(session, { participantIds: ['host', 'other'] });
+    leave.delete(availability);
+    await assertSucceeds(leave.commit());
+    await assertFails(getDoc(session));
+
+    const host = testEnv.authenticatedContext('host').firestore();
+    const hostSession = doc(host, 'sessions', sessionId);
+    expect((await getDoc(hostSession)).data()?.participantIds).toEqual(['host', 'other']);
+    expect((await getDoc(doc(hostSession, 'availability', 'guest'))).exists()).toBe(false);
+    expect((await getDoc(doc(db, 'sessionCodes', code))).exists()).toBe(true);
+  });
+
+  test('only the host can delete the session and code, including a full session', async () => {
+    const participants = ['host', 'guest', ...Array.from({ length: 198 }, (_, i) => `member-${i}`)];
+    await seed(participants);
+    const guest = testEnv.authenticatedContext('guest').firestore();
+    const denied = writeBatch(guest);
+    denied.delete(doc(guest, 'sessions', sessionId));
+    denied.delete(doc(guest, 'sessionCodes', code));
+    await assertFails(denied.commit());
+
+    const host = testEnv.authenticatedContext('host').firestore();
+    const session = doc(host, 'sessions', sessionId);
+    const joinCode = doc(host, 'sessionCodes', code);
+    await assertFails(deleteDoc(session));
+    await assertFails(deleteDoc(joinCode));
+    await assertFails(updateDoc(session, { participantIds: participants.slice(1) }));
+    const remove = writeBatch(host);
+    for (const userId of participants) remove.delete(doc(session, 'availability', userId));
+    remove.delete(joinCode);
+    remove.delete(session);
+    await assertSucceeds(remove.commit());
+    expect((await getDoc(joinCode)).exists()).toBe(false);
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      expect((await getDoc(doc(db, 'sessions', sessionId))).exists()).toBe(false);
+      expect((await getDoc(doc(db, 'sessions', sessionId, 'availability', 'guest'))).exists()).toBe(false);
+    });
+  });
+});

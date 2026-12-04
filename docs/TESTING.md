@@ -431,3 +431,16 @@ device that a busy block persists after relaunch, the Start Session preview refl
 date range, and the matching My Times slot is unselected. Toggle that slot in My Times, confirm,
 and verify the Calendar busy block stays unchanged. Also verify the Free view still shows marks
 created by older app versions.
+
+### T-36 delete or leave a session
+
+The iOS unit suite passed 161 tests and the Firestore emulator suite passed 81 tests.
+The new cases verify that leaving removes only the caller and their confirmed availability,
+that a non-host cannot delete, and that the host can atomically delete a 200-member session
+with its join code and availability.
+
+After the reviewed rules are deployed, test on two devices. As a participant, leave a session
+after confirming availability and verify your Home list and the host's group counts update.
+Rejoin using the same invite code. Then delete the session as host and verify it disappears
+for both accounts and its invite code is rejected. Cancel each confirmation once to check
+that it leaves the session unchanged.

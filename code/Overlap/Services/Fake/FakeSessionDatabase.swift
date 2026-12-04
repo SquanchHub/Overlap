@@ -78,6 +78,28 @@ final class FakeSessionDatabase: @unchecked Sendable {
     }
   }
 
+  func remove(id: String, action: SessionRemoval, userID: String) throws -> [String] {
+    try lock.withLock {
+      guard var session = records[id] else { throw SessionError.notFound }
+      let removedUsers: [String]
+      switch action {
+      case .delete:
+        guard session.hostId == userID else { throw SessionError.noAccess }
+        removedUsers = session.participantIds
+        records[id] = nil
+      case .leave:
+        guard session.hostId != userID, session.participantIds.contains(userID) else {
+          throw SessionError.noAccess
+        }
+        session.participantIds.removeAll { $0 == userID }
+        removedUsers = [userID]
+        records[id] = session
+      }
+      publish()
+      return removedUsers
+    }
+  }
+
   func finalize(id: String, slot: Int, userID: String) throws {
     try lock.withLock {
       guard var session = records[id] else { throw SessionError.notFound }
