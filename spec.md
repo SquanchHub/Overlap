@@ -54,6 +54,7 @@
 | US-05 | As an organizer of a large group (for example, a club event or a protest), I want to see when most people are available so that I can pick a time that works for the largest number of people. | Must have |
 | US-06 | As a user with low vision, I want a high-contrast interface that still works at large text sizes so that I can read and mark the availability grid. | Should have |
 | US-07 | As a user, I want an account that remembers my sessions and availability so that I can return to a session later, or from another device. | Must have |
+| US-08 | As a user, I want to save the people I plan with as friends, shown by name, so that I can add them to a new session without sending each of them a code. | Nice to have |
 
 ## 3. Acceptance Criteria
 
@@ -76,6 +77,9 @@
 | AC-15 | Pick a time and alert participants | The host picks a final time slot. Every participant receives a notification with the event name and the chosen time, and the session on Home shows that time. | US-02, US-05 | Should have |
 | AC-16 | Large text and contrast | At the largest accessibility text size, every screen's text stays readable, nothing is cut off or overlapping, and all actions can still be reached. Text meets a 4.5:1 contrast ratio. | US-06 | Should have |
 | AC-17 | Import personal calendar | After the user grants calendar permission and taps **Import from Calendar**, every slot that overlaps a busy event in their calendars is pre-marked as unavailable, and every other slot in the session's grid is pre-marked as available. Nothing is saved until they tap **Confirm**. If the user denies permission, they can still mark times by hand, with no error. | US-03 | Nice to have |
+| AC-18 | Display name | The first time a user signs in, the app asks for their name before showing Home. The name can be changed later from Account. Friends lists show this name, never the email address. | US-08 | Nice to have |
+| AC-19 | Add a friend by email | Entering the exact email of another Overlap account on the Friends tab adds each user to the other's friends list, shown by name. An email with no account, or the user's own email, shows an error and adds no one. | US-08 | Nice to have |
+| AC-20 | Add friends to a new session | On Start Session, the host can select friends before tapping **Create**. Each selected friend becomes a participant and sees the session on Home without entering a code. The session code and **Send Invite** still work for everyone else. | US-02, US-08 | Nice to have |
 
 For a new session, the host can prefill their draft using busy blocks from Overlap Calendar.
 The draft is editable before confirmation. Existing Calendar free-time marks retain their meaning.
