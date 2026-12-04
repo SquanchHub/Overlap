@@ -18,6 +18,9 @@ Package.resolved
 # Firebase config with API keys: get it from a teammate, never commit it
 GoogleService-Info.plist
 
+# Apple APNs private keys
+*.p8
+
 # Firebase CLI and emulators
 .firebase/
 firebase-debug.log*
