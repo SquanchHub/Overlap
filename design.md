@@ -822,8 +822,73 @@ Sessions today are M1 mock data. `SessionStore` keeps `PlanningSession` values i
 
 **Rules for the handover:**
 - **No migration.** Mock sessions already saved on a phone are not copied to Firestore. T-22 stops reading `overlap.sessions` and deletes that key at launch (done). The T-14 rule in [§1](#1-architecture-overview) about rewriting email-based IDs in local sessions is removed along with them. **(proposed)**
-- **Friends tab.** The Friends tab and the friend picker on Start Session are not part of the spec. In M3 they stay as mock UI, and they don't add anyone to a Firestore session. People join only through a code or invite link (AC-06, AC-07).
+- **Friends tab.** The Friends tab and the friend picker on Start Session are not part of the spec. In M3 they stay as mock UI, and they don't add anyone to a Firestore session. People join only through a code or invite link (AC-06, AC-07). **Superseded in M4 by T-35:** see [§4.10](#410-friends-and-display-names-t-35-m4).
 - **Fakes first.** Every new service ships with a fake in `Services/Fake/` in the same merge request, so `-useFakeServices` UI tests and Windows teammates are never blocked by Firestore.
+
+### 4.10 Friends and display names (T-35, M4)
+
+Implements US-08 and AC-18 to AC-20. Decided with Arsalan Ahmad on Dec 3: friends are found by **email**, every user has a **display name**, adding a friend is **instant and mutual** (no request to accept), and friends picked on Start Session are **added directly** as participants. The session code and **Send Invite** stay as they are.
+
+**New Firestore data:**
+
+| Path | Document ID | Fields | Written By | Read By |
+|------|-------------|--------|------------|---------|
+| `profiles/{uid}` | Firebase Auth uid | `userId: String`, `displayName: String` (1–40 characters after trimming) | The user | Any signed-in user, one document at a time (`get`; no `list`) |
+| `emailIndex/{email}` | The account's email, lowercased | `userId: String` | The user, for their own sign-in email only, in the same batch as their profile | Any signed-in user, one document at a time (`get`; no `list`), so an email can be looked up but the index can't be browsed |
+| `users/{uid}/friends/{friendUid}` | The friend's uid | `friendId: String`, `addedAt: Timestamp` | Either user (see the rules below) | The owner of the list |
+
+The email is never stored in `profiles`, so friends see only names. `users/{uid}` (which holds the email) stays owner-only.
+
+**Rules:**
+- `profiles/{uid}`: create and update only by that user, with only `userId` and `displayName`, `userId == uid`, and a 1–40 character name. No delete.
+- `emailIndex/{email}`: create and update only when `email == request.auth.token.email.lower()` and `userId == me()`. Delete only by the same user. No update to another uid.
+- `users/{a}/friends/{b}`: read by `a`. Create when the fields are exactly `friendId == b` and `addedAt == request.time`, `a != b`, `profiles/b` exists (after the write), and either `me() == a`, or `me() == b` and the matching `users/b/friends/a` exists after the write. Adding a friend is one batch that writes both documents. Delete by `a` or `b`, so removing a friend removes both sides.
+- `sessions/{id}` gets one more update case, **host adds a friend**: only `participantIds` changes, the host is `me()`, the list grows by exactly one uid appended at the end (what `arrayUnion` does), that uid isn't already in it, it is in the host's friends list (`exists(users/me/friends/uid)`), and the list stays at 200 or fewer. Friends are added one write per friend, after the session is created.
+
+Knowing someone's exact email is enough to add them as a friend and then add them to sessions. That matches "instant and mutual"; a request-and-accept flow would replace the second write in the batch with a pending request.
+
+**`OverlapCore` additions:** `UserProfile` (`userId`, `displayName`), `FriendLink` (`friendId`, `addedAt`), `DisplayName.normalize(_:)` (trims and collapses spaces; `nil` if empty or over 40 characters), and `EmailAddress.normalize(_:)` (trims and lowercases; `nil` unless it has one `@` with text on both sides and no spaces). Each has Swift Testing tests.
+
+**Services (app target):**
+
+```swift
+protocol ProfileService: Sendable {
+    /// The signed-in user's profile; nil until they set a name.
+    func profile(userID: String) -> AsyncThrowingStream<UserProfile?, Error>
+    /// Writes profiles/{me} and emailIndex/{my email} in one batch.
+    func setDisplayName(_ name: String) async throws -> UserProfile
+}
+
+protocol FriendService: Sendable {
+    /// The signed-in user's friends with their current names, sorted by name.
+    func friends(userID: String) -> AsyncThrowingStream<[UserProfile], Error>
+    func addFriend(email: String) async throws -> UserProfile
+    func removeFriend(id: String) async throws
+}
+
+// SessionService gains:
+func addParticipant(sessionID: String, userID: String) async throws
+```
+
+Errors use `FriendError`: `invalidEmail`, `noAccount`, `isYou`, `invalidName`, `offline`, `unauthenticated`, `unavailable`. Writes need a connection, as creating a session does. Both protocols have fakes (`FakePeopleDatabase`, shared like `FakeSessionDatabase`) and Firestore implementations, and `AppServices` gains `profiles` and `friends`.
+
+**Screens and state:**
+- **Name prompt (AC-18).** `SessionStore` listens to the signed-in user's profile. While it is loaded and has no name, `RootView` shows a sheet that can't be swiped away: "What's your name?" with a text field (`name.field`) and **Continue** (`name.save`). Home's greeting and Account use `displayName` once it exists; until then they fall back to the start of the email, as before.
+- **Account.** Shows the name with an **Edit name** field and **Save** (`account.name`, `account.saveName`).
+- **Friends tab (AC-19).** `FriendsViewModel`: `loadState`, `friends`, `email`, `isAdding`, `message`, `errorMessage`; `start()`, `addTapped()`, `removeTapped(id:)`. The screen shows an email field and **Add** (`friends.email`, `friends.add`), the list of names (`friends.row.<n>`) with a remove button on each, and the empty state when there are none.
+- **Start Session (AC-20).** `StartSessionViewModel` gains `friends`, `selectedFriendIDs`, and `toggleFriend(id:)`. The form lists friends with checkmarks (`start.friend.<n>`); with no friends it says to add some on the Friends tab. After `createSession`, it calls `addParticipant` for each selected friend. If some fail, the session is still created and the created screen says how many couldn't be added, so the host can send the code instead. The created screen keeps the code, **Copy**, **Send Invite**, and **Open**, and lists the friends that were added.
+
+### 4.11 Delete or leave a session (T-36)
+
+The Session toolbar offers **Delete session** to the host or **Leave session** to other participants.
+The user confirms the action. A successful request returns them to the tab they came from and clears their local draft.
+A failed request shows an error and allows a retry. Both actions require a connection.
+
+The host deletes the session, its join-code mapping, and the current participants’ confirmed
+availability documents in one Firestore transaction. A participant removes only their own membership
+and availability in one transaction. They can join again with the same code or be added by the host.
+Rules enforce the roles and coupled writes. The Home query reflects both changes through its
+existing listener. Personal calendar marks stay private and are unaffected.
 
 ## 5. Tech Stack
 

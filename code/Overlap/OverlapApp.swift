@@ -56,6 +56,18 @@ struct RootView: View {
   @State private var showGuide = false
   @State private var invites = InviteRoutingState()
   @State private var suppressWelcomeForInvite = false
+  // T-35: the signed-in user's name, and the first-time name prompt (AC-18). AI assistance:
+  // Claude (Claude Opus 5.5); see docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+  @State private var profile: ProfileViewModel?
+  /// UI tests that sign up pass `-skipNamePrompt`, so they reach Home as before.
+  private var skipNamePrompt: Bool {
+    #if DEBUG
+      ProcessInfo.processInfo.arguments.contains("-skipNamePrompt")
+    #else
+      false
+    #endif
+  }
+  private var showsNamePrompt: Bool { profile?.needsName == true && !skipNamePrompt }
   var body: some View {
     Group {
       if backend.currentUserID == nil {
@@ -76,11 +88,11 @@ struct RootView: View {
           }
           .navigationDestination(for: Route.self) { route in
             switch route {
-            case .start:
+            case .start(let friendIDs):
               if let services, let busyCalendar, busyCalendar.userID == backend.userID {
                 StartSessionView(
                   services: services, userID: backend.userID, busyStore: busyCalendar.store,
-                  onOpen: openSession)
+                  friendIDs: friendIDs, onOpen: openSession)
               } else {
                 Text("start.failure")
               }
@@ -111,12 +123,23 @@ struct RootView: View {
           }
         }
         .id(backend.userID)
-        .sheet(isPresented: $showGuide) { NavigationStack { GuideView() } }
+        .environment(profile)
+        // The welcome guide waits until the user has a name, so the two never overlap.
+        .sheet(
+          isPresented: Binding(
+            get: { showGuide && !showsNamePrompt }, set: { showGuide = $0 })
+        ) { NavigationStack { GuideView() } }
+        .fullScreenCover(isPresented: Binding(get: { showsNamePrompt }, set: { _ in })) {
+          if let profile { NameSetupView(model: profile) }
+        }
       }
     }
     .onChange(of: backend.currentUserID, initial: true) { _, value in
       busyCalendar = value.map {
         ($0, AvailabilityServices.busyStore(userID: $0, email: backend.email ?? ""))
+      }
+      profile = value.flatMap { uid in
+        services.map { ProfileViewModel(userID: uid, services: $0) }
       }
       path = []
       tab = 0
@@ -129,6 +152,7 @@ struct RootView: View {
         path = [.join(code)]
       }
     }
+    .task(id: profile.map(ObjectIdentifier.init)) { await profile?.start() }
     .task(id: backend.currentUserID) {
       if backend.currentUserID != nil {
         await PushRegistration.register(requestPermission: false)

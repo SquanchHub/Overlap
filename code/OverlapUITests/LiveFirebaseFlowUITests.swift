@@ -84,7 +84,9 @@ final class LiveFirebaseFlowUITests: XCTestCase {
     try JSONEncoder().encode(emails).write(to: manifest, options: .atomic)
     let password = UUID().uuidString + "aA7!"
     let app = XCUIApplication()
-    app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    // T-35: -skipNamePrompt skips the first-time name prompt. AI assistance: Claude (Claude Opus 5.5);
+    // see docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+    app.launchArguments = ["-skipNamePrompt", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
     app.launch()
     if app.buttons["home.start"].waitForExistence(timeout: 3) { signOut(in: app) }
     authenticate(email: emails[0], password: password, creating: true, in: app)

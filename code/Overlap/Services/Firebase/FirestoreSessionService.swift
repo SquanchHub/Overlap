@@ -94,6 +94,21 @@ final class FirestoreSessionService: SessionService, @unchecked Sendable {
     } catch { throw mapped(error) }
   }
 
+  /// T-35: one `arrayUnion` per friend, so the rules can check that the new uid is the host's
+  /// friend. AI assistance: Claude (Claude Opus 5.5); see
+  /// docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+  func addParticipant(sessionID: String, userID: String) async throws {
+    let (database, uid) = try onlineContext()
+    guard Self.validDocumentID(sessionID), Self.validDocumentID(userID), userID != uid else {
+      throw SessionError.invalidInput
+    }
+    do {
+      try Task.checkCancellation()
+      try await database.collection("sessions").document(sessionID)
+        .updateData(["participantIds": FieldValue.arrayUnion([userID])])
+    } catch { throw mapped(error) }
+  }
+
   func sessions(for userID: String) -> AsyncThrowingStream<[Session], Error> {
     listen(userID: userID) { database, uid, continuation in
       database.collection("sessions").whereField("participantIds", arrayContains: uid)
@@ -150,6 +165,49 @@ final class FirestoreSessionService: SessionService, @unchecked Sendable {
         } catch { continuation.finish(throwing: error) }
       }
     }
+  }
+
+  // AI assistance: docs/ai-assistance/2026-12-03-kush-arora-t36-delete-leave-session.md.
+  func removeSession(id: String, action: SessionRemoval) async throws {
+    let (database, uid) = try onlineContext()
+    guard Self.validDocumentID(id) else { throw SessionError.invalidInput }
+    let sessionRef = database.collection("sessions").document(id)
+    do {
+      try await withCheckedThrowingContinuation {
+        (continuation: CheckedContinuation<Void, Error>) in
+        database.runTransaction({ transaction, errorPointer in
+          do {
+            guard self.auth.currentUserID == uid else { throw SessionError.unauthenticated }
+            let session = try Self.decode(transaction.getDocument(sessionRef))
+            let availability = sessionRef.collection("availability")
+            switch action {
+            case .delete:
+              guard session.hostId == uid else { throw SessionError.noAccess }
+              guard session.participantIds.allSatisfy(Self.validDocumentID) else {
+                throw SessionError.malformedData
+              }
+              for participant in session.participantIds {
+                transaction.deleteDocument(availability.document(participant))
+              }
+              transaction.deleteDocument(database.collection("sessionCodes").document(session.code))
+              transaction.deleteDocument(sessionRef)
+            case .leave:
+              guard session.hostId != uid, session.participantIds.contains(uid) else {
+                throw SessionError.noAccess
+              }
+              transaction.deleteDocument(availability.document(uid))
+              transaction.updateData(
+                ["participantIds": FieldValue.arrayRemove([uid])], forDocument: sessionRef)
+            }
+          } catch {
+            errorPointer?.pointee = error as NSError
+          }
+          return nil
+        }) { _, error in
+          if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+        }
+      }
+    } catch { throw mapped(error) }
   }
 
   func setFinalSlot(

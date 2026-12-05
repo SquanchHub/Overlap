@@ -10,11 +10,12 @@ struct FakeSessionServiceTests {
 
   private func service(
     _ uid: String?, database: FakeSessionDatabase = FakeSessionDatabase(), online: Bool = true,
-    code: String = "K7MQ2X"
+    code: String = "K7MQ2X", availability: FakeAvailabilityDatabase? = nil
   ) -> FakeSessionService {
     FakeSessionService(
       auth: FakeAuthService(currentUserID: uid), database: database,
-      connectivity: FakeConnectivityMonitor(isOnline: online), codeGenerator: { code })
+      connectivity: FakeConnectivityMonitor(isOnline: online), availabilityDatabase: availability,
+      codeGenerator: { code })
   }
 
   @Test func sharedClientsReceiveMembershipUpdates() async throws {
@@ -36,6 +37,32 @@ struct FakeSessionServiceTests {
     #expect(try await list.next() == [joined])
     let repeated = try await guest.joinSession(code: created.code)
     #expect(repeated == joined)
+  }
+
+  @Test func leavingCleansAvailabilityAndDeletingInvalidatesTheCode() async throws {
+    let database = FakeSessionDatabase()
+    let availability = FakeAvailabilityDatabase()
+    let host = service("host", database: database, availability: availability)
+    let guest = service("guest", database: database, availability: availability)
+
+    let session = try await host.createSession(name: "Study", grid: grid)
+    _ = try await guest.joinSession(code: session.code)
+    availability.write(
+      Availability(userId: "guest", slots: [1], confirmedAt: Date(), source: .manual),
+      sessionID: session.id, pending: false)
+    await #expect(throws: SessionError.noAccess) {
+      try await guest.removeSession(id: session.id, action: .delete)
+    }
+    try await guest.removeSession(id: session.id, action: .leave)
+    #expect(database.session(id: session.id)?.participantIds == ["host"])
+    #expect(availability.records(sessionID: session.id).isEmpty)
+
+    _ = try await guest.joinSession(code: session.code)
+    try await host.removeSession(id: session.id, action: .delete)
+    #expect(database.session(id: session.id) == nil)
+    await #expect(throws: SessionError.notFound) {
+      try await guest.joinSession(code: session.code)
+    }
   }
 
   @Test func validatesInputAuthenticationAndConnectivity() async throws {

@@ -43,6 +43,9 @@ Refer to criteria by ID; do not restate them here. Every must-have criterion nee
 | AC-09, AC-10 (T-21 session availability rules) | Rules (Vitest + Emulator) | `rules.test.ts`, "Session availability (T-21)": participants create, re-confirm, and confirm empty; participants get and list; non-participants and signed-out users can't read; no writing another participant's document, a mismatched `userId`, or as a non-participant; missing session denied; extra or missing fields, non-list or oversized `slots`, non-timestamp `confirmedAt`, unknown `source` rejected; 1344 slots accepted; no deletes | Pass (16 new tests; 56 in the file, Linux, Node 22). Weakening the read and participant checks makes 3 of them fail. | 2026-11-18 |
 | AC-09 to AC-11 (T-21 Session screen state) | Unit (Swift Testing) | `SessionViewModelTests`: loading waits for both first snapshots; draft from the draft store, then confirmed slots, then empty; toggling saves the draft and is ignored in group mode or out of range; Confirm writes the sorted slots, clears the draft, and switches to group mode; other participants' confirms update the counts live; your other device's confirm replaces the draft only without unconfirmed changes; non-participants get no access; offline confirm shows saved locally, then saved; the draft survives a new ViewModel; rejected or signed-out confirms keep the selection and show an error. `SessionAvailabilityServiceTests`: fake service access rules, pending writes, input checks, listener cleanup, and both draft stores | Pass (20 new tests, with the 9 `FakeSessionServiceTests`, in a Linux check package with a Firestore stand-in, Swift 6.3). Planting two ViewModel bugs made 3 tests fail. Not yet run on macOS (`swift test --package-path code`) or in Xcode; `FirestoreAvailabilityService` compiled only against the stand-in. | 2026-11-18 |
 | AC-13 (T-26 recommended times) | Unit (Swift Testing) | `RecommenderTests` in `OverlapCore`: fewer than two responded gives none; most free first and ties to the earlier slot; zero-count, past, and just-started slots skipped; limit of 3 and custom limits; invalid grid or mismatched counts; counts from `combine`. `SessionViewModelTests`: recommendations appear once two people confirm, update live with later confirms, and skip started slots with a fixed clock. `SessionGridFormatterTests`: the short row text | Pass on Linux, Swift 6.3: 7 new Core tests (119 in `OverlapCore`); 2 new ViewModel tests and 1 formatter test in a Linux check package with a Firestore stand-in. Planting three Recommender bugs (tie-break, started slot, one responder) made tests fail. Not yet run on macOS or in Xcode; the Best times rows in `SessionView` are not compiled or seen on a device yet. | 2026-11-19 |
+| AC-18 to AC-20 (T-35 friends, Core) | Unit (Swift Testing) | `FriendsCoreTests` in `OverlapCore`: display names trimmed, collapsed and capped at 40; name suggestions from the email; emails trimmed, lowercased and validated; friends sorted by name then ID without duplicates; `UserProfile` and `FriendLink` JSON round trips | Pass on Linux, Swift 6.3: 7 new tests (137 in `OverlapCore`). | 2026-12-03 |
+| AC-18 to AC-20 (T-35 friends, rules) | Rules (Vitest + Emulator) | `rules.test.ts`, "Friends and display names (T-35)": own profile only, 1–40 characters, no email field; one profile readable, no listing; email index only for your own lowercased sign-in email and not listable; adding a friend only as a two-sided batch, only to someone with a profile, never yourself, fixed fields; either friend removes both sides; the host adds one friend at a time, only friends, and joining by code still works | Pass: 79 tests (12 new) on the emulator, project `demo-overlap`, Node 22. Loosening three rules (host-friend check, two-sided batch, index listing) each made a test fail. Deployed to `overlap-b7f52` on Dec 3. The active rules matched GitLab main at verification. | 2026-12-03 |
+| AC-18 to AC-20 (T-35 friends, app logic) | Unit (Swift Testing) | `FriendsTests`: new users are asked for a name with an email suggestion; saving ends the prompt and makes the email findable; invalid and offline saves show errors; renames from another device; adding by email is mutual, by name, and live; unknown, own, and malformed emails add nobody; a name is needed first; removing is two-sided; offline and signed-out changes refused; picked friends become participants and see the session on Home; a refused add is counted and the session still created; picks of removed friends dropped; only the host adds, only friends | Pass on Linux, Swift 6.3: 14 new tests, with the existing Start Session, session, Home, and Join tests (71 in a Linux check package with a Firestore stand-in). Two planted bugs (friends not added, one-sided remove) made tests fail. Not run on macOS or in Xcode; the SwiftUI screens and Firestore services were not built against the real SDK. | 2026-12-03 |
 | AC-12 (T-19 session list) | Unit (Swift Testing) | `SessionListTests` in `OverlapCore`: upcoming session filtering by last day interval, exact boundary removal, sorting by start date and creation timestamp | Pass (2 original tests; malformed-grid regression added below) | 2026-11-12 |
 | None (T-14 startup) | Manual (simulator smoke test) | iPhone 17 Pro: launch without `GoogleService-Info.plist`; login screen renders and process remains running | Pass | 2026-11-05 |
 | AC-01, AC-02, AC-03 (live Firebase) | Manual | With the team's private configuration, create/sign-in to an account and inspect the corresponding `users/{uid}` profile; repeat across devices | Historical: configuration absent Nov 5. AC-01/AC-02 now pass in the Nov 19 live UI run; two-device AC-03 remains unverified. | 2026-11-05 |
@@ -408,9 +411,12 @@ The rules tests check that a signed-in account can register and remove only its 
 On Dec 2, the simulator build passed, all four Cloud Function unit tests passed on Node 22,
 and all 66 Firestore rules tests passed. The Functions emulator loaded `onSessionFinalized`.
 
-Device verification pending. In a Firebase project with Blaze and an APNs credential for the test
-app, deploy the reviewed registration rules and `onSessionFinalized` function. Run a signed build
-with the Push Notifications capability on a host and participant device. Create and join a test
+On Dec 2, Firebase accepted the development APNs key for `edu.wisc.overlap`.
+The push registration rules were deployed, and the Cloud Functions API reported
+`onSessionFinalized` active with a Firestore update trigger on `sessions/{sessionId}`.
+
+Device verification is still pending. Run a signed development build with the
+Push Notifications capability on a host and participant device. Create and join a test
 session, allow notifications when prompted, and confirm registration at
 `users/{uid}/pushDevices/{installationID}`. Put the participant app in the background, choose a
 future slot, and confirm that the participant gets a notification and the host does not. Repeat
@@ -423,8 +429,21 @@ cleanup. Simulator and emulator runs do not establish APNs delivery.
 
 The iOS unit tests cover separate Busy and Free marks, default prefill and opt-out, and keeping the
 prefilled draft unshared. The local Firestore rules suite verifies that only the owner can read and
-write busy blocks. Before merging, run the updated rules in a test Firebase project and verify on
-device that a busy block persists after relaunch, the Start Session preview reflects the selected
+write busy blocks. The busy calendar rules shipped with the Dec 3 Firestore release.
+Device verification is still pending. Verify that a busy block persists after relaunch, the Start Session preview reflects the selected
 date range, and the matching My Times slot is unselected. Toggle that slot in My Times, confirm,
 and verify the Calendar busy block stays unchanged. Also verify the Free view still shows marks
 created by older app versions.
+
+### T-36 delete or leave a session
+
+The iOS unit suite passed 161 tests and the Firestore emulator suite passed 81 tests.
+The new cases verify that leaving removes only the caller and their confirmed availability,
+that a non-host cannot delete, and that the host can atomically delete a 200-member session
+with its join code and availability.
+
+After the reviewed rules are deployed, test on two devices. As a participant, leave a session
+after confirming availability and verify your Home list and the host's group counts update.
+Rejoin using the same invite code. Then delete the session as host and verify it disappears
+for both accounts and its invite code is rejected. Cancel each confirmation once to check
+that it leaves the session unchanged.

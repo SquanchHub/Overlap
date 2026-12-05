@@ -6,7 +6,12 @@ struct FakeSessionService: SessionService {
   let auth: any AuthService
   let database: FakeSessionDatabase
   let connectivity: any ConnectivityMonitor
+  var availabilityDatabase: FakeAvailabilityDatabase?
   var codeGenerator: @Sendable () -> String = { SessionCode.generate() }
+  /// Whether the second user is in the first one's friends list (T-35). `AppServices.fake`
+  /// wires it to `FakePeopleDatabase`; the default treats nobody as a friend.
+  /// AI assistance: Claude (Claude Opus 5.5); see docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+  var isFriend: @Sendable (String, String) -> Bool = { _, _ in false }
 
   func createSession(name: String, grid: GridSpec) async throws -> Session {
     let uid = try requireOnlineUser()
@@ -21,6 +26,21 @@ struct FakeSessionService: SessionService {
     guard let normalized = SessionCode.normalize(code) else { throw SessionError.invalidInput }
     try Task.checkCancellation()
     return try database.join(code: normalized, userID: uid)
+  }
+
+  func addParticipant(sessionID: String, userID: String) async throws {
+    let uid = try requireOnlineUser()
+    guard !userID.isEmpty, userID != uid else { throw SessionError.invalidInput }
+    guard isFriend(uid, userID) else { throw SessionError.noAccess }
+    try Task.checkCancellation()
+    try database.addParticipant(id: sessionID, participantID: userID, hostID: uid)
+  }
+
+  func removeSession(id: String, action: SessionRemoval) async throws {
+    let uid = try requireOnlineUser()
+    try Task.checkCancellation()
+    let removed = try database.remove(id: id, action: action, userID: uid)
+    availabilityDatabase?.removeUsers(removed, sessionID: id)
   }
 
   func sessions(for userID: String) -> AsyncThrowingStream<[Session], Error> {

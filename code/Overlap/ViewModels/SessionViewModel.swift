@@ -35,6 +35,7 @@ final class SessionViewModel {
   private(set) var recommendations: [Recommendation] = []
   private(set) var isOnline: Bool
   private(set) var errorMessage: String?
+  private(set) var isRemoving = false
   private(set) var ownHasPendingWrites = false
   private(set) var pendingFinalSlot: Int?
   /// True after the user turned down calendar access; the screen shows a plain note (AC-17).
@@ -102,6 +103,23 @@ final class SessionViewModel {
     else { return }
     if draft.contains(slot) { draft.remove(slot) } else { draft.insert(slot) }
     services.drafts.save(draft, sessionID: sessionID, userID: userID)
+  }
+
+  func removeSession(_ action: SessionRemoval) async -> Bool {
+    guard !isRemoving else { return false }
+    isRemoving = true
+    errorMessage = nil
+    defer { isRemoving = false }
+    do {
+      try await services.sessions.removeSession(id: sessionID, action: action)
+      services.drafts.clear(sessionID: sessionID, userID: userID)
+      return true
+    } catch {
+      errorMessage =
+        (error as? SessionError) == .offline
+        ? String(localized: "session.remove.offline") : String(localized: "session.remove.failed")
+      return false
+    }
   }
 
   func canPick(slot: Int) -> Bool {

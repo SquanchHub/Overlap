@@ -4,6 +4,7 @@
 // Production app logic tests; the iOS app is built by Overlap.xcodeproj.
 // AI assistance: see docs/ai-assistance/2026-11-06-kush-arora-t16-slot-selection.md and
 // docs/ai-assistance/2026-11-18-arsalan-ahmad-t21-session-viewmodel.md.
+// T-35 files: docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
 import PackageDescription
 
 let package = Package(
@@ -36,6 +37,10 @@ let package = Package(
         "Services/Firebase/FirestoreAvailabilityDirectory.swift",
         "Services/Firebase/FirestoreDayMarksStore.swift",
         "Services/Firebase/FirestoreListenerToken.swift",
+        "Services/Firebase/FirestoreProfileService.swift",
+        "Services/Firebase/FirestoreFriendService.swift",
+        "Services/Firebase/FirestorePeopleStream.swift",
+        "Views/Account/NameSetupView.swift",
         "Services/Protocols/.gitkeep",
         "ViewModels/.gitkeep",
         "ViewModels/SessionStore.swift",
@@ -110,6 +115,16 @@ let package = Package(
         "Services/Fake/FakeAvailabilityDirectory.swift",
         "Services/Protocols/MarksSyncReporting.swift",
         "Services/Protocols/AvailabilityDirectory.swift",
+        "Services/Protocols/ProfileService.swift",
+        "Services/Protocols/FriendService.swift",
+        "Services/Protocols/FriendError.swift",
+        "Services/Fake/FakePeopleDatabase.swift",
+        "Services/Fake/FakeProfileService.swift",
+        "Services/Fake/FakeFriendService.swift",
+        "Services/Fake/UnavailablePeopleService.swift",
+        "ViewModels/ProfileViewModel.swift",
+        "ViewModels/FriendsViewModel.swift",
+        "ViewModels/FriendMessages.swift",
       ]),
     .testTarget(
       name: "OverlapTests",

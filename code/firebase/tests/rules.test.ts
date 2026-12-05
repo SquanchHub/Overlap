@@ -5,7 +5,7 @@ import {
   assertFails,
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, arrayUnion, collection, query, where, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, arrayUnion, collection, query, where, runTransaction, serverTimestamp, writeBatch } from 'firebase/firestore';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
@@ -562,5 +562,211 @@ describe('push device registrations', () => {
     const owner = doc(testEnv.authenticatedContext('user1').firestore(), 'users/user1/pushDevices/device1');
     await assertFails(setDoc(owner, { token: '' }));
     await assertFails(setDoc(owner, { token: 'test-token', other: true }));
+  });
+});
+
+// T-35: display names, email lookup, friends, and hosts adding friends to sessions (design.md §4.10).
+// AI assistance: see docs/ai-assistance/2026-12-03-arsalan-ahmad-t35-friends.md.
+describe('Friends and display names (T-35)', () => {
+  const db = (uid: string) =>
+    testEnv.authenticatedContext(uid, { email: `${uid}@wisc.edu` }).firestore();
+
+  async function seedProfiles(...uids: string[]) {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      for (const uid of uids) {
+        await setDoc(doc(context.firestore(), 'profiles', uid), { userId: uid, displayName: uid.toUpperCase() });
+      }
+    });
+  }
+
+  function addFriendBatch(from: string, to: string) {
+    const fromDb = db(from);
+    const batch = writeBatch(fromDb);
+    batch.set(doc(fromDb, 'users', from, 'friends', to), { friendId: to, addedAt: serverTimestamp() });
+    batch.set(doc(fromDb, 'users', to, 'friends', from), { friendId: from, addedAt: serverTimestamp() });
+    return batch.commit();
+  }
+
+  test('Users write only their own profile, with a 1-40 character name', async () => {
+    await assertSucceeds(setDoc(doc(db('user1'), 'profiles', 'user1'), { userId: 'user1', displayName: 'Arsalan' }));
+    await assertSucceeds(updateDoc(doc(db('user1'), 'profiles', 'user1'), { displayName: 'Arsalan Ahmad' }));
+    await assertFails(setDoc(doc(db('user2'), 'profiles', 'user1'), { userId: 'user1', displayName: 'Mallory' }));
+    await assertFails(setDoc(doc(db('user1'), 'profiles', 'user1'), { userId: 'user1', displayName: '' }));
+    await assertFails(setDoc(doc(db('user1'), 'profiles', 'user1'), { userId: 'user1', displayName: 'x'.repeat(41) }));
+    await assertFails(setDoc(doc(db('user1'), 'profiles', 'user1'), { userId: 'user1', displayName: 'A', email: 'user1@wisc.edu' }));
+    await assertFails(deleteDoc(doc(db('user1'), 'profiles', 'user1')));
+  });
+
+  test('Signed-in users can read one profile but not list them', async () => {
+    await seedProfiles('user1');
+    await assertSucceeds(getDoc(doc(db('user2'), 'profiles', 'user1')));
+    await assertFails(getDocs(collection(db('user2'), 'profiles')));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'profiles', 'user1')));
+  });
+
+  test('The email index holds only your own lowercased sign-in email', async () => {
+    const mixedCase = testEnv.authenticatedContext('user1', { email: 'User1@Wisc.edu' }).firestore();
+    await assertSucceeds(setDoc(doc(mixedCase, 'emailIndex', 'user1@wisc.edu'), { userId: 'user1' }));
+    await assertFails(setDoc(doc(mixedCase, 'emailIndex', 'User1@Wisc.edu'), { userId: 'user1' }));
+    await assertFails(setDoc(doc(db('user2'), 'emailIndex', 'user1@wisc.edu'), { userId: 'user2' }));
+    await assertFails(setDoc(doc(db('user2'), 'emailIndex', 'user2@wisc.edu'), { userId: 'user1' }));
+    await assertFails(setDoc(doc(db('user2'), 'emailIndex', 'user2@wisc.edu'), { userId: 'user2', name: 'x' }));
+  });
+
+  test('Anyone signed in can look up one email, but nobody can list the index', async () => {
+    await assertSucceeds(setDoc(doc(db('user1'), 'emailIndex', 'user1@wisc.edu'), { userId: 'user1' }));
+    await assertSucceeds(getDoc(doc(db('user2'), 'emailIndex', 'user1@wisc.edu')));
+    await assertSucceeds(getDoc(doc(db('user2'), 'emailIndex', 'nobody@wisc.edu')));
+    await assertFails(getDocs(collection(db('user2'), 'emailIndex')));
+    await assertFails(deleteDoc(doc(db('user2'), 'emailIndex', 'user1@wisc.edu')));
+    await assertSucceeds(deleteDoc(doc(db('user1'), 'emailIndex', 'user1@wisc.edu')));
+  });
+
+  test('Adding a friend writes both lists in one batch', async () => {
+    await seedProfiles('user1', 'user2');
+    await assertSucceeds(addFriendBatch('user1', 'user2'));
+    await assertSucceeds(getDoc(doc(db('user1'), 'users', 'user1', 'friends', 'user2')));
+    await assertSucceeds(getDocs(collection(db('user2'), 'users', 'user2', 'friends')));
+    await assertFails(getDocs(collection(db('user3'), 'users', 'user1', 'friends')));
+  });
+
+  test('You cannot put yourself in someone else\'s list without your side of the batch', async () => {
+    await seedProfiles('user1', 'user2');
+    await assertFails(setDoc(doc(db('user1'), 'users', 'user2', 'friends', 'user1'), { friendId: 'user1', addedAt: serverTimestamp() }));
+    // Nor write a third person's list, or link two other people.
+    await assertFails(setDoc(doc(db('user3'), 'users', 'user1', 'friends', 'user2'), { friendId: 'user2', addedAt: serverTimestamp() }));
+  });
+
+  test('Friends must have a profile, and you cannot friend yourself', async () => {
+    await seedProfiles('user1');
+    await assertFails(addFriendBatch('user1', 'ghost'));
+    await assertFails(setDoc(doc(db('user1'), 'users', 'user1', 'friends', 'user1'), { friendId: 'user1', addedAt: serverTimestamp() }));
+  });
+
+  test('Friend links have exactly the expected fields and cannot be edited', async () => {
+    await seedProfiles('user1', 'user2');
+    await assertFails(setDoc(doc(db('user1'), 'users', 'user1', 'friends', 'user2'), { friendId: 'user2', addedAt: new Date(0) }));
+    await assertFails(setDoc(doc(db('user1'), 'users', 'user1', 'friends', 'user2'), { friendId: 'user3', addedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(db('user1'), 'users', 'user1', 'friends', 'user2'), { friendId: 'user2', addedAt: serverTimestamp(), name: 'x' }));
+    await assertSucceeds(addFriendBatch('user1', 'user2'));
+    await assertFails(updateDoc(doc(db('user1'), 'users', 'user1', 'friends', 'user2'), { addedAt: serverTimestamp() }));
+  });
+
+  test('Either friend can remove both sides', async () => {
+    await seedProfiles('user1', 'user2');
+    await assertSucceeds(addFriendBatch('user1', 'user2'));
+    await assertSucceeds(deleteDoc(doc(db('user2'), 'users', 'user2', 'friends', 'user1')));
+    await assertSucceeds(deleteDoc(doc(db('user2'), 'users', 'user1', 'friends', 'user2')));
+    await assertFails(deleteDoc(doc(db('user3'), 'users', 'user1', 'friends', 'user2')));
+  });
+
+  describe('Hosts adding friends to a session', () => {
+    beforeEach(async () => {
+      await seedProfiles('host', 'friend1', 'friend2', 'stranger', 'guest');
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        const admin = context.firestore();
+        await setDoc(doc(admin, 'sessions', 's1'), { ...validSessionData('s1', 'host'), participantIds: ['host', 'guest'] });
+        for (const friend of ['friend1', 'friend2']) {
+          await setDoc(doc(admin, 'users', 'host', 'friends', friend), { friendId: friend, addedAt: new Date() });
+          await setDoc(doc(admin, 'users', friend, 'friends', 'host'), { friendId: 'host', addedAt: new Date() });
+        }
+        await setDoc(doc(admin, 'users', 'guest', 'friends', 'friend1'), { friendId: 'friend1', addedAt: new Date() });
+      });
+    });
+
+    test('The host adds a friend, who can then read the session', async () => {
+      await assertFails(getDoc(doc(db('friend1'), 'sessions', 's1')));
+      await assertSucceeds(updateDoc(doc(db('host'), 'sessions', 's1'), { participantIds: arrayUnion('friend1') }));
+      await assertSucceeds(getDoc(doc(db('friend1'), 'sessions', 's1')));
+      await assertSucceeds(getDocs(query(collection(db('friend1'), 'sessions'), where('participantIds', 'array-contains', 'friend1'))));
+      await assertSucceeds(updateDoc(doc(db('host'), 'sessions', 's1'), { participantIds: arrayUnion('friend2') }));
+    });
+
+    test('Only friends, one at a time, and only by the host', async () => {
+      await assertFails(updateDoc(doc(db('host'), 'sessions', 's1'), { participantIds: arrayUnion('stranger') }));
+      await assertFails(updateDoc(doc(db('host'), 'sessions', 's1'), { participantIds: arrayUnion('friend1', 'friend2') }));
+      await assertFails(updateDoc(doc(db('guest'), 'sessions', 's1'), { participantIds: arrayUnion('friend1') }));
+      await assertFails(updateDoc(doc(db('host'), 'sessions', 's1'), { participantIds: ['friend1', 'host', 'guest'] }));
+      await assertFails(updateDoc(doc(db('host'), 'sessions', 's1'), { participantIds: ['host', 'friend1'] }));
+      await assertFails(updateDoc(doc(db('host'), 'sessions', 's1'), { participantIds: arrayUnion('friend1'), name: 'Renamed' }));
+    });
+
+    test('Joining with the code still works alongside friend invites', async () => {
+      await assertSucceeds(updateDoc(doc(db('host'), 'sessions', 's1'), { participantIds: arrayUnion('friend1') }));
+      await assertSucceeds(updateDoc(doc(db('stranger'), 'sessions', 's1'), { participantIds: arrayUnion('stranger') }));
+    });
+  });
+});
+
+describe('session deletion and leaving', () => {
+  const sessionId = 'removable';
+  const code = 'K7MQ2X';
+
+  async function seed(participants: string[]) {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'sessions', sessionId), {
+        ...validSessionData(sessionId, 'host', code), participantIds: participants,
+      });
+      batch.set(doc(db, 'sessionCodes', code), { sessionId });
+      batch.set(doc(db, 'sessions', sessionId, 'availability', 'guest'), {
+        userId: 'guest', slots: [1], confirmedAt: new Date(), source: 'manual',
+      });
+      await batch.commit();
+    });
+  }
+
+  test('a participant leaves only themselves and removes their availability together', async () => {
+    await seed(['host', 'guest', 'other']);
+    const db = testEnv.authenticatedContext('guest').firestore();
+    const session = doc(db, 'sessions', sessionId);
+    const availability = doc(session, 'availability', 'guest');
+    await assertFails(updateDoc(session, { participantIds: ['host', 'other'] }));
+    await assertFails(deleteDoc(availability));
+    const invalid = writeBatch(db);
+    invalid.update(session, { participantIds: ['host'] });
+    invalid.delete(availability);
+    await assertFails(invalid.commit());
+
+    const leave = writeBatch(db);
+    leave.update(session, { participantIds: ['host', 'other'] });
+    leave.delete(availability);
+    await assertSucceeds(leave.commit());
+    await assertFails(getDoc(session));
+
+    const host = testEnv.authenticatedContext('host').firestore();
+    const hostSession = doc(host, 'sessions', sessionId);
+    expect((await getDoc(hostSession)).data()?.participantIds).toEqual(['host', 'other']);
+    expect((await getDoc(doc(hostSession, 'availability', 'guest'))).exists()).toBe(false);
+    expect((await getDoc(doc(db, 'sessionCodes', code))).exists()).toBe(true);
+  });
+
+  test('only the host can delete the session and code, including a full session', async () => {
+    const participants = ['host', 'guest', ...Array.from({ length: 198 }, (_, i) => `member-${i}`)];
+    await seed(participants);
+    const guest = testEnv.authenticatedContext('guest').firestore();
+    const denied = writeBatch(guest);
+    denied.delete(doc(guest, 'sessions', sessionId));
+    denied.delete(doc(guest, 'sessionCodes', code));
+    await assertFails(denied.commit());
+
+    const host = testEnv.authenticatedContext('host').firestore();
+    const session = doc(host, 'sessions', sessionId);
+    const joinCode = doc(host, 'sessionCodes', code);
+    await assertFails(deleteDoc(session));
+    await assertFails(deleteDoc(joinCode));
+    await assertFails(updateDoc(session, { participantIds: participants.slice(1) }));
+    const remove = writeBatch(host);
+    for (const userId of participants) remove.delete(doc(session, 'availability', userId));
+    remove.delete(joinCode);
+    remove.delete(session);
+    await assertSucceeds(remove.commit());
+    expect((await getDoc(joinCode)).exists()).toBe(false);
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      expect((await getDoc(doc(db, 'sessions', sessionId))).exists()).toBe(false);
+      expect((await getDoc(doc(db, 'sessions', sessionId, 'availability', 'guest'))).exists()).toBe(false);
+    });
   });
 });

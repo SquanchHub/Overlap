@@ -29,6 +29,8 @@ struct SessionView: View {
   /// Built once per grid; its labels are reused on every redraw.
   @State private var formatter: SessionGridFormatter?
   @State private var calendarEvent: SessionCalendarEvent?
+  @State private var isShowingRemoval = false
+  @State private var isShowingRemovalError = false
   private let services: AppServices
 
   init(services: AppServices, userID: String, sessionID: String, path: Binding<[Route]>) {
@@ -40,12 +42,49 @@ struct SessionView: View {
 
   var body: some View {
     content
+      .disabled(model.isRemoving)
       .navigationTitle("session.title")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+          if model.loadState == .loaded {
+            Menu {
+              Button(role: .destructive) {
+                isShowingRemoval = true
+              } label: {
+                Text(removalTitle)
+              }
+              .accessibilityIdentifier("session.remove")
+            } label: {
+              Image(systemName: "ellipsis.circle").tapTarget()
+            }
+            .accessibilityLabel(Text("session.actions"))
+            .disabled(model.isRemoving)
+          }
           Button("session.home") { path = [] }.accessibilityIdentifier("session.home")
         }
+      }
+      .alert(Text(removalTitle), isPresented: $isShowingRemoval) {
+        Button(role: .destructive) {
+          let action: SessionRemoval = model.isHost ? .delete : .leave
+          Task {
+            if await model.removeSession(action) {
+              path = []
+            } else {
+              isShowingRemovalError = true
+            }
+          }
+        } label: {
+          Text(removalTitle)
+        }
+        Button("session.final.cancel", role: .cancel) {}
+      } message: {
+        Text(model.isHost ? "session.delete.message" : "session.leave.message")
+      }
+      .alert("session.remove.failed.title", isPresented: $isShowingRemovalError) {
+        Button("session.remove.ok", role: .cancel) {}
+      } message: {
+        Text(model.errorMessage ?? "")
       }
       // A new ViewModel (Try Again) restarts listening.
       .task(id: ObjectIdentifier(model)) { await model.start() }
@@ -78,6 +117,10 @@ struct SessionView: View {
         Button("session.import.replace.cancel", role: .cancel) { model.cancelImportReplace() }
           .accessibilityIdentifier("session.import.keep")
       }
+  }
+
+  private var removalTitle: LocalizedStringKey {
+    model.isHost ? "session.delete" : "session.leave"
   }
 
   private var pendingTimeDescription: String {
