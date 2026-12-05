@@ -1,3 +1,5 @@
+// AI assistance: docs/ai-assistance/2026-11-18-zachary-fitzpatrick-t19-session-models-tests.md.
+
 import Foundation
 import Testing
 @testable import OverlapCore
@@ -6,6 +8,7 @@ import Testing
     let url = InviteLink.url(code: "K7MQ2X")
     #expect(url.absoluteString == "overlap://join?code=K7MQ2X")
 
+    // Verify code extraction from valid invite URL
     let extracted = InviteLink.code(from: url)
     #expect(extracted == "K7MQ2X")
 }
@@ -16,6 +19,7 @@ import Testing
 }
 
 @Test func inviteLinkInvalidURLs() {
+    // Verify rejection of wrong schemes, hosts, missing codes, or invalid characters
     let wrongScheme = URL(string: "http://join?code=K7MQ2X")!
     #expect(InviteLink.code(from: wrongScheme) == nil)
 

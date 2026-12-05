@@ -1,7 +1,10 @@
+// AI assistance: docs/ai-assistance/2026-11-18-zachary-fitzpatrick-t19-session-models-tests.md.
+
 import Foundation
 import Testing
 @testable import OverlapCore
 
+/// Tests for GridSpec geometry, indexing, time zones, DST wall-clock preservation, and validation (T-19).
 @Test func defaultGridSpec() {
     let grid = GridSpec(timeZoneID: "America/Chicago", startDate: "2026-11-01")
     #expect(grid.slotsPerDay == 28)
@@ -11,6 +14,7 @@ import Testing
 
 @Test func indexPositionRoundTrip() {
     let grid = GridSpec(timeZoneID: "America/Chicago", startDate: "2026-11-01")
+    // Verify slot index to position mapping and round-trip consistency across all grid cells
     for day in 0..<grid.dayCount {
         for slotOfDay in 0..<grid.slotsPerDay {
             let index = grid.slotIndex(day: day, slotOfDay: slotOfDay)
@@ -40,6 +44,7 @@ import Testing
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = TimeZone(identifier: "America/Chicago")!
 
+    // Verify wall-clock time is preserved across Daylight Saving Time transitions
     for day in 0..<7 {
         let slotIndex = gridSpring.slotIndex(day: day, slotOfDay: 0)
         let slotInterval = gridSpring.interval(of: slotIndex)
@@ -89,6 +94,7 @@ import Testing
     let valid = GridSpec(timeZoneID: "America/Chicago", startDate: "2026-11-01")
     #expect(valid.isValid)
 
+    // Test validation checks for invalid day counts, slot minutes, and bounds
     let invalidDayCount = GridSpec(timeZoneID: "America/Chicago", startDate: "2026-11-01", dayCount: 15)
     #expect(!invalidDayCount.isValid)
 
