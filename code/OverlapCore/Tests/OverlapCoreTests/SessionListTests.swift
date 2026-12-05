@@ -1,3 +1,5 @@
+// AI assistance: docs/ai-assistance/2026-11-18-zachary-fitzpatrick-t19-session-models-tests.md.
+
 import Foundation
 import Testing
 @testable import OverlapCore
@@ -19,6 +21,7 @@ import Testing
     cal.timeZone = TimeZone(identifier: "America/Chicago")!
     let now = cal.date(from: DateComponents(year: 2026, month: 11, day: 3, hour: 12))!
 
+    // Verify upcoming session filtering removes past sessions and sorts by start date and creation time
     let upcoming = SessionList.upcoming([s1, sPast, s3, s2], now: now)
 
     #expect(upcoming.map(\.id) == ["s2", "s1", "s3"])
@@ -29,6 +32,7 @@ import Testing
     let lastDayEnd = grid.lastDayInterval().end
     let session = Session(id: "s1", name: "S1", code: "AAAAAA", hostId: "h1", participantIds: ["h1"], grid: grid, createdAt: Date())
 
+    // Verify exact end boundary filtering behavior
     let removedAtEnd = SessionList.upcoming([session], now: lastDayEnd)
     #expect(removedAtEnd.isEmpty)
 

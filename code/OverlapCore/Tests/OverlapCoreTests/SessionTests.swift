@@ -1,7 +1,10 @@
+// AI assistance: docs/ai-assistance/2026-11-18-zachary-fitzpatrick-t19-session-models-tests.md.
+
 import Foundation
 import Testing
 @testable import OverlapCore
 
+/// Tests for Session model initialization, equality, and Codable round-trips (T-19).
 @Test func sessionInitialization() {
     let now = Date()
     let grid = GridSpec(timeZoneID: "America/Chicago", startDate: "2026-11-01")
@@ -15,6 +18,7 @@ import Testing
         createdAt: now
     )
 
+    // Verify properties match expected initialization values
     #expect(session.id == "sess_123")
     #expect(session.name == "Team Sync")
     #expect(session.code == "K7MQ2X")
@@ -41,6 +45,7 @@ import Testing
         finalizedAt: now
     )
 
+    // Verify optional finalization fields are correctly set
     #expect(session.finalSlot == 14)
     #expect(session.finalizedAt == now)
 }
@@ -76,6 +81,7 @@ import Testing
         createdAt: now
     )
 
+    // Verify equality operator behavior
     #expect(session1 == session2)
     #expect(session1 != session3)
 }
@@ -96,6 +102,7 @@ import Testing
     let encoder = JSONEncoder()
     let decoder = JSONDecoder()
 
+    // Encode and decode session to verify Codable conformance
     let data = try encoder.encode(original)
     let decoded = try decoder.decode(Session.self, from: data)
 
